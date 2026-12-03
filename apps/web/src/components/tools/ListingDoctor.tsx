@@ -50,37 +50,47 @@ export default function ListingDoctor() {
     }
     setFetchingUrl(true);
     try {
-      const res = await fetch('/api/v1/research', {
+      const res = await fetch('/api/v1/fetch-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productName: 'Listing Audit',
-          marketplace,
-          urls: [liveUrl.trim()],
-        }),
+        body: JSON.stringify({ url: liveUrl.trim() }),
       });
       const data = (await res.json()) as {
-        competitors?: Array<{ title?: string; description?: string }>;
+        product?: {
+          ok: boolean;
+          detectedMarketplace: MarketplaceId;
+          extractionMethod: string;
+          title: string;
+          description: string;
+          bullets: string[];
+          tags: string[];
+          brand: string;
+          warning?: string;
+        };
         error?: string;
       };
-      const first = data.competitors?.[0];
-      if (first?.title) {
-        setTitle(first.title);
-        if (first.description) setDescription(first.description);
+      const prod = data.product;
+      if (prod?.ok && prod.title) {
+        setMarketplace(prod.detectedMarketplace);
+        setTitle(prod.title);
+        if (prod.description) setDescription(prod.description);
+        if (prod.bullets.length > 0) setBulletsText(prod.bullets.join('\n'));
+        if (prod.tags.length > 0) setTagsText(prod.tags.join(', '));
         const healed = diagnoseAndHealListing({
-          marketplace,
+          marketplace: prod.detectedMarketplace,
           sourceUrl: liveUrl.trim(),
-          title: first.title,
-          description: first.description || '',
-          bullets: bulletsText.split('\n').map((s) => s.trim()).filter(Boolean),
-          tags: tagsText.split(',').map((s) => s.trim()).filter(Boolean),
+          title: prod.title,
+          description: prod.description || '',
+          bullets: prod.bullets.length > 0 ? prod.bullets : bulletsText.split('\n').map((s) => s.trim()).filter(Boolean),
+          tags: prod.tags.length > 0 ? prod.tags : tagsText.split(',').map((s) => s.trim()).filter(Boolean),
+          brand: prod.brand || undefined,
           material,
           sizeOrQuantity,
         });
         setReport(healed);
-        showToast('Fetched live listing & ran Listing Doctor');
+        showToast(`Fetched live product (${prod.extractionMethod.replace('_', ' ')}) & ran Listing Doctor`);
       } else {
-        showToast('Portal blocked automated fetch — paste your title & description below to heal instantly');
+        showToast(prod?.warning || data.error || 'Store blocked automated fetch — paste your title & description below to heal instantly');
       }
     } catch {
       showToast('Could not fetch URL — paste your listing text below');

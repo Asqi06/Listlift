@@ -46,13 +46,16 @@ function fitToLimit(parts: string[], maxLen: number, separator: string): string 
   return result.replace(/[\s,|:/-]+$/g, '').trim();
 }
 
-function toTitleCase(input: string): string {
+function toTitleCase(input: string, preserveBrandCasing = false): string {
   const minor = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
   return input
     .trim()
     .split(/\s+/)
     .map((word, idx) => {
-      if (/^\d+(ml|oz|cm|mm|kg|g|l|pc|pcs|pk|w|v)$/i.test(word)) return word.toLowerCase();
+      if (/^\d+(ml|oz|cm|mm|kg|g|l|pc|pcs|pk|w|v|h|hr|hrs)$/i.test(word)) return word;
+      // Preserve intentional acronyms (ABS, TWS, LED, USB, HDMI, BPA) and mixed-case brands (boAt, iPhone, OnePlus)
+      if (/^[A-Z0-9]{2,5}$/.test(word)) return word;
+      if (preserveBrandCasing && /[a-z][A-Z]/.test(word)) return word;
       const lower = word.toLowerCase();
       if (idx > 0 && minor.has(lower)) return lower;
       return lower.charAt(0).toUpperCase() + lower.slice(1);
@@ -146,8 +149,8 @@ export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateRe
   const maxLen = titleRule.max ?? 140;
   const preferredLen = titleRule.recommended_max ?? maxLen;
 
-  const name = toTitleCase(req.productName);
-  const brand = req.brand ? toTitleCase(req.brand) : '';
+  const name = toTitleCase(req.productName, true);
+  const brand = req.brand ? toTitleCase(req.brand, true) : '';
   const material = req.material ? toTitleCase(req.material) : '';
   const size = req.sizeOrQuantity ? req.sizeOrQuantity.trim() : '';
   const useCase = req.audienceOrUseCase ? toTitleCase(req.audienceOrUseCase) : '';

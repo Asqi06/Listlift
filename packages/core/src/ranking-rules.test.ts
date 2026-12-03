@@ -3,11 +3,15 @@ import { LAUNCH_MARKETPLACES, requireMarketplaceSkill } from '@listlift/skills';
 import {
   buildMarketplacePortalFields,
   charLength,
+  compareTwoListings,
   diagnoseAndHealListing,
   enforceBackendSearchTerms,
   enforceMarketplaceListingFormat,
+  extractLiveProductFromHtml,
+  extractShopifyProductJson,
   findWastefulBackendRepeats,
   generateStudioListings,
+  getRequiredFieldsForMarketplaces,
   parseQuickProductInput,
   scoreListing,
   utf8ByteLength,
@@ -201,5 +205,85 @@ describe('Marketplace Listing Optimizer rules & enforcement', () => {
     });
     expect(healed.healedListing.bullets.every((b) => b.length >= 20)).toBe(true);
     expect(healed.healedListing.title.toLowerCase()).not.toContain('popular everyday');
+  });
+
+  it('exposes exact required ranking fields dynamically per marketplace (Flipkart vs eBay vs Etsy)', () => {
+    const flipkartFields = getRequiredFieldsForMarketplaces(['flipkart']);
+    expect(flipkartFields.some((f) => f.key === 'brand' && f.required)).toBe(true);
+    expect(flipkartFields.some((f) => f.key === 'countryOfOrigin' && f.required)).toBe(true);
+    expect(flipkartFields.some((f) => f.key === 'color' && f.required)).toBe(true);
+
+    const ebayFields = getRequiredFieldsForMarketplaces(['ebay']);
+    expect(ebayFields.some((f) => f.key === 'condition' && f.required)).toBe(true);
+    expect(ebayFields.some((f) => f.key === 'brand' && f.required)).toBe(true);
+
+    const etsyFields = getRequiredFieldsForMarketplaces(['etsy']);
+    expect(etsyFields.some((f) => f.key === 'material' && f.required)).toBe(true);
+    expect(etsyFields.some((f) => f.key === 'brand')).toBe(false);
+  });
+
+  it('extracts real Shopify JSON, custom-site JSON-LD, and honestly flags bot-blocked pages', () => {
+    const shopify = extractShopifyProductJson(
+      {
+        product: {
+          title: 'Hand-Poured Cedar Soy Candle 8oz',
+          vendor: 'Solace Home',
+          body_html: '<p>Clean burning natural soy wax candle.</p><ul><li>45-hour clean burn time with braided cotton wick</li></ul>',
+          tags: 'soy candle, cedar candle, gift',
+          variants: [{ price: '24.00', sku: 'SOL-CED-8OZ' }],
+          images: [{ src: 'https://cdn.shopify.com/1.jpg' }, { src: 'https://cdn.shopify.com/2.jpg' }],
+        },
+      },
+      'https://solacehome.myshopify.com/products/cedar-soy-candle',
+    );
+    expect(shopify?.ok).toBe(true);
+    expect(shopify?.extractionMethod).toBe('shopify_json');
+    expect(shopify?.brand).toBe('Solace Home');
+    expect(shopify?.price).toBe(24);
+    expect(shopify?.imageCount).toBe(2);
+
+    const blocked = extractLiveProductFromHtml(
+      '<html><head><title>Robot Check</title></head><body>Enter the characters you see below</body></html>',
+      'https://www.amazon.in/dp/B000123456',
+      200,
+    );
+    expect(blocked.ok).toBe(false);
+    expect(blocked.fetchStatus).toBe('blocked_by_bot_protection');
+  });
+
+  it('compares any two listings head-to-head and identifies winner, score delta, and missing keywords', () => {
+    const cmp = compareTwoListings(
+      {
+        label: 'Raw Draft',
+        marketplace: 'flipkart',
+        title: 'Best seller cotton kurta free delivery!!!',
+        price: 1299,
+        currency: 'INR',
+        description: 'Nice blue cotton kurta.',
+        bullets: ['Good fabric'],
+        tags: ['kurta'],
+      },
+      {
+        label: 'ListLift Optimized',
+        marketplace: 'flipkart',
+        title: 'Jaipur Loom Women Pure Cotton Indigo Block Print Straight Kurta (Indigo Blue, Size M, Pack of 1)',
+        price: 1199,
+        currency: 'INR',
+        description:
+          'Jaipur Loom Women Pure Cotton Indigo Block Print Straight Kurta in Indigo Blue, Size M, Pack of 1. Breathable 100% handloom cotton with 3/4 sleeves and side pocket for office and daily wear.',
+        bullets: [
+          '100% pure breathable handloom cotton fabric for summer comfort',
+          'Hand block-printed indigo motif with neat 3/4 sleeves',
+          'Pack of 1 straight-cut kurta in Size M',
+          'Ideal for office, college, and festive wear',
+          'Easy cold hand wash care',
+        ],
+        tags: ['cotton kurti for women', 'indigo straight kurta', 'office wear kurta', 'handloom kurti', 'summer ethnic wear'],
+      },
+    );
+    expect(cmp.winner).toBe('B');
+    expect(cmp.scoreB.score).toBeGreaterThan(cmp.scoreA.score);
+    expect(cmp.keywordsOnlyInB.length).toBeGreaterThan(3);
+    expect(cmp.actionsForAToWin.length).toBeGreaterThanOrEqual(2);
   });
 });

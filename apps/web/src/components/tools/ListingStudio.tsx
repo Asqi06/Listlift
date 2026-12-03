@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import {
+  buildMarketplaceLiveSearchLinks,
   buildMarketplacePortalFields,
   buildMarketplaceUploadCsv,
   createAutoFillPayload,
   generateStudioListings,
+  getRequiredFieldsForMarketplaces,
   parseQuickProductInput,
   scoreListing,
   SUPPORTED_LANGUAGES,
+  type LiveFetchedProduct,
+  type LiveSimilarSearchItem,
   type LiveStudioGenerateResult,
   type SimilarProductInsight,
+  type StudioDynamicFieldKey,
   type StudioGenerateResult,
   type SupportedLanguageCode,
 } from '@listlift/core';
@@ -70,7 +75,16 @@ export default function ListingStudio() {
   const [category, setCategory] = useState('');
   const [material, setMaterial] = useState('');
   const [sizeOrQuantity, setSizeOrQuantity] = useState('');
+  const [color, setColor] = useState('');
+  const [countryOfOrigin, setCountryOfOrigin] = useState('');
+  const [condition, setCondition] = useState('');
+  const [modelOrMpn, setModelOrMpn] = useState('');
   const [audienceOrUseCase, setAudienceOrUseCase] = useState('');
+  const [liveListedItems, setLiveListedItems] = useState<LiveSimilarSearchItem[]>([]);
+  const [liveListedLoading, setLiveListedLoading] = useState(false);
+  const [benchmarkUrl, setBenchmarkUrl] = useState('');
+  const [benchmarkLoading, setBenchmarkLoading] = useState(false);
+  const [fetchedBenchmarks, setFetchedBenchmarks] = useState<LiveFetchedProduct[]>([]);
   const [hardFactsText, setHardFactsText] = useState('');
   const [keywordsText, setKeywordsText] = useState('');
   const [urlsText, setUrlsText] = useState('');
@@ -263,6 +277,10 @@ export default function ListingStudio() {
       category: category || 'General',
       material: material.trim(),
       sizeOrQuantity: sizeOrQuantity.trim(),
+      color: color.trim() || undefined,
+      countryOfOrigin: countryOfOrigin.trim() || undefined,
+      condition: condition.trim() || undefined,
+      modelOrMpn: modelOrMpn.trim() || undefined,
       audienceOrUseCase: audienceOrUseCase.trim(),
       hardFacts: hardFactsText.split('\n').map((s) => s.trim()).filter(Boolean),
       keywords: keywordsText.split(',').map((s) => s.trim()).filter(Boolean),
@@ -369,6 +387,23 @@ export default function ListingStudio() {
           ? `Added ${first?.marketplaceName ?? 'new'} listing tab`
           : `Generated ${data.listings.length} listing(s) — ready to copy or Auto-Fill`,
       );
+
+      // Fetch real live listed products for this product + primary marketplace (never fake mocks)
+      const searchTerm = (typedText || first?.title || '').split(/[,\-|]/)[0]?.trim() ?? '';
+      if (searchTerm.length >= 3 && first) {
+        setLiveListedLoading(true);
+        void fetch('/api/v1/live-similar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: searchTerm, marketplace: first.marketplace }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: { items?: LiveSimilarSearchItem[] } | null) => {
+            if (Array.isArray(d?.items)) setLiveListedItems(d.items);
+          })
+          .catch(() => {})
+          .finally(() => setLiveListedLoading(false));
+      }
     } catch (err) {
       setIsGenerating(false);
       const msg = err instanceof Error ? err.message : 'Listing engine is temporarily busy. Please retry.';
@@ -442,6 +477,94 @@ export default function ListingStudio() {
     } catch {
       showToast('Share link ready below');
     }
+  };
+
+  const requiredMarketFields = getRequiredFieldsForMarketplaces(selectedMarkets);
+  const getDynamicFieldValue = (key: StudioDynamicFieldKey): string => {
+    switch (key) {
+      case 'brand': return brand;
+      case 'color': return color;
+      case 'material': return material;
+      case 'sizeOrQuantity': return sizeOrQuantity;
+      case 'countryOfOrigin': return countryOfOrigin;
+      case 'condition': return condition;
+      case 'audienceOrUseCase': return audienceOrUseCase;
+      case 'modelOrMpn': return modelOrMpn;
+    }
+  };
+  const setDynamicFieldValue = (key: StudioDynamicFieldKey, val: string) => {
+    switch (key) {
+      case 'brand': setBrand(val); break;
+      case 'color': setColor(val); break;
+      case 'material': setMaterial(val); break;
+      case 'sizeOrQuantity': setSizeOrQuantity(val); break;
+      case 'countryOfOrigin': setCountryOfOrigin(val); break;
+      case 'condition': setCondition(val); break;
+      case 'audienceOrUseCase': setAudienceOrUseCase(val); break;
+      case 'modelOrMpn': setModelOrMpn(val); break;
+    }
+  };
+
+  const fetchLiveBenchmarkUrl = async () => {
+    const u = benchmarkUrl.trim();
+    if (!u.startsWith('https://')) {
+      showToast('Paste a full https:// product URL from any marketplace or website');
+      return;
+    }
+    setBenchmarkLoading(true);
+    try {
+      const res = await fetch('/api/v1/fetch-product', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: u }),
+      });
+      const data = (await res.json()) as { product?: LiveFetchedProduct; error?: string };
+      if (!res.ok || !data.product) {
+        showToast(data.error || 'Could not fetch this URL');
+        return;
+      }
+      if (!data.product.ok) {
+        showToast(data.product.warning || 'Store blocked automated fetch — open Compare 2 Listings to paste manually');
+        return;
+      }
+      setFetchedBenchmarks((prev) => [
+        data.product!,
+        ...prev.filter((p) => p.sourceUrl !== data.product!.sourceUrl),
+      ].slice(0, 5));
+      setBenchmarkUrl('');
+      showToast(`Fetched live product from ${data.product.hostname}`);
+    } catch {
+      showToast('Could not reach that URL right now');
+    } finally {
+      setBenchmarkLoading(false);
+    }
+  };
+
+  const openHeadToHeadCompare = (targetUrl?: string, targetTitle?: string, targetMarketplace?: string) => {
+    if (activeListing) {
+      try {
+        sessionStorage.setItem(
+          'll_compare_seed',
+          JSON.stringify({
+            listingA: {
+              label: `My ${activeListing.marketplaceName} Draft`,
+              marketplace: activeListing.marketplace,
+              title: editableTitles[activeListing.marketplace] ?? activeListing.title,
+              description: activeListing.longDescription,
+              bullets: activeListing.bullets,
+              tags: activeListing.tags,
+              searchTerms: activeListing.searchTerms,
+              seoTitle: activeListing.seoMeta.seoTitle,
+              metaDescription: activeListing.seoMeta.metaDescription,
+            },
+            urlB: targetUrl || '',
+            titleB: targetTitle || '',
+            marketplaceB: targetMarketplace || activeListing.marketplace,
+          }),
+        );
+      } catch {}
+    }
+    window.location.href = '/tools/competitor-compare';
   };
 
   const activeListing =
@@ -845,6 +968,76 @@ export default function ListingStudio() {
               )}
             </div>
 
+            {/* Dynamic Marketplace-Required Ranking Fields (Auto-adapts as user selects marketplaces!) */}
+            {requiredMarketFields.length > 0 && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                  padding: '14px 16px',
+                  borderRadius: '10px',
+                  background: 'var(--subtle)',
+                  border: '1px solid var(--border-strong)',
+                }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text)' }}>
+                      Ranking &amp; required fields for{' '}
+                      {selectedMarkets
+                        .map((id) => SKILLS.find((s) => s.marketplace === id)?.display_name ?? id)
+                        .join(' + ')}
+                    </div>
+                    <div class="meta">
+                      Filling these exact catalog attributes prevents upload errors and boosts sidebar-filter ranking.
+                    </div>
+                  </div>
+                  <span class="badge badge-neutral mono">
+                    {requiredMarketFields.filter((f) => getDynamicFieldValue(f.key).trim().length > 0).length} / {requiredMarketFields.length} filled
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  {requiredMarketFields.map((field) => {
+                    const val = getDynamicFieldValue(field.key);
+                    const isFilled = val.trim().length > 0;
+                    return (
+                      <div key={field.key} class="field" style={{ gap: '5px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                          <label for={`dyn-${field.key}`} style={{ fontSize: '12.5px', fontWeight: 500 }}>
+                            {field.label}
+                            {field.required && <span style={{ color: 'var(--primary-text)', marginLeft: '3px' }}>*</span>}
+                          </label>
+                          {isFilled ? (
+                            <span class="badge badge-pass" style={{ fontSize: '10.5px', padding: '1px 6px' }}>✓ Ready</span>
+                          ) : field.requiredBy.length > 0 ? (
+                            <span class="badge badge-warn" style={{ fontSize: '10.5px', padding: '1px 6px' }}>
+                              Required · {field.requiredBy.join(', ')}
+                            </span>
+                          ) : (
+                            <span class="badge badge-neutral" style={{ fontSize: '10.5px', padding: '1px 6px' }}>
+                              Ranking boost
+                            </span>
+                          )}
+                        </div>
+                        <input
+                          id={`dyn-${field.key}`}
+                          class="input"
+                          value={val}
+                          placeholder={field.placeholder}
+                          onInput={(e) => setDynamicFieldValue(field.key, (e.target as HTMLInputElement).value)}
+                        />
+                        <span class="meta" style={{ fontSize: '11.5px', lineHeight: '15px' }}>
+                          {field.rankingTip}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {limitReached ? (
               <LimitMeter used={usageQuota.limit} limit={usageQuota.limit} />
             ) : errorMsg ? (
@@ -1211,40 +1404,126 @@ export default function ListingStudio() {
                   );
                 })()}
 
-                <details class="card" style={{ padding: '16px' }}>
+                <details class="card" open style={{ padding: '16px' }}>
                   <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
-                    <span>Similar products and benchmark ({similarProducts.length || result.evidence.sources.length})</span>
-                    <span class="meta mono">
-                      {result.evidence.priceBand
-                        ? indiaGeo && (activeListing.marketplace === 'flipkart' || activeListing.marketplace === 'meesho') && result.evidence.priceBand.currency === 'USD'
-                          ? `~₹${Math.round(result.evidence.priceBand.min * 25)}–₹${Math.round(result.evidence.priceBand.max * 25)} (est.)`
-                          : `${result.evidence.priceBand.currency} ${result.evidence.priceBand.min}–${result.evidence.priceBand.max}`
-                        : 'Expand'}
+                    <span>
+                      Live listed products &amp; real benchmark ({liveListedItems.length + fetchedBenchmarks.length + similarProducts.length})
+                    </span>
+                    <span class="badge badge-neutral">
+                      {liveListedLoading ? 'Searching live…' : 'Real URLs · Zero mock data'}
                     </span>
                   </summary>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-                    {similarProducts.length > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-                        {similarProducts.map((sp) => (
-                          <div key={sp.title} style={{ padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--subtle)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'flex-start' }}>
-                              <span style={{ fontSize: '13px', fontWeight: 500, lineHeight: '18px' }}>{sp.title}</span>
-                              {sp.price && <span class="badge badge-neutral mono" style={{ flexShrink: 0 }}>{sp.price}</span>}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '14px' }}>
+                    {/* Direct Live Marketplace Search Links */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                      <span class="meta">Check live search results:</span>
+                      {buildMarketplaceLiveSearchLinks(
+                        (quickInput || productName || activeListing.title).slice(0, 60),
+                        selectedMarkets,
+                      ).map((lnk) => (
+                        <a
+                          key={lnk.marketplace}
+                          href={lnk.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="btn btn-secondary btn-sm"
+                          style={{ minHeight: '28px', fontSize: '12px', padding: '0 10px' }}
+                        >
+                          {lnk.label} ↗
+                        </a>
+                      ))}
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        style={{ minHeight: '28px', fontSize: '12px', padding: '0 10px' }}
+                        onClick={() => openHeadToHeadCompare()}
+                      >
+                        Compare vs any 2nd listing →
+                      </button>
+                    </div>
+
+                    {/* Paste ANY live product URL to benchmark accurately */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      <input
+                        class="input"
+                        style={{ flex: '1 1 260px', fontSize: '13px' }}
+                        value={benchmarkUrl}
+                        placeholder="Paste any live product URL (Amazon, Flipkart, Shopify, Etsy, or custom website)…"
+                        onInput={(e) => setBenchmarkUrl((e.target as HTMLInputElement).value)}
+                      />
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        disabled={benchmarkLoading}
+                        onClick={() => void fetchLiveBenchmarkUrl()}
+                      >
+                        {benchmarkLoading ? 'Fetching live…' : 'Fetch live product'}
+                      </button>
+                    </div>
+
+                    {/* Fetched live URL products */}
+                    {fetchedBenchmarks.length > 0 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                        {fetchedBenchmarks.map((prod) => (
+                          <div key={prod.sourceUrl} style={{ padding: '12px', borderRadius: '8px', border: '1px solid var(--border-strong)', background: 'var(--subtle)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px', alignItems: 'center' }}>
+                              <span class="badge badge-pass" style={{ fontSize: '10.5px' }}>Live · {prod.extractionMethod.replace('_', ' ')}</span>
+                              {prod.price !== undefined && (
+                                <span class="badge badge-neutral mono">{prod.currency} {prod.price}</span>
+                              )}
                             </div>
-                            <span class="meta" style={{ textTransform: 'capitalize' }}>{sp.marketplace}</span>
+                            <a href={prod.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text)', textDecoration: 'underline' }}>
+                              {prod.title}
+                            </a>
+                            <div class="meta">
+                              {prod.hostname} · {prod.bullets.length} bullets · {prod.tags.length} tags
+                            </div>
+                            <button
+                              type="button"
+                              class="btn btn-secondary btn-sm"
+                              style={{ alignSelf: 'flex-start', minHeight: '28px', fontSize: '12px' }}
+                              onClick={() => openHeadToHeadCompare(prod.sourceUrl, prod.title, prod.detectedMarketplace)}
+                            >
+                              Compare vs my listing →
+                            </button>
                           </div>
                         ))}
                       </div>
-                    ) : (
-                      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        {result.evidence.sources.map((s) => (
-                          <li key={s.label}>{s.title} {s.price ? `(${s.currency} ${s.price})` : ''}</li>
-                        ))}
-                      </ul>
                     )}
+
+                    {/* Live indexed products discovered from real web search */}
+                    {liveListedItems.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                        {liveListedItems.map((item) => (
+                          <div key={item.url} style={{ padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--subtle)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px', alignItems: 'center' }}>
+                              <span class="badge badge-neutral" style={{ textTransform: 'capitalize', fontSize: '11px' }}>{item.marketplace}</span>
+                              {item.priceText && <span class="badge badge-pass mono">{item.priceText}</span>}
+                            </div>
+                            <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', fontWeight: 500, lineHeight: '18px', color: 'var(--text)' }}>
+                              {item.title} ↗
+                            </a>
+                            {item.snippet && <span class="meta" style={{ fontSize: '12px', lineHeight: '16px' }}>{item.snippet}</span>}
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-sm"
+                              style={{ alignSelf: 'flex-start', minHeight: '26px', fontSize: '12px', padding: '0 8px' }}
+                              onClick={() => openHeadToHeadCompare(item.url, item.title, item.marketplace)}
+                            >
+                              Compare vs mine →
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : !liveListedLoading && fetchedBenchmarks.length === 0 ? (
+                      <p class="meta" style={{ margin: 0 }}>
+                        No fake mock products shown. Click any live marketplace search button above or paste a live product URL to benchmark against an actual listed product.
+                      </p>
+                    ) : null}
+
                     {result.evidence.keywordGaps.length > 0 && (
                       <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
-                        <div class="meta" style={{ marginBottom: '6px' }}>Buyer keywords extracted</div>
+                        <div class="meta" style={{ marginBottom: '6px' }}>High-intent buyer keywords</div>
                         <div class="chip-group">
                           {result.evidence.keywordGaps.map((kw) => <span key={kw} class="badge badge-neutral">{kw}</span>)}
                         </div>

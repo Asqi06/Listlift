@@ -249,10 +249,14 @@ function buildBatchedPrompt(
   if (req.productName && req.productName !== 'Uploaded Product') {
     facts.push(`User text: ${req.productName}`);
   }
-  if (req.brand) facts.push(`Brand: ${req.brand}`);
+  if (req.brand) facts.push(`Brand (REQUIRED — preserve verbatim): ${req.brand}`);
   if (req.category && req.category !== 'General') facts.push(`Category: ${req.category}`);
+  if (req.color) facts.push(`Color / Finish: ${req.color}`);
   if (req.material) facts.push(`Material: ${req.material}`);
   if (req.sizeOrQuantity) facts.push(`Size/Qty: ${req.sizeOrQuantity}`);
+  if (req.countryOfOrigin) facts.push(`Country of Origin: ${req.countryOfOrigin}`);
+  if (req.condition) facts.push(`Condition: ${req.condition}`);
+  if (req.modelOrMpn) facts.push(`Model/MPN: ${req.modelOrMpn}`);
   if (req.audienceOrUseCase) facts.push(`Use: ${req.audienceOrUseCase}`);
   if ((req.hardFacts?.length ?? 0) > 0) facts.push(`Locked facts: ${req.hardFacts.join('; ')}`);
   if ((req.keywords?.length ?? 0) > 0) facts.push(`Keywords: ${req.keywords.join(', ')}`);
@@ -278,7 +282,7 @@ function buildBatchedPrompt(
     `   - NEVER use em dashes (—) or double hyphens (--). Use commas, periods, or colons.`,
     `   - STRICTLY BAN AI buzzwords: "elevate", "seamless", "timeless elegance", "crafted with precision", "unparalleled", "game-changer", "must-have", "effortlessly", "sleek design", "upgrade your", "delve", "boasts", "stunning", "ultimate", "revolutionary", "cutting-edge", "unlock", "empower".`,
     `   - NEVER use "It's not just X, it's Y", ALL CAPS shouting, promotional symbols (!, *, ~), or marketplace-banned phrases.`,
-    `6. COMPETITIVE BENCHMARK & ATTRIBUTES: In "similarProducts", include 3 realistic comparable listings in this exact category on ${req.marketplaces.join('/')} with concrete keyword/format takeaways, realistic "competitorPriceBand", and high-intent "keywordGaps". Fill ALL Required Filter Attributes for each marketplace inside "attributes" so buyers find the product via sidebar filters.`,
+    `6. ATTRIBUTES & KEYWORD GAPS: Populate high-intent "keywordGaps" buyers search on ${req.marketplaces.join('/')}. Fill ALL Required Filter Attributes for each marketplace inside "attributes" using the user's supplied Brand, Color, Material, Size/Qty, Country of Origin, Condition, and Model/MPN verbatim (never overwrite them). Leave "similarProducts": [] unless real live web search results were provided — NEVER fabricate fake competitor listings or fake prices.`,
     `7. COMPLETE EVERY FIELD strictly inside every character/byte limit (title, 2 distinct alternateTitles, shortDescription, longDescription <=140 words following the channel's first-160-char rule, exact bullet count, exact tag count, deduplicated searchTerms, seoTitle<=60c, metaDescription<=155c, attributes, primaryLever, diagnosis, keywordTiers).`,
     ``,
     `Tone: ${req.tone} | Target Output Language: ${SUPPORTED_LANGUAGES.find((l) => l.code === req.language)?.label ?? req.language} (write all copy naturally for local marketplace shoppers in this language)`,
@@ -750,7 +754,8 @@ export async function generateStudioListingsWithAi(
       metaDescription,
     } = enforced;
 
-    const attributes =
+    const userAttrs = baseItem.attributes;
+    const aiAttrs =
       Array.isArray(ai.attributes) && ai.attributes.length > 0
         ? ai.attributes
             .filter((a) => a?.key && a?.value)
@@ -759,7 +764,13 @@ export async function generateStudioListingsWithAi(
               value: String(a.value).trim(),
               source: 'inferred' as const,
             }))
-        : baseItem.attributes;
+        : [];
+    // Always preserve user-supplied required fields (Brand, Color, Material, Country of Origin, Condition, MPN) over inferred AI guesses
+    const userKeys = new Set(userAttrs.map((a) => a.key.toLowerCase()));
+    const attributes = [
+      ...userAttrs,
+      ...aiAttrs.filter((a) => !userKeys.has(a.key.toLowerCase())),
+    ];
 
     const score = scoreListing({
       marketplace: mpId,
@@ -864,7 +875,7 @@ export async function generateStudioListingsWithAi(
   };
 
   const similarProducts: SimilarProductInsight[] =
-    Array.isArray(root.similarProducts) && root.similarProducts.length > 0
+    liveWebResearchUsed && Array.isArray(root.similarProducts) && root.similarProducts.length > 0
       ? root.similarProducts
           .filter((p) => p && typeof p.title === 'string' && p.title.trim())
           .slice(0, 4)
@@ -876,16 +887,7 @@ export async function generateStudioListingsWithAi(
               ? p.takeaways.map((t) => String(t).trim()).filter(Boolean).slice(0, 3)
               : [],
           }))
-      : enrichedListings[0]
-        ? [
-            {
-              title: `${enrichedListings[0].title.slice(0, 62)} — Top Seller Pattern`,
-              marketplace: enrichedListings[0].marketplaceName,
-              price: priceBand ? `${priceBand.currency} ${priceBand.median}` : undefined,
-              takeaways: ['Front-loaded buyer search phrase', 'Claim-safe material & finish cues'],
-            },
-          ]
-        : [];
+      : [];
 
   return {
     ...baseline,

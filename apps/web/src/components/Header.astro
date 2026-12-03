@@ -6,17 +6,18 @@ const pathname = Astro.url.pathname;
 
 const productItems = [
   { href: '/studio', name: 'Listing Studio', outcome: 'One product photo to rule-checked listings across 9 portals' },
-  { href: '/autofill', name: '1-Click Auto-Fill', outcome: '8 KB Chrome/Edge extension that fills real portal inputs with Undo' },
+  { href: '/tools/competitor-compare', name: 'Compare 2 Listings', outcome: 'Fetch & compare any 2 live URLs across marketplaces or custom websites' },
   { href: '/doctor', name: 'Listing Doctor', outcome: 'Audit a live product URL for suppression risks and rewrite cleanly' },
+  { href: '/autofill', name: '1-Click Auto-Fill', outcome: '8 KB Chrome/Edge extension that fills real portal inputs with Undo' },
   { href: '/cross-list', name: 'Cross-List CSV', outcome: 'Convert up to 500 SKUs from one marketplace sheet to another' },
 ];
 
 const navItems = [
   { href: '/studio', label: 'Studio', current: pathname.startsWith('/studio') },
+  { href: '/tools/competitor-compare', label: 'Compare 2 Listings', current: pathname.startsWith('/tools/competitor-compare') },
   { href: '/doctor', label: 'Fix Listing', current: pathname.startsWith('/doctor') },
-  { href: '/tools/', label: 'Free Tools', current: pathname.startsWith('/tools') },
+  { href: '/tools/', label: 'Free Tools', current: pathname.startsWith('/tools') && !pathname.startsWith('/tools/competitor-compare') },
   { href: '/pricing', label: 'Pricing', current: pathname.startsWith('/pricing') },
-  { href: '/guides/', label: 'Guides', current: pathname.startsWith('/guides') },
 ];
 ---
 

@@ -9,6 +9,8 @@ import {
   TagsGenerateRequestSchema,
   TitleGenerateRequestSchema,
   compareCompetitors,
+  extractLiveProductFromHtml,
+  extractShopifyProductJson,
   extractStructuredProductFromHtml,
   generateDescriptionAndBullets,
   generateSkus,
@@ -16,8 +18,10 @@ import {
   generateTagsAndKeywords,
   generateTitleOptions,
   generateWithAutoFallback,
+  parseLiveSearchResultsHtml,
   scoreListing,
   type CompetitorEntry,
+  type LiveFetchedProduct,
 } from '@listlift/core';
 import { getAllMarketplaceSkills, getMarketplaceSkill } from '@listlift/skills';
 import { getSessionUser, mountAuthAndBillingRoutes } from './auth-billing.js';
@@ -209,6 +213,137 @@ const ResearchSchema = z.object({
   urls: z.array(z.string().url()).max(6).optional().default([]),
 });
 
+const FetchProductSchema = z.object({
+  url: z.string().trim().url().max(600),
+});
+
+const LiveSimilarSchema = z.object({
+  query: z.string().trim().min(2).max(160),
+  marketplace: z.string().trim().min(2).max(40).optional().default('amazon'),
+});
+
+const BROWSER_FETCH_HEADERS: Record<string, string> = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9',
+};
+
+/** Follows up to 3 HTTPS redirects while enforcing the SSRF guard on EVERY hop. */
+async function safeFetchPublicUrl(
+  initialUrl: string,
+  headers: Record<string, string> = BROWSER_FETCH_HEADERS,
+  timeoutMs = 7000,
+): Promise<{ res: Response; finalUrl: string } | null> {
+  let current = initialUrl;
+  for (let hop = 0; hop < 4; hop++) {
+    if (!isSafePublicHttpsUrl(current)) return null;
+    const res = await fetch(current, {
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return { res, finalUrl: current };
+      try {
+        current = new URL(loc, current).toString();
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    return { res, finalUrl: current };
+  }
+  return null;
+}
+
+async function fetchLiveProductByUrl(rawUrl: string): Promise<LiveFetchedProduct> {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return {
+      ok: false,
+      fetchStatus: 'fetch_failed',
+      sourceUrl: rawUrl,
+      hostname: '',
+      detectedMarketplace: 'custom',
+      extractionMethod: 'none',
+      title: '',
+      brand: '',
+      currency: 'USD',
+      description: '',
+      bullets: [],
+      tags: [],
+      seoTitle: '',
+      metaDescription: '',
+      sku: '',
+      imageCount: 0,
+      warning: 'Invalid URL. Please paste a full https:// product URL.',
+    };
+  }
+
+  // 1. Try Shopify public product JSON first whenever URL matches /products/<handle>
+  const shopifyMatch = parsedUrl.pathname.match(/\/products\/([^/?#]+)/i);
+  let pageHtml = '';
+  let finalUrl = rawUrl;
+  let httpStatus = 200;
+
+  try {
+    const htmlAttempt = await safeFetchPublicUrl(rawUrl, BROWSER_FETCH_HEADERS, 7000);
+    if (htmlAttempt) {
+      httpStatus = htmlAttempt.res.status;
+      finalUrl = htmlAttempt.finalUrl;
+      pageHtml = (await htmlAttempt.res.text()).slice(0, 350_000);
+    }
+  } catch {
+    // Continue to Shopify JSON fallback if available
+  }
+
+  if (shopifyMatch?.[1]) {
+    const jsonUrl = `${parsedUrl.origin}/products/${shopifyMatch[1].replace(/\.json$/i, '')}.json`;
+    try {
+      const jsonAttempt = await safeFetchPublicUrl(
+        jsonUrl,
+        { ...BROWSER_FETCH_HEADERS, Accept: 'application/json' },
+        5000,
+      );
+      if (jsonAttempt?.res.ok) {
+        const jsonData = await jsonAttempt.res.json();
+        const extracted = extractShopifyProductJson(jsonData, finalUrl, pageHtml);
+        if (extracted) return extracted;
+      }
+    } catch {
+      // Not a Shopify JSON storefront; fall through to HTML parser
+    }
+  }
+
+  if (!pageHtml) {
+    return {
+      ok: false,
+      fetchStatus: 'fetch_failed',
+      sourceUrl: rawUrl,
+      hostname: parsedUrl.hostname,
+      detectedMarketplace: 'custom',
+      extractionMethod: 'none',
+      title: '',
+      brand: '',
+      currency: /\.in$/i.test(parsedUrl.hostname) ? 'INR' : 'USD',
+      description: '',
+      bullets: [],
+      tags: [],
+      seoTitle: '',
+      metaDescription: '',
+      sku: '',
+      imageCount: 0,
+      warning: 'Could not reach this URL from the server. Check the link or paste the listing text manually below.',
+    };
+  }
+
+  return extractLiveProductFromHtml(pageHtml, finalUrl, httpStatus);
+}
+
 const ShareCreateSchema = z.object({
   listing: z.record(z.unknown()),
   expiry: z.enum(['24h', '7d', 'never']).optional().default('7d'),
@@ -307,6 +442,87 @@ export function createApp() {
     });
   });
 
+  app.post('/api/v1/fetch-product', async (c) => {
+    let raw: unknown;
+    try {
+      raw = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid JSON body.' }, 400);
+    }
+    const parsed = FetchProductSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Please paste a valid https:// product URL.' }, 400);
+    }
+    if (!isSafePublicHttpsUrl(parsed.data.url)) {
+      return c.json({ error: 'Only public HTTPS product URLs are allowed.' }, 400);
+    }
+
+    const product = await fetchLiveProductByUrl(parsed.data.url);
+    const score = product.ok
+      ? scoreListing({
+          marketplace: product.detectedMarketplace,
+          title: product.title,
+          description: product.description,
+          bullets: product.bullets,
+          tags: product.tags,
+          search_terms: '',
+          seo_title: product.seoTitle,
+          meta_description: product.metaDescription,
+          target_keywords: product.tags.slice(0, 6),
+        })
+      : null;
+
+    return c.json({ product, score });
+  });
+
+  app.post('/api/v1/live-similar', async (c) => {
+    let raw: unknown;
+    try {
+      raw = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid JSON body.' }, 400);
+    }
+    const parsed = LiveSimilarSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Enter a product query.' }, 400);
+    }
+
+    const mpSiteMap: Record<string, string> = {
+      amazon: 'site:amazon.in OR site:amazon.com',
+      flipkart: 'site:flipkart.com',
+      meesho: 'site:meesho.com',
+      etsy: 'site:etsy.com/listing',
+      ebay: 'site:ebay.com/itm',
+      walmart: 'site:walmart.com/ip',
+      shopee: 'site:shopee.sg OR site:shopee.com',
+      shopify: 'inurl:/products/',
+      custom: '',
+    };
+    const siteFilter = mpSiteMap[parsed.data.marketplace] ?? '';
+    const searchQuery = `${parsed.data.query} ${siteFilter}`.trim();
+
+    try {
+      const ddgUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(searchQuery)}`;
+      const res = await fetch(ddgUrl, {
+        headers: BROWSER_FETCH_HEADERS,
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) {
+        return c.json({ items: [], query: parsed.data.query, source: 'unavailable' });
+      }
+      const html = (await res.text()).slice(0, 220_000);
+      const items = parseLiveSearchResultsHtml(html);
+      return c.json({
+        items,
+        query: parsed.data.query,
+        marketplace: parsed.data.marketplace,
+        source: items.length > 0 ? 'live_web_index' : 'no_direct_results',
+      });
+    } catch {
+      return c.json({ items: [], query: parsed.data.query, source: 'unavailable' });
+    }
+  });
+
   app.post('/api/v1/research', async (c) => {
     const devUnlimited = isUnlimitedDevMode(c.env);
     const ip = c.req.header('CF-Connecting-IP') ?? 'local';
@@ -329,18 +545,20 @@ export function createApp() {
     }
 
     const fetchedCompetitors: CompetitorEntry[] = [];
+    const detailedProducts: LiveFetchedProduct[] = [];
     for (const url of parsed.data.urls.slice(0, 4)) {
       if (!isSafePublicHttpsUrl(url)) continue;
       try {
-        const res = await fetch(url, {
-          headers: { 'User-Agent': 'ListLiftBot/1.0 (+https://listlift.com)' },
-          redirect: 'error',
-          signal: AbortSignal.timeout(4000),
-        });
-        if (res.ok) {
-          const html = (await res.text()).slice(0, 250_000);
-          const extracted = extractStructuredProductFromHtml(html, url);
-          if (extracted) fetchedCompetitors.push(extracted);
+        const live = await fetchLiveProductByUrl(url);
+        detailedProducts.push(live);
+        if (live.ok && live.title) {
+          fetchedCompetitors.push({
+            source: live.sourceUrl,
+            title: live.title,
+            price: live.price,
+            currency: live.currency,
+            description: live.description.slice(0, 800),
+          });
         }
       } catch {
         // Respect timeouts/blocks gracefully
@@ -352,6 +570,7 @@ export function createApp() {
       marketplace: parsed.data.marketplace,
       extractedCount: fetchedCompetitors.length,
       competitors: fetchedCompetitors,
+      detailedProducts,
     });
   });
 

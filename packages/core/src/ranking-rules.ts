@@ -193,7 +193,12 @@ export function enforceBackendSearchTerms(
     const trimmed = trimAtWordBoundary(phrase, eachMax);
     const key = trimmed.toLowerCase();
     if (!trimmed || seen.has(key)) continue;
-    if (skill.backend_rules.dedupe_against_title && title.toLowerCase().includes(key)) continue;
+    if (skill.backend_rules.dedupe_against_title) {
+      const phraseTokens = tokenizeNormalized(trimmed);
+      if (title.toLowerCase().includes(key) || phraseTokens.some((tok) => titleWords.has(tok))) {
+        continue;
+      }
+    }
     seen.add(key);
     kept.push(trimmed);
   }

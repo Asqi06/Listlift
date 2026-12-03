@@ -84,7 +84,8 @@ describe('@listlift/core M2-M4 engines', () => {
       tone: 'neutral',
     });
     expect(res.listings).toHaveLength(4);
-    expect(res.evidence.sources.length).toBeGreaterThanOrEqual(2);
+    // Zero fake synthetic competitors are fabricated when none are passed
+    expect(res.evidence.sources).toHaveLength(0);
     for (const item of res.listings) {
       expect(item.score.score).toBeGreaterThanOrEqual(70);
       expect(item.exportCsv).toContain(item.sku);

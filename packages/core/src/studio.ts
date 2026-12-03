@@ -29,6 +29,10 @@ export const StudioGenerateRequestSchema = z.object({
   category: z.string().trim().max(80).optional().default('Home & Lifestyle'),
   material: z.string().trim().max(100).optional().default(''),
   sizeOrQuantity: z.string().trim().max(80).optional().default(''),
+  color: z.string().trim().max(60).optional(),
+  countryOfOrigin: z.string().trim().max(60).optional(),
+  condition: z.string().trim().max(60).optional(),
+  modelOrMpn: z.string().trim().max(80).optional(),
   audienceOrUseCase: z.string().trim().max(100).optional().default(''),
   hardFacts: z.array(z.string().trim().min(1).max(160)).max(10).optional().default([]),
   keywords: z.array(z.string().trim().min(1).max(60)).max(15).optional().default([]),
@@ -155,46 +159,54 @@ function buildUploadGuide(skill: MarketplaceSkill): string[] {
   ];
 }
 
-function buildSyntheticCompetitorBenchmark(req: StudioGenerateRequest): CompetitorEntry[] {
-  const base = req.productName;
-  const mat = req.material || 'Durable';
-  const size = req.sizeOrQuantity || 'Standard';
-  const sources =
-    req.competitorUrls.length >= 2
-      ? req.competitorUrls
-      : ['benchmark:top-seller-1', 'benchmark:top-seller-2', 'benchmark:top-seller-3'];
-
-  return sources.slice(0, 5).map((src, idx) => ({
-    source: src,
-    title:
-      idx === 0
-        ? `${mat} ${base} ${size} | Everyday Essential Gift`
-        : idx === 1
-          ? `${base} - ${mat} Construction, ${size} Pack`
-          : `Handpicked ${base} for ${req.audienceOrUseCase || 'Home & Travel'} (${size})`,
-    price: [18.99, 24.5, 29.0, 22.0, 34.0][idx] ?? 24.0,
-    currency: 'USD',
-    description: `${mat} ${base} with verified dimensions ${size} and easy care.`,
-  }));
-}
-
 export function generateStudioListings(
   req: StudioGenerateRequest,
   options?: { competitors?: CompetitorEntry[]; cacheHit?: boolean },
 ): StudioGenerateResult {
-  const competitors =
-    options?.competitors && options.competitors.length >= 2
-      ? options.competitors
-      : buildSyntheticCompetitorBenchmark(req);
+  // NEVER fabricate fake competitor listings — only benchmark REAL live competitors when provided
+  const realCompetitors =
+    options?.competitors && options.competitors.length > 0 ? options.competitors : [];
 
-  const comparison = compareCompetitors({
-    yourTitle: req.productName,
-    yourKeywords: req.keywords,
-    competitors,
-  });
+  const comparison =
+    realCompetitors.length >= 2
+      ? compareCompetitors({
+          yourTitle: req.productName,
+          yourKeywords: req.keywords,
+          competitors: realCompetitors,
+        })
+      : {
+          competitorCount: realCompetitors.length,
+          averageTitleLength: realCompetitors[0]?.title.length ?? 0,
+          priceBand:
+            realCompetitors[0]?.price !== undefined && realCompetitors[0].price > 0
+              ? {
+                  min: realCompetitors[0].price,
+                  median: realCompetitors[0].price,
+                  max: realCompetitors[0].price,
+                  currency: realCompetitors[0].currency || 'USD',
+                  sampleSize: 1,
+                }
+              : null,
+          topKeywords: [],
+          keywordGaps: [],
+          titlePatterns: [],
+          matrix: realCompetitors.map((c) => ({
+            source: c.source,
+            title: c.title,
+            titleLength: c.title.length,
+            price: c.price,
+            currency: c.currency || 'USD',
+            topTerms: [],
+          })),
+        };
 
   const mergedKeywords = Array.from(
-    new Set([...req.keywords, ...comparison.keywordGaps.slice(0, 4)]),
+    new Set([
+      ...req.keywords,
+      ...(req.color ? [req.color] : []),
+      ...(req.modelOrMpn ? [req.modelOrMpn] : []),
+      ...comparison.keywordGaps.slice(0, 4),
+    ]),
   );
 
   const skuResult = generateSkus({
@@ -278,9 +290,19 @@ export function generateStudioListings(
     const attributes: MarketplaceListingOutput['attributes'] = [
       { key: 'Product Type', value: req.productName, source: 'user_input' },
       ...(req.brand ? [{ key: 'Brand', value: req.brand, source: 'user_input' as const }] : []),
+      ...(req.color ? [{ key: 'Color', value: req.color, source: 'user_input' as const }] : []),
       ...(req.material ? [{ key: 'Material', value: req.material, source: 'user_input' as const }] : []),
       ...(req.sizeOrQuantity
         ? [{ key: 'Size / Quantity', value: req.sizeOrQuantity, source: 'user_input' as const }]
+        : []),
+      ...(req.countryOfOrigin
+        ? [{ key: 'Country of Origin', value: req.countryOfOrigin, source: 'user_input' as const }]
+        : []),
+      ...(req.condition
+        ? [{ key: 'Condition', value: req.condition, source: 'user_input' as const }]
+        : []),
+      ...(req.modelOrMpn
+        ? [{ key: 'Model / MPN', value: req.modelOrMpn, source: 'user_input' as const }]
         : []),
       ...(req.audienceOrUseCase
         ? [{ key: 'Use Case', value: req.audienceOrUseCase, source: 'user_input' as const }]

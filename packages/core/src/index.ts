@@ -6,6 +6,7 @@ export * from './title.js';
 export * from './description.js';
 export * from './tags.js';
 export * from './compare.js';
+export * from './live-fetch.js';
 export * from './studio.js';
 export * from './autofill.js';
 export * from './field-mapper.js';
