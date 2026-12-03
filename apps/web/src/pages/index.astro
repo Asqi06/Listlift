@@ -304,19 +304,16 @@ const jsonLd = [
         <div class="hm-wf-grid" data-stagger>
           <!-- STEP 01 -->
           <article class="hm-wf-card ll-glow-card">
-            <div class="hm-wf-visual hm-wf-v1" aria-hidden="true">
-              <div class="hm-wf-glow-1" />
-              <div class="hm-wf-dropzone">
-                <div class="hm-wf-frame">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="3" />
-                    <circle cx="9" cy="9" r="2" />
-                    <path d="m21 15-4.5-4.5a2 2 0 0 0-2.8 0L6 18" />
-                  </svg>
-                </div>
-                <span class="hm-wf-chip mono">product-photo.jpg &middot; 420 KB</span>
-                <span class="hm-wf-pill-ok">Deleted right after run</span>
-              </div>
+            <div class="hm-wf-visual">
+              <img
+                src="/images/home/step-01-upload.webp"
+                alt="3D studio illustration of a smartphone capturing a terracotta mug inside a frosted drop frame"
+                width="960"
+                height="540"
+                loading="lazy"
+                decoding="async"
+                class="hm-wf-art"
+              />
             </div>
             <div class="hm-wf-panel hm-wf-p1">
               <span class="hm-wf-num mono">01</span>
@@ -325,32 +322,18 @@ const jsonLd = [
             </div>
           </article>
 
-          <!-- STEP 02: Grizzly-inspired Animated Node Workflow SVG -->
+          <!-- STEP 02 -->
           <article class="hm-wf-card ll-glow-card">
-            <div class="hm-wf-visual hm-wf-v2" aria-hidden="true">
-              <div class="hm-wf-glow-2" />
-              <svg class="hm-wf-nodes-svg" viewBox="0 0 320 190" fill="none">
-                <path class="hm-wf-wire" d="M 38 96 C 90 96, 95 48, 152 48" />
-                <path class="hm-wf-wire" d="M 38 96 C 95 96, 102 142, 152 142" />
-                <path class="hm-wf-wire" d="M 186 48 C 232 48, 236 96, 282 96" />
-                <path class="hm-wf-wire" d="M 186 142 C 232 142, 236 96, 282 96" />
-                <circle r="3.5" fill="#f0a442">
-                  <animateMotion dur="3.4s" repeatCount="indefinite" path="M 38 96 C 90 96, 95 48, 152 48" />
-                </circle>
-                <circle r="3.5" fill="#4cb983">
-                  <animateMotion dur="3.8s" repeatCount="indefinite" path="M 38 96 C 95 96, 102 142, 152 142" />
-                </circle>
-                <circle r="3.5" fill="#e0613e">
-                  <animateMotion dur="3.4s" begin="1.1s" repeatCount="indefinite" path="M 186 48 C 232 48, 236 96, 282 96" />
-                </circle>
-                <circle cx="38" cy="96" r="5" fill="#f8f6f1" />
-                <circle cx="282" cy="96" r="5" fill="#4cb983" />
-              </svg>
-              <div class="hm-wf-node-badges">
-                <span class="hm-node-tag hm-nt-top mono">Title &middot; 250B UTF-8</span>
-                <span class="hm-node-tag hm-nt-mid">Workflow 01</span>
-                <span class="hm-node-tag hm-nt-bot mono">HSN &middot; GST &middot; 0 claims</span>
-              </div>
+            <div class="hm-wf-visual">
+              <img
+                src="/images/home/step-02-rules.webp"
+                alt="3D studio illustration of a product tile passing through a smoked-glass rule prism into verified listing cards"
+                width="960"
+                height="540"
+                loading="lazy"
+                decoding="async"
+                class="hm-wf-art"
+              />
             </div>
             <div class="hm-wf-panel hm-wf-p2">
               <span class="hm-wf-num mono">02</span>
@@ -361,20 +344,16 @@ const jsonLd = [
 
           <!-- STEP 03 -->
           <article class="hm-wf-card ll-glow-card">
-            <div class="hm-wf-visual hm-wf-v3" aria-hidden="true">
-              <div class="hm-wf-glow-3" />
-              <div class="hm-wf-browser">
-                <div class="hm-wf-bbar">
-                  <span /><span /><span />
-                  <span class="hm-wf-url mono">seller.flipkart.com/add</span>
-                </div>
-                <div class="hm-wf-fields">
-                  <div class="hm-wf-field is-filled"><span>Title</span><em class="mono">Filled</em></div>
-                  <div class="hm-wf-field is-filled"><span>Bullets</span><em class="mono">Filled</em></div>
-                  <div class="hm-wf-field is-skip"><span>Password / OTP</span><em class="mono">Skipped</em></div>
-                </div>
-                <div class="hm-wf-ext-pill">8 KB Auto-Fill &middot; 1-Click Undo</div>
-              </div>
+            <div class="hm-wf-visual">
+              <img
+                src="/images/home/step-03-autofill.webp"
+                alt="3D studio illustration of a dark seller portal form auto-filling cleanly in one click with a locked password field"
+                width="960"
+                height="540"
+                loading="lazy"
+                decoding="async"
+                class="hm-wf-art"
+              />
             </div>
             <div class="hm-wf-panel hm-wf-p3">
               <span class="hm-wf-num mono">03</span>
@@ -401,7 +380,7 @@ const jsonLd = [
         <p>Every limit, category spec, claim check, and browser utility working together in one focused workspace.</p>
       </div>
 
-      <LuminousBentoGrid client:visible />
+      <LuminousBentoGrid />
     </div>
   </section>
 
@@ -924,168 +903,30 @@ const jsonLd = [
   }
   .hm-wf-visual {
     position: relative;
-    height: 210px;
-    background: #141513;
+    aspect-ratio: 16 / 9;
+    background: #131513;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
+    border-bottom: 1px solid rgba(244, 241, 234, 0.06);
   }
-  .hm-wf-glow-1,
-  .hm-wf-glow-2,
-  .hm-wf-glow-3 {
+  .hm-wf-visual::after {
+    content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
+    background: linear-gradient(180deg, transparent 62%, rgba(19, 21, 19, 0.55) 100%);
   }
-  .hm-wf-glow-1 {
-    background: radial-gradient(circle at 50% 25%, rgba(224, 97, 62, 0.34), transparent 68%);
-  }
-  .hm-wf-glow-2 {
-    background:
-      radial-gradient(circle at 26% 24%, rgba(240, 164, 66, 0.28), transparent 60%),
-      radial-gradient(circle at 78% 78%, rgba(76, 185, 131, 0.28), transparent 60%);
-  }
-  .hm-wf-glow-3 {
-    background: radial-gradient(circle at 50% 80%, rgba(76, 185, 131, 0.34), transparent 68%);
-  }
-
-  .hm-wf-dropzone {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 240px;
-    padding: 18px 16px;
-    border-radius: 14px;
-    border: 1px dashed rgba(244, 241, 234, 0.24);
-    background: rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(8px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    color: #f4f1ea;
-  }
-  .hm-wf-frame {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: rgba(224, 97, 62, 0.18);
-    border: 1px solid rgba(224, 97, 62, 0.42);
-    color: #f08365;
-    display: grid;
-    place-items: center;
-  }
-  .hm-wf-chip { font-size: 11px; color: rgba(244, 241, 234, 0.78); }
-  .hm-wf-pill-ok {
-    padding: 3px 9px;
-    border-radius: 9999px;
-    background: rgba(76, 185, 131, 0.16);
-    border: 1px solid rgba(76, 185, 131, 0.34);
-    color: #7ee2b0;
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  /* Step 02 Animated Node Diagram */
-  .hm-wf-nodes-svg {
-    position: absolute;
-    inset: 0;
+  .hm-wf-art {
     width: 100%;
     height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    transition: transform 420ms var(--ease-out);
   }
-  .hm-wf-wire {
-    stroke: rgba(244, 241, 234, 0.24);
-    stroke-width: 1.5;
-  }
-  .hm-wf-node-badges {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 0;
-  }
-  .hm-node-tag {
-    padding: 5px 11px;
-    border-radius: 9999px;
-    background: rgba(20, 21, 19, 0.84);
-    border: 1px solid rgba(244, 241, 234, 0.16);
-    color: #f4f1ea;
-    font-size: 11px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  }
-  .hm-nt-mid {
-    background: linear-gradient(135deg, rgba(224, 97, 62, 0.9), rgba(240, 164, 66, 0.85));
-    border-color: rgba(255, 255, 255, 0.26);
-    color: #141311;
-    font-weight: 700;
-    font-size: 11.5px;
-  }
-
-  /* Step 03 Browser Mini Visual */
-  .hm-wf-browser {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 256px;
-    border-radius: 12px;
-    background: rgba(24, 25, 22, 0.9);
-    border: 1px solid rgba(244, 241, 234, 0.14);
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .hm-wf-bbar {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .hm-wf-bbar > span:not(.hm-wf-url) {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: rgba(244, 241, 234, 0.24);
-  }
-  .hm-wf-url {
-    margin-left: 6px;
-    font-size: 10px;
-    color: rgba(244, 241, 234, 0.56);
-  }
-  .hm-wf-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .hm-wf-field {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 5px 9px;
-    border-radius: 7px;
-    font-size: 11px;
-    color: rgba(244, 241, 234, 0.88);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-  }
-  .hm-wf-field.is-filled em { color: #7ee2b0; font-style: normal; font-size: 10.5px; }
-  .hm-wf-field.is-skip { opacity: 0.65; }
-  .hm-wf-field.is-skip em { color: #f4b258; font-style: normal; font-size: 10.5px; }
-  .hm-wf-ext-pill {
-    align-self: center;
-    margin-top: 2px;
-    padding: 4px 10px;
-    border-radius: 9999px;
-    background: rgba(76, 185, 131, 0.18);
-    border: 1px solid rgba(76, 185, 131, 0.36);
-    color: #9bf0c5;
-    font-size: 10.5px;
-    font-weight: 600;
+  @media (hover: hover) and (pointer: fine) {
+    .hm-wf-card:hover .hm-wf-art {
+      transform: scale(1.03);
+    }
   }
 
   /* Bottom Soft Gradient Frosted Panel inside each Step Card */
@@ -1183,31 +1024,37 @@ const jsonLd = [
   }
   .lb-visual {
     position: relative;
-    height: 230px;
+    aspect-ratio: 16 / 9;
+    background: #131513;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
-  .lb-spotlight {
+  .lb-art-stage::after {
+    content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
+    background: linear-gradient(180deg, transparent 58%, #131513 100%);
   }
-  .lb-spot-warm {
-    background:
-      radial-gradient(ellipse 64% 68% at 50% 8%, rgba(240, 164, 66, 0.34), transparent 70%),
-      radial-gradient(ellipse 46% 52% at 50% 42%, rgba(224, 97, 62, 0.22), transparent 72%);
+  .lb-art-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    transition: transform 420ms var(--ease-out);
   }
-  .lb-spot-emerald {
-    background: radial-gradient(ellipse 68% 66% at 50% 14%, rgba(76, 185, 131, 0.32), transparent 72%);
+  @media (hover: hover) and (pointer: fine) {
+    .lb-card:hover .lb-art-img {
+      transform: scale(1.03);
+    }
   }
 
   .lb-copy {
-    padding: 0 26px 26px;
+    padding: 18px 26px 26px;
     display: flex;
     flex-direction: column;
     gap: 8px;
+    flex: 1;
   }
   .lb-copy h3 {
     margin: 0;
@@ -1224,303 +1071,29 @@ const jsonLd = [
     color: rgba(244, 241, 234, 0.68);
   }
 
-  /* Card 1: Fanned 9x Cards */
-  .lb-fan-row {
-    position: relative;
-    z-index: 2;
+  .lb-tool-pills {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 8px;
   }
-  .lb-fan-tile {
-    width: 90px;
-    height: 110px;
-    margin: 0 -10px;
-    padding: 9px 10px;
-    border-radius: 12px;
-    background: rgba(24, 28, 24, 0.88);
-    border: 1px solid rgba(244, 241, 234, 0.14);
-    backdrop-filter: blur(8px);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform 320ms var(--ease-out), border-color 220ms var(--ease-out);
-  }
-  .lb-fan-tile.is-center {
-    width: 112px;
-    height: 132px;
-    margin: 0 -2px;
-    z-index: 3;
-    background: linear-gradient(180deg, rgba(32, 34, 28, 0.96), rgba(18, 20, 17, 0.98));
-    border-color: rgba(240, 164, 66, 0.48);
-    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65), 0 0 28px rgba(240, 164, 66, 0.18);
-  }
-  .lb-fan-0 { transform: translateY(10px) rotate(-6deg); opacity: 0.72; }
-  .lb-fan-1 { transform: translateY(4px) rotate(-3deg); z-index: 2; opacity: 0.9; }
-  .lb-fan-3 { transform: translateY(4px) rotate(3deg); z-index: 2; opacity: 0.9; }
-  .lb-fan-4 { transform: translateY(10px) rotate(6deg); opacity: 0.72; }
-  @media (hover: hover) and (pointer: fine) {
-    .lb-card:hover .lb-fan-0 { transform: translate(-10px, 8px) rotate(-9deg); }
-    .lb-card:hover .lb-fan-1 { transform: translate(-5px, 2px) rotate(-4deg); }
-    .lb-card:hover .lb-fan-tile.is-center { transform: translateY(-4px) scale(1.04); }
-    .lb-card:hover .lb-fan-3 { transform: translate(5px, 2px) rotate(4deg); }
-    .lb-card:hover .lb-fan-4 { transform: translate(10px, 8px) rotate(9deg); }
-  }
-  .lb-fan-dots { display: flex; gap: 3px; }
-  .lb-fan-dots span { width: 4px; height: 4px; border-radius: 9999px; background: rgba(244, 241, 234, 0.34); }
-  .lb-fan-hero-num {
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: 46px;
-    line-height: 1;
-    color: #f4b258;
-    text-align: center;
-    text-shadow: 0 0 24px rgba(240, 164, 66, 0.4);
-  }
-  .lb-fan-bars { display: flex; flex-direction: column; gap: 5px; }
-  .lb-bar-a { height: 22px; border-radius: 5px; background: linear-gradient(135deg, rgba(76, 185, 131, 0.36), rgba(240, 164, 66, 0.14)); }
-  .lb-bar-b { height: 8px; width: 70%; border-radius: 4px; background: rgba(244, 241, 234, 0.14); }
-  .lb-fan-foot {
-    display: flex;
-    justify-content: space-between;
-    font-size: 9.5px;
-    color: rgba(244, 241, 234, 0.68);
-  }
-
-  /* Card 2: Dual Marquee + Glass Pill */
-  .lb-marquee-stage {
-    flex-direction: column;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  }
-  .lb-mq-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    overflow: hidden;
-  }
-  .lb-mq-track {
-    display: flex;
-    gap: 12px;
-    width: max-content;
-  }
-  .lb-mq-left { animation: llMarqueeLeft 28s linear infinite; }
-  .lb-mq-right { animation: llMarqueeRight 32s linear infinite; }
-  .lb-card:hover .lb-mq-track { animation-play-state: paused; }
-  .lb-mq-tile {
-    width: 176px;
-    padding: 14px 15px;
-    border-radius: 13px;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(244, 241, 234, 0.1);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-  .lb-mq-tile strong { font-size: 13px; color: rgba(244, 241, 234, 0.92); }
-  .lb-mq-tile span { font-size: 10.5px; color: rgba(244, 241, 234, 0.56); }
-  .lb-glass-pill {
-    position: absolute;
-    z-index: 3;
-    padding: 12px 22px;
-    border-radius: 14px;
-    background: rgba(20, 24, 20, 0.72);
-    backdrop-filter: blur(18px) saturate(1.25);
-    -webkit-backdrop-filter: blur(18px) saturate(1.25);
-    border: 1px solid rgba(244, 241, 234, 0.22);
-    color: #f8f6f1;
-    font-size: 15px;
-    font-weight: 600;
-    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
-  }
-
-  /* Card 3: Concentric Orbital Verification */
-  .lb-ring {
-    position: absolute;
+  .lb-tool-pill {
+    padding: 5px 10px;
     border-radius: 9999px;
-    border: 1px solid rgba(244, 241, 234, 0.08);
-  }
-  .lb-r1 { width: 120px; height: 120px; }
-  .lb-r2 { width: 190px; height: 190px; }
-  .lb-r3 { width: 266px; height: 266px; }
-  .lb-orbit-pill {
-    position: absolute;
-    z-index: 2;
-    padding: 4px 10px;
-    border-radius: 9999px;
-    background: rgba(28, 32, 28, 0.88);
-    border: 1px solid rgba(244, 241, 234, 0.14);
-    font-size: 10.5px;
+    font-size: 12px;
+    font-weight: 500;
     color: rgba(244, 241, 234, 0.84);
-    animation: llFloatY 4.5s ease-in-out infinite alternate;
-  }
-  .lb-op-1 { top: 20px; right: 24px; }
-  .lb-op-2 { bottom: 18px; left: 26px; animation-delay: -2s; }
-  .lb-sat {
-    position: absolute;
-    z-index: 2;
-    width: 30px;
-    height: 30px;
-    border-radius: 9999px;
-    display: grid;
-    place-items: center;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    color: #f8f6f1;
-    background: #1b221c;
-    border: 1.5px solid rgba(76, 185, 131, 0.65);
-    box-shadow: 0 0 18px rgba(76, 185, 131, 0.34);
-    animation: llFloatY 5s ease-in-out infinite alternate;
-  }
-  .lb-sat-1 { top: 30px; left: 32px; }
-  .lb-sat-2 { bottom: 26px; right: 32px; border-color: rgba(240, 164, 66, 0.7); box-shadow: 0 0 18px rgba(240, 164, 66, 0.32); animation-delay: -1.6s; }
-  .lb-sat-3 { top: 82px; right: 16px; border-color: rgba(224, 97, 62, 0.7); box-shadow: 0 0 18px rgba(224, 97, 62, 0.32); animation-delay: -3s; }
-  @keyframes llFloatY {
-    from { transform: translateY(-4px); }
-    to { transform: translateY(4px); }
-  }
-  .lb-check-card {
-    position: relative;
-    z-index: 3;
-    width: 214px;
-    padding: 14px 16px;
-    border-radius: 14px;
-    background: #f8f6f1;
-    color: #161614;
-    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.52);
-  }
-  .lb-check-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 6px;
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #1e6b47;
-  }
-  .lb-check-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 9999px;
-    background: #1e6b47;
-  }
-  .lb-check-card p {
-    margin: 0 0 8px;
-    font-size: 11.5px;
-    line-height: 1.45;
-    color: #3f3e39;
-  }
-  .lb-check-meta {
-    font-size: 10px;
-    font-weight: 600;
-    color: #161614;
-  }
-
-  /* Card 4: Vertical 4-Step Pipeline + Glowing Spline */
-  .lb-spline-svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  .lb-beacon-ring {
-    transform-origin: 338px 36px;
-    animation: llBeacon 2.4s ease-in-out infinite;
-  }
-  @keyframes llBeacon {
-    0%, 100% { opacity: 0.18; transform: scale(0.9); }
-    50% { opacity: 0.48; transform: scale(1.28); }
-  }
-  .lb-node-stack {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-  }
-  .lb-node {
-    min-width: 158px;
-    padding: 7px 14px;
-    border-radius: 9px;
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    color: rgba(244, 241, 234, 0.9);
-    background: rgba(18, 24, 19, 0.86);
-    border: 1px solid rgba(244, 241, 234, 0.14);
-    backdrop-filter: blur(8px);
-  }
-  .lb-node.is-end {
-    border-color: rgba(224, 97, 62, 0.52);
-    color: #f7b08e;
-    box-shadow: 0 0 22px rgba(224, 97, 62, 0.22);
-  }
-  .lb-node-dot {
-    width: 4px;
-    height: 4px;
-    border-radius: 9999px;
-    background: rgba(244, 241, 234, 0.65);
-  }
-
-  /* Card 5: Interactive Backlit Suite List */
-  .lb-suite-stage { padding: 12px 18px; }
-  .lb-suite-list {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .lb-suite-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 6.5px 11px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(244, 241, 234, 0.08);
-    color: rgba(244, 241, 234, 0.64);
-    text-decoration: none;
-    transition: background 220ms var(--ease-out), border-color 220ms var(--ease-out), color 220ms var(--ease-out), transform 220ms var(--ease-out);
-  }
-  .lb-suite-row.is-active {
-    background: linear-gradient(90deg, rgba(224, 97, 62, 0.24) 0%, rgba(240, 164, 66, 0.12) 60%, rgba(76, 185, 131, 0.1) 100%);
-    border-color: rgba(240, 164, 66, 0.42);
-    color: #f8f6f1;
-    transform: translateX(3px);
-    box-shadow: 0 8px 24px -10px rgba(224, 97, 62, 0.45);
-  }
-  .lb-suite-ico {
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
     background: rgba(244, 241, 234, 0.06);
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
+    border: 1px solid rgba(244, 241, 234, 0.12);
+    text-decoration: none;
+    transition: border-color 180ms var(--ease-out), background 180ms var(--ease-out), color 180ms var(--ease-out);
   }
-  .lb-suite-row.is-active .lb-suite-ico {
-    background: rgba(224, 97, 62, 0.25);
-    color: #f7b08e;
-  }
-  .lb-suite-name { font-size: 13px; font-weight: 600; flex: 1; }
-  .lb-suite-tag { font-size: 10.5px; opacity: 0.72; }
-  .lb-suite-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: transparent;
-    transition: background 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
-  }
-  .lb-suite-row.is-active .lb-suite-dot {
-    background: #f0a442;
-    box-shadow: 0 0 10px #f0a442;
+  @media (hover: hover) and (pointer: fine) {
+    .lb-tool-pill:hover {
+      border-color: rgba(240, 164, 66, 0.5);
+      background: rgba(240, 164, 66, 0.14);
+      color: #f8f6f1;
+    }
   }
 
   /* === MARKETPLACE DIRECTORY === */
