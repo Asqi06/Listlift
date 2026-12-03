@@ -243,7 +243,7 @@ export default function CompetitorCompare() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(115px, 1.35fr) minmax(86px, 1fr) minmax(74px, 0.8fr)', gap: '8px', alignItems: 'end' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(110px, 1.3fr) minmax(80px, 0.9fr) minmax(92px, 0.85fr)', gap: '8px', alignItems: 'end' }}>
         <div class="field">
           <label for={`cmp-mp-${side}`}>Marketplace</label>
           <select
