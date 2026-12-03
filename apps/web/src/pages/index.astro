@@ -5,16 +5,17 @@ import SimplePricingPlans from '../components/apple/SimplePricingPlans.tsx';
 import { MARKETPLACE_RULES_SUMMARY, PRODUCT_COUNTS } from '../data/catalog';
 
 const heroLogos = [
-  { id: 'flipkart', name: 'Flipkart', lightSrc: '/logos/flipkart-clean.svg', darkSrc: '/logos/flipkart-dark.svg', h: 30 },
-  { id: 'amazon', name: 'Amazon', lightSrc: '/logos/amazon.svg', darkSrc: '/logos/amazon-dark.svg', h: 26 },
-  { id: 'meesho', name: 'Meesho', lightSrc: '/logos/meesho-clean.svg', darkSrc: '/logos/meesho-dark.svg', h: 30 },
-  { id: 'shopify', name: 'Shopify', lightSrc: '/logos/shopify.svg', darkSrc: '/logos/shopify-dark.svg', h: 28 },
-  { id: 'etsy', name: 'Etsy', lightSrc: '/logos/etsy.svg', darkSrc: '/logos/etsy.svg', h: 24 },
-  { id: 'ebay', name: 'eBay', lightSrc: '/logos/ebay.svg', darkSrc: '/logos/ebay.svg', h: 26 },
-  { id: 'walmart', name: 'Walmart', lightSrc: '/logos/walmart.svg', darkSrc: '/logos/walmart-dark.svg', h: 25 },
-  { id: 'shopee', name: 'Shopee', lightSrc: '/logos/shopee.svg', darkSrc: '/logos/shopee.svg', h: 28 },
-  { id: 'custom', name: 'Custom Store', lightSrc: '/icons/custom.svg', darkSrc: '/icons/custom.svg', h: 24 },
+  { id: 'flipkart', name: 'Flipkart', lightSrc: '/logos/flipkart-clean.svg', darkSrc: '/logos/flipkart-dark.svg', h: 30, cardH: 24 },
+  { id: 'amazon', name: 'Amazon', lightSrc: '/logos/amazon.svg', darkSrc: '/logos/amazon-dark.svg', h: 26, cardH: 21 },
+  { id: 'meesho', name: 'Meesho', lightSrc: '/logos/meesho-clean.svg', darkSrc: '/logos/meesho-dark.svg', h: 30, cardH: 24 },
+  { id: 'shopify', name: 'Shopify', lightSrc: '/logos/shopify.svg', darkSrc: '/logos/shopify-dark.svg', h: 28, cardH: 23 },
+  { id: 'etsy', name: 'Etsy', lightSrc: '/logos/etsy.svg', darkSrc: '/logos/etsy.svg', h: 24, cardH: 20 },
+  { id: 'ebay', name: 'eBay', lightSrc: '/logos/ebay.svg', darkSrc: '/logos/ebay.svg', h: 26, cardH: 22 },
+  { id: 'walmart', name: 'Walmart', lightSrc: '/logos/walmart.svg', darkSrc: '/logos/walmart-dark.svg', h: 25, cardH: 21 },
+  { id: 'shopee', name: 'Shopee', lightSrc: '/logos/shopee.svg', darkSrc: '/logos/shopee.svg', h: 28, cardH: 24 },
+  { id: 'custom', name: 'Custom Store', lightSrc: '/icons/custom.svg', darkSrc: '/icons/custom.svg', h: 24, cardH: 20 },
 ];
+const logoById = Object.fromEntries(heroLogos.map((l) => [l.id, l]));
 
 const audiences = [
   {
@@ -179,9 +180,12 @@ const jsonLd = [
     </div>
 
     <div class="container hm-hero-center">
-      <div class="hm-trial-kicker" data-hero-in>
-        <span class="hm-dot" aria-hidden="true"></span>
-        <span>Free to try right now &middot; {PRODUCT_COUNTS.freeDailyRuns} listings/day free &middot; No login or card needed</span>
+      <div class="hm-hero-eyebrow mono" data-hero-in>
+        <span>No login required</span>
+        <span class="hm-eyebrow-sep" aria-hidden="true">/</span>
+        <span>{PRODUCT_COUNTS.freeDailyRuns} free listings daily</span>
+        <span class="hm-eyebrow-sep" aria-hidden="true">/</span>
+        <span>{PRODUCT_COUNTS.marketplaces} marketplaces</span>
       </div>
 
       <h1 class="hm-hero-title">
@@ -396,16 +400,67 @@ const jsonLd = [
       </div>
 
       <div class="hm-mp-grid" data-stagger>
-        {MARKETPLACE_RULES_SUMMARY.map((mp) => (
-          <a href={`/marketplaces/${mp.id}`} class="hm-mp-card ll-glow-card">
-            <div class="hm-mp-top">
-              <strong>{mp.name}</strong>
-              <span class="mono">{mp.titleCap}</span>
-            </div>
-            <p>{mp.fills}</p>
-            <span class="hm-mp-portal">{mp.portalPath} &rarr;</span>
-          </a>
-        ))}
+        {MARKETPLACE_RULES_SUMMARY.map((mp) => {
+          const logo = logoById[mp.id];
+          return (
+            <a href={`/marketplaces/${mp.id}`} class="hm-mp-card ll-glow-card">
+              <div class="hm-mp-top">
+                <span class="hm-mp-brand">
+                  {mp.id === 'custom' ? (
+                    <>
+                      <span class="hm-mp-custom-ico" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M3 9.5 5 4h14l2 5.5" />
+                          <path d="M4 9.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-10Z" />
+                          <path d="M9.5 21v-6h5v6" />
+                        </svg>
+                      </span>
+                      <strong>{mp.name}</strong>
+                    </>
+                  ) : logo ? (
+                    logo.lightSrc === logo.darkSrc ? (
+                      <img
+                        src={logo.lightSrc}
+                        alt={mp.name}
+                        height={logo.cardH}
+                        loading="lazy"
+                        decoding="async"
+                        class="hm-mp-logo-img"
+                        style={`height: ${logo.cardH}px;`}
+                      />
+                    ) : (
+                      <>
+                        <img
+                          src={logo.lightSrc}
+                          alt={mp.name}
+                          height={logo.cardH}
+                          loading="lazy"
+                          decoding="async"
+                          class="hm-mp-logo-img hm-logo-for-light"
+                          style={`height: ${logo.cardH}px;`}
+                        />
+                        <img
+                          src={logo.darkSrc}
+                          alt={mp.name}
+                          height={logo.cardH}
+                          loading="lazy"
+                          decoding="async"
+                          class="hm-mp-logo-img hm-logo-for-dark"
+                          style={`height: ${logo.cardH}px;`}
+                        />
+                      </>
+                    )
+                  ) : (
+                    <strong>{mp.name}</strong>
+                  )}
+                </span>
+                <span class="hm-mp-cap mono">{mp.titleCap}</span>
+              </div>
+              <p>{mp.fills}</p>
+              <span class="hm-mp-portal">{mp.portalPath} &rarr;</span>
+            </a>
+          );
+        })}
       </div>
     </div>
   </section>
@@ -577,70 +632,16 @@ const jsonLd = [
     pointer-events: none;
     overflow: hidden;
     z-index: 0;
-  }
-  .hm-aura-top {
-    position: absolute;
-    top: -160px;
-    left: 50%;
-    width: min(1040px, 120vw);
-    height: 460px;
-    transform: translateX(-50%);
-    background: radial-gradient(ellipse 55% 58% at 50% 34%, var(--glow-emerald), transparent 72%);
-    filter: blur(58px);
-    opacity: 0.55;
-  }
-  /* Signature soft luminous curved crescent sweeping across lower hero */
-  .hm-aura-crescent {
-    position: absolute;
-    left: 50%;
-    bottom: -240px;
-    width: min(1420px, 145vw);
-    height: 520px;
-    transform: translateX(-50%);
-    border-radius: 50%;
     background:
-      radial-gradient(ellipse 68% 58% at 50% 62%, var(--bg) 52%, transparent 74%),
-      radial-gradient(ellipse 84% 72% at 50% 82%, var(--glow-amber) 0%, var(--glow-primary) 42%, transparent 74%);
-    filter: blur(42px);
-    opacity: 0.92;
-    animation: llAuraBreath 12s ease-in-out infinite alternate;
+      radial-gradient(ellipse 56% 42% at 50% 0%, var(--glow-emerald), transparent 72%),
+      radial-gradient(ellipse 46% 38% at 14% 88%, var(--glow-amber), transparent 70%),
+      radial-gradient(ellipse 46% 38% at 86% 86%, var(--glow-primary), transparent 70%);
   }
-  .hm-aura-orb-left {
-    position: absolute;
-    left: -120px;
-    bottom: 60px;
-    width: 460px;
-    height: 360px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--glow-amber), transparent 68%);
-    filter: blur(66px);
-    opacity: 0.65;
-    animation: llDriftA 14s ease-in-out infinite alternate;
-  }
+  .hm-aura-top,
+  .hm-aura-crescent,
+  .hm-aura-orb-left,
   .hm-aura-orb-right {
-    position: absolute;
-    right: -120px;
-    bottom: 80px;
-    width: 460px;
-    height: 360px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--glow-primary), transparent 68%);
-    filter: blur(66px);
-    opacity: 0.65;
-    animation: llDriftB 16s ease-in-out infinite alternate;
-  }
-
-  @keyframes llAuraBreath {
-    from { transform: translateX(-50%) scale(0.98); opacity: 0.84; }
-    to { transform: translateX(-50%) scale(1.03); opacity: 1; }
-  }
-  @keyframes llDriftA {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(34px, -24px, 0); }
-  }
-  @keyframes llDriftB {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(-32px, -20px, 0); }
+    display: none;
   }
 
   .hm-hero-center {
@@ -653,28 +654,24 @@ const jsonLd = [
     align-items: center;
   }
 
-  .hm-trial-kicker {
+  .hm-hero-eyebrow {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 9px;
-    padding: 7px 15px;
-    border-radius: 9999px;
-    background: color-mix(in srgb, var(--elevated) 84%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--border-strong);
-    font-size: 13px;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 0 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
     font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--text-secondary);
-    margin-bottom: 16px;
-    box-shadow: var(--shadow-sm);
   }
-  .hm-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 9999px;
-    background: var(--success);
-    box-shadow: 0 0 10px var(--success);
+  .hm-eyebrow-sep {
+    color: var(--primary);
+    opacity: 0.85;
   }
 
   .hm-hero-title {
@@ -976,15 +973,10 @@ const jsonLd = [
   }
   .hm-showcase-glow {
     position: absolute;
-    top: -120px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(1160px, 120vw);
-    height: 440px;
+    inset: 0;
     background:
-      radial-gradient(ellipse 52% 62% at 32% 28%, rgba(224, 97, 62, 0.24), transparent 72%),
-      radial-gradient(ellipse 52% 62% at 68% 28%, rgba(76, 185, 131, 0.24), transparent 72%);
-    filter: blur(60px);
+      radial-gradient(ellipse 46% 36% at 32% 4%, rgba(224, 97, 62, 0.16), transparent 72%),
+      radial-gradient(ellipse 46% 36% at 68% 4%, rgba(76, 185, 131, 0.16), transparent 72%);
     pointer-events: none;
   }
   .hm-showcase-head { position: relative; z-index: 2; margin-bottom: 48px; }
@@ -1129,12 +1121,45 @@ const jsonLd = [
   }
   .hm-mp-top {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
+    min-height: 28px;
   }
-  .hm-mp-top strong { font-size: 16px; font-weight: 600; color: var(--text); }
-  .hm-mp-top span { font-size: 12px; color: var(--primary-text); }
+  .hm-mp-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .hm-mp-brand strong {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .hm-mp-logo-img {
+    width: auto;
+    max-width: 118px;
+    object-fit: contain;
+    display: block;
+  }
+  .hm-mp-custom-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent);
+    color: var(--primary-text);
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .hm-mp-cap {
+    font-size: 11.5px;
+    color: var(--primary-text);
+    text-align: right;
+    flex-shrink: 0;
+  }
   .hm-mp-card p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); flex: 1; }
   .hm-mp-portal { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
 
@@ -1311,39 +1336,19 @@ const jsonLd = [
     inset: 0;
     overflow: hidden;
     pointer-events: none;
+    background:
+      radial-gradient(ellipse 50% 60% at 15% 15%, rgba(244, 178, 88, 0.32), transparent 70%),
+      radial-gradient(ellipse 52% 64% at 85% 85%, rgba(224, 97, 62, 0.26), transparent 70%),
+      radial-gradient(ellipse 42% 52% at 54% 35%, rgba(102, 212, 152, 0.2), transparent 72%);
+  }
+  [data-theme='dark'] .hm-aurora-canvas {
+    background:
+      radial-gradient(ellipse 50% 60% at 15% 15%, rgba(244, 178, 88, 0.18), transparent 70%),
+      radial-gradient(ellipse 52% 64% at 85% 85%, rgba(224, 97, 62, 0.16), transparent 70%),
+      radial-gradient(ellipse 42% 52% at 54% 35%, rgba(102, 212, 152, 0.12), transparent 72%);
   }
   .hm-blob {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(74px);
-    opacity: 0.85;
-  }
-  .hm-blob-1 {
-    width: 620px;
-    height: 460px;
-    top: -120px;
-    left: -80px;
-    background: radial-gradient(circle, rgba(244, 178, 88, 0.72), transparent 70%);
-    animation: llDriftA 13s ease-in-out infinite alternate;
-  }
-  .hm-blob-2 {
-    width: 640px;
-    height: 480px;
-    bottom: -140px;
-    right: -60px;
-    background: radial-gradient(circle, rgba(224, 97, 62, 0.56), transparent 70%);
-    animation: llDriftB 15s ease-in-out infinite alternate;
-  }
-  .hm-blob-3 {
-    width: 520px;
-    height: 380px;
-    top: 12%;
-    left: 44%;
-    background: radial-gradient(circle, rgba(102, 212, 152, 0.44), transparent 72%);
-    animation: llDriftA 17s ease-in-out infinite alternate-reverse;
-  }
-  [data-theme='dark'] .hm-blob {
-    opacity: 0.42;
+    display: none;
   }
   .hm-aurora-inner {
     position: relative;

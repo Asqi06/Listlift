@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 type Theme = 'light' | 'dark';
 
 function detectInitialTheme(): Theme {
-  if (typeof document === 'undefined') return 'light';
+  if (typeof document === 'undefined') return 'dark';
   const attr = document.documentElement.getAttribute('data-theme');
   if (attr === 'light' || attr === 'dark') return attr;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }
 
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>('light');
+  const [theme, setTheme] = useState<Theme>('dark');
   const btnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {

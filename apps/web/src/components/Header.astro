@@ -216,38 +216,15 @@ const navItems = [
     top: 0;
     z-index: var(--z-header);
     padding: env(safe-area-inset-top, 0px) 0 0;
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
-    transition: padding 260ms var(--ease-out), background-color 220ms var(--ease-out), border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
   }
-  @media (min-width: 960px) {
-    .site-header.is-scrolled {
-      background: transparent;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border-bottom-color: transparent;
-      box-shadow: none;
-      padding-top: 12px;
-    }
-    .site-header.is-scrolled .header-inner {
-      height: 58px;
-      padding: 0 12px 0 20px;
-      border-radius: 9999px;
-      background: color-mix(in srgb, var(--elevated) 84%, transparent);
-      backdrop-filter: blur(22px) saturate(1.25);
-      -webkit-backdrop-filter: blur(22px) saturate(1.25);
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-    }
-  }
-  @media (max-width: 959px) {
-    .site-header.is-scrolled {
-      background: color-mix(in srgb, var(--bg) 95%, transparent);
-      border-bottom-color: var(--border-strong);
-      box-shadow: var(--shadow-sm);
-    }
+  .site-header.is-scrolled {
+    background: color-mix(in srgb, var(--bg) 95%, transparent);
+    border-bottom-color: var(--border-strong);
   }
 
   .header-inner {
@@ -256,7 +233,6 @@ const navItems = [
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    transition: height 240ms var(--ease-out), border-radius 240ms var(--ease-out), background-color 240ms var(--ease-out), box-shadow 240ms var(--ease-out), padding 240ms var(--ease-out);
   }
 
   .brand {
