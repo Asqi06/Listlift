@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { ADDONS, CREDIT_PACKS, PRODUCT_COUNTS, formatMoney } from '../../data/catalog';
 import AuthModal, { type CheckoutTarget } from '../funnel/AuthModal';
 import { isIndiaGeo, trackEvent } from '../../lib/analytics';
+import { apiFetch } from '../../lib/apiClient';
 
 interface UserData {
   id: string;
@@ -36,7 +37,7 @@ export default function AccountDashboard() {
   const loadAccount = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/v1/auth/me');
+      const res = await apiFetch('/api/v1/auth/me');
       if (res.ok) {
         const data = (await res.json()) as { authenticated: boolean; user: UserData | null };
         setUser(data.authenticated ? data.user : null);
@@ -76,7 +77,7 @@ export default function AccountDashboard() {
   }, []);
 
   const signOut = async () => {
-    await fetch('/api/v1/auth/logout', { method: 'POST' });
+    await apiFetch('/api/v1/auth/logout', { method: 'POST' });
     setUser(null);
     showToast('Signed out');
   };

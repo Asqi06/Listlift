@@ -25,6 +25,7 @@ import ClaimSafetyHighlighter from '../lift/ClaimSafetyHighlighter';
 import LimitMeter from '../lift/LimitMeter';
 import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { createSampleProductPhoto, getGeoOrderedMarketIds, isIndiaGeo, trackEvent } from '../../lib/analytics';
+import { apiFetch } from '../../lib/apiClient';
 import { enhanceProductPhotoLocally } from '../../lib/localStudioEnhancer';
 import { PLANS, PRODUCT_COUNTS } from '../../data/catalog';
 
@@ -141,13 +142,13 @@ export default function ListingStudio() {
         }
       }
 
-      // Hydrate exact server daily quota so the counter stays accurate after page refresh
-      void fetch('/api/v1/usage')
+      // Hydrate exact server multi-signal daily quota so Incognito/VPN/refresh stay accurate
+      void apiFetch('/api/v1/usage')
         .then((r) => (r.ok ? r.json() : null))
-        .then((u: { used: number; limit: number; remaining: number; unlimited?: boolean } | null) => {
+        .then((u: { used: number; limit: number; remaining: number; unlimited?: boolean; vpnRestricted?: boolean } | null) => {
           if (!u) return;
           setUsageQuota((prev) => {
-            const merged = u.unlimited || u.used >= prev.used ? u : prev;
+            const merged = u.unlimited || u.remaining <= prev.remaining || u.used >= prev.used ? u : prev;
             try { localStorage.setItem(todayKey, JSON.stringify(merged)); } catch {}
             if (!merged.unlimited && merged.remaining <= 0) setLimitReached(true);
             return merged;
@@ -293,7 +294,7 @@ export default function ListingStudio() {
     };
 
     try {
-      const res = await fetch('/api/v1/generate', {
+      const res = await apiFetch('/api/v1/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(reqPayload),
@@ -392,7 +393,7 @@ export default function ListingStudio() {
       const searchTerm = (typedText || first?.title || '').split(/[,\-|]/)[0]?.trim() ?? '';
       if (searchTerm.length >= 3 && first) {
         setLiveListedLoading(true);
-        void fetch('/api/v1/live-similar', {
+        void apiFetch('/api/v1/live-similar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: searchTerm, marketplace: first.marketplace }),
@@ -513,7 +514,7 @@ export default function ListingStudio() {
     }
     setBenchmarkLoading(true);
     try {
-      const res = await fetch('/api/v1/fetch-product', {
+      const res = await apiFetch('/api/v1/fetch-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: u }),
@@ -587,7 +588,7 @@ export default function ListingStudio() {
     setAiImgLoading(true);
     setAiImgError(null);
     try {
-      const res = await fetch('/api/v1/image-studio', {
+      const res = await apiFetch('/api/v1/image-studio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

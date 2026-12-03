@@ -4,6 +4,7 @@ import { diagnoseAndHealListing, type ListingDoctorResult } from '@listlift/core
 import MarketplaceLogo from '../lift/MarketplaceLogo';
 import ScoreRing from '../lift/ScoreRing';
 import { trackEvent } from '../../lib/analytics';
+import { apiFetch } from '../../lib/apiClient';
 
 const SKILLS = getAllMarketplaceSkills();
 
@@ -50,7 +51,7 @@ export default function ListingDoctor() {
     }
     setFetchingUrl(true);
     try {
-      const res = await fetch('/api/v1/fetch-product', {
+      const res = await apiFetch('/api/v1/fetch-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: liveUrl.trim() }),

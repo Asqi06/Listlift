@@ -3,6 +3,7 @@ import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { createAutoFillPayload, scoreListing, type LiveStudioGenerateResult } from '@listlift/core';
 import ListingLoadingCard from './ListingLoadingCard';
+import { apiFetch } from '../../lib/apiClient';
 
 const SKILLS = getAllMarketplaceSkills();
 
@@ -113,7 +114,7 @@ export default function ListingScorer() {
     setOptimized(null);
 
     try {
-      const res = await fetch('/api/v1/research', {
+      const res = await apiFetch('/api/v1/research', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -161,7 +162,7 @@ export default function ListingScorer() {
     const issueHints = result.issues.slice(0, 5).map((i) => `${i.field}: ${i.message}`);
 
     try {
-      const res = await fetch('/api/v1/generate', {
+      const res = await apiFetch('/api/v1/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

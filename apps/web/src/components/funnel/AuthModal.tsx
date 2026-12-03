@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { trackEvent } from '../../lib/analytics';
+import { apiFetch } from '../../lib/apiClient';
 
 declare global {
   interface Window {
@@ -58,7 +59,7 @@ export default function AuthModal({ open, onClose, checkoutTarget, onSuccess }: 
 
   const fetchAuth = async () => {
     try {
-      const res = await fetch('/api/v1/auth/me');
+      const res = await apiFetch('/api/v1/auth/me');
       if (res.ok) {
         const data = (await res.json()) as AuthStatus;
         setAuth(data);
@@ -85,7 +86,7 @@ export default function AuthModal({ open, onClose, checkoutTarget, onSuccess }: 
     setErrorMsg(null);
     setDevLoginUrl(null);
     try {
-      const res = await fetch('/api/v1/auth/magic-link', {
+      const res = await apiFetch('/api/v1/auth/magic-link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -110,7 +111,7 @@ export default function AuthModal({ open, onClose, checkoutTarget, onSuccess }: 
     setErrorMsg(null);
     trackEvent('checkout_start', { item: checkoutTarget.itemId, currency: checkoutTarget.currency });
     try {
-      const res = await fetch('/api/v1/billing/create-order', {
+      const res = await apiFetch('/api/v1/billing/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemId: checkoutTarget.itemId, currency: checkoutTarget.currency }),
@@ -168,7 +169,7 @@ export default function AuthModal({ open, onClose, checkoutTarget, onSuccess }: 
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          const verify = await fetch('/api/v1/billing/verify-payment', {
+          const verify = await apiFetch('/api/v1/billing/verify-payment', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -199,7 +200,7 @@ export default function AuthModal({ open, onClose, checkoutTarget, onSuccess }: 
     setPaying(true);
     setErrorMsg(null);
     try {
-      const verify = await fetch('/api/v1/billing/verify-payment', {
+      const verify = await apiFetch('/api/v1/billing/verify-payment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

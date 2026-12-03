@@ -4,6 +4,7 @@ import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { generateTitleOptions, type TitleGenerateResult } from '@listlift/core';
 import QuickPhotoBar, { type UploadedPhoto } from './QuickPhotoBar';
 import ListingLoadingCard from './ListingLoadingCard';
+import { apiFetch } from '../../lib/apiClient';
 
 const SKILLS = getAllMarketplaceSkills();
 
@@ -38,7 +39,7 @@ export default function TitleGenerator({ compact = false }: Props) {
     const keywords = keywordsText.split(',').map((k) => k.trim()).filter(Boolean);
 
     try {
-      const res = await fetch('/api/v1/generate', {
+      const res = await apiFetch('/api/v1/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -54,6 +55,7 @@ export default function TitleGenerator({ compact = false }: Props) {
       });
       const data = (await res.json()) as {
         error?: string;
+        limitReached?: boolean;
         engine?: string;
         listings?: Array<{
           marketplace: string;
@@ -64,6 +66,10 @@ export default function TitleGenerator({ compact = false }: Props) {
           score: { fields: Array<{ field: string; limit?: number }> };
         }>;
       };
+      if (res.status === 429 || data.limitReached) {
+        setError(data.error || 'Daily free limit reached. Sign in or upgrade on /pricing to keep generating.');
+        return;
+      }
       if (!res.ok || !data.listings?.[0]) {
         throw new Error(data.error || 'Title generation failed.');
       }

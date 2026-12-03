@@ -1,6 +1,15 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { WorkerEnv } from './index.js';
+import {
+  attachDeviceCookie,
+  canonicalizeEmail,
+  checkBurstLimit,
+  extractClientSignals,
+  isDisposableEmail,
+  reserveMultiSignalQuota,
+  type ClientSignals,
+} from './rate-limit.js';
 
 export type PlanTier = 'free' | 'starter' | 'pro' | 'growth' | 'agency';
 
@@ -290,9 +299,169 @@ export async function getSessionUser(env: WorkerEnv | undefined, cookieHeader: s
   return memUsers.get(sess.userId) ?? null;
 }
 
+/**
+ * Atomically deducts 1 paid listing credit BEFORE AI generation (prevents infinite credit use & parallel double-spend).
+ */
+export async function reserveListingCredit(
+  env: WorkerEnv | undefined,
+  userId: string,
+  referenceId: string,
+): Promise<{ ok: boolean; remaining: number }> {
+  if (env?.DB) {
+    try {
+      const upd = await env.DB.prepare(
+        `UPDATE users SET credits_balance = credits_balance - 1
+         WHERE id = ? AND credits_balance > 0`,
+      )
+        .bind(userId)
+        .run();
+      if ((upd.meta?.changes ?? 0) === 0) {
+        return { ok: false, remaining: 0 };
+      }
+      const row = await env.DB.prepare(`SELECT credits_balance FROM users WHERE id = ?`)
+        .bind(userId)
+        .first<{ credits_balance: number }>();
+      await env.DB.prepare(
+        `INSERT INTO credit_ledger (id, user_id, delta, kind, reference_id, note) VALUES (?, ?, -1, 'studio_generate', ?, 'AI listing generation')`,
+      )
+        .bind(`led_${randomToken(8)}`, userId, referenceId)
+        .run();
+      return { ok: true, remaining: Math.max(0, Number(row?.credits_balance ?? 0)) };
+    } catch (err) {
+      console.error('[ListLift reserveListingCredit error]', err);
+      return { ok: false, remaining: 0 };
+    }
+  }
+
+  const u = memUsers.get(userId);
+  if (!u || u.creditsBalance <= 0) return { ok: false, remaining: 0 };
+  u.creditsBalance -= 1;
+  return { ok: true, remaining: u.creditsBalance };
+}
+
+/** Refunds 1 listing credit if upstream AI fails with 503. */
+export async function refundListingCredit(
+  env: WorkerEnv | undefined,
+  userId: string,
+  referenceId: string,
+): Promise<void> {
+  if (env?.DB) {
+    try {
+      await env.DB.prepare(`UPDATE users SET credits_balance = credits_balance + 1 WHERE id = ?`)
+        .bind(userId)
+        .run();
+      await env.DB.prepare(
+        `INSERT INTO credit_ledger (id, user_id, delta, kind, reference_id, note) VALUES (?, ?, 1, 'refund', ?, 'Upstream AI failure refund')`,
+      )
+        .bind(`led_${randomToken(8)}`, userId, referenceId)
+        .run();
+    } catch (err) {
+      console.error('[ListLift refundListingCredit error]', err);
+    }
+    return;
+  }
+
+  const u = memUsers.get(userId);
+  if (u) u.creditsBalance += 1;
+}
+
+async function reserveAiImageCredit(env: WorkerEnv | undefined, userId: string): Promise<boolean> {
+  if (env?.DB) {
+    try {
+      const upd = await env.DB.prepare(
+        `UPDATE users SET ai_images_balance = ai_images_balance - 1
+         WHERE id = ? AND ai_images_balance > 0`,
+      )
+        .bind(userId)
+        .run();
+      return (upd.meta?.changes ?? 0) > 0;
+    } catch (err) {
+      console.error('[ListLift reserveAiImageCredit error]', err);
+      return false;
+    }
+  }
+  const u = memUsers.get(userId);
+  if (!u || u.aiImagesBalance <= 0) return false;
+  u.aiImagesBalance -= 1;
+  return true;
+}
+
+async function refundAiImageCredit(env: WorkerEnv | undefined, userId: string): Promise<void> {
+  if (env?.DB) {
+    try {
+      await env.DB.prepare(`UPDATE users SET ai_images_balance = ai_images_balance + 1 WHERE id = ?`)
+        .bind(userId)
+        .run();
+    } catch (err) {
+      console.error('[ListLift refundAiImageCredit error]', err);
+    }
+    return;
+  }
+  const u = memUsers.get(userId);
+  if (u) u.aiImagesBalance += 1;
+}
+
+async function validateReferralBonus(
+  env: WorkerEnv | undefined,
+  newUserEmail: string,
+  referralCode: string | null | undefined,
+  signals?: ClientSignals,
+): Promise<{ validReferrerCode: string | null; welcomeCredits: number }> {
+  const code = referralCode?.trim().toUpperCase();
+  if (!code || code.length < 4 || code.length > 32) {
+    return { validReferrerCode: null, welcomeCredits: 0 };
+  }
+  const newCanonical = canonicalizeEmail(newUserEmail);
+
+  // Verify the referral code belongs to a REAL existing user and isn't self-referral
+  let referrerEmail: string | null = null;
+  if (env?.DB) {
+    try {
+      const refUser = await env.DB.prepare(`SELECT email FROM users WHERE referral_code = ? LIMIT 1`)
+        .bind(code)
+        .first<{ email: string }>();
+      referrerEmail = refUser?.email ?? null;
+    } catch {
+      return { validReferrerCode: null, welcomeCredits: 0 };
+    }
+  } else {
+    for (const u of memUsers.values()) {
+      if (u.referralCode.toUpperCase() === code) {
+        referrerEmail = u.email;
+        break;
+      }
+    }
+  }
+
+  if (!referrerEmail || canonicalizeEmail(referrerEmail) === newCanonical) {
+    return { validReferrerCode: null, welcomeCredits: 0 };
+  }
+
+  // Prevent referral farming: max 1 referral signup bonus per IP/device/fingerprint per day
+  if (signals && env?.APP_ENV !== 'development') {
+    const claimQuota = await reserveMultiSignalQuota(env?.DB, signals, 'referral_claim', 1, null, {
+      vpnLimit: 0,
+      subnetMultiplier: 1,
+    });
+    if (!claimQuota.allowed) {
+      return { validReferrerCode: code, welcomeCredits: 0 };
+    }
+  }
+
+  // Modest 5 bonus trial credits (never 50 unverified credits)
+  return { validReferrerCode: code, welcomeCredits: 5 };
+}
+
 async function upsertUser(
   env: WorkerEnv | undefined,
-  opts: { email: string; name?: string | null; avatarUrl?: string | null; googleSub?: string | null; referredBy?: string | null },
+  opts: {
+    email: string;
+    name?: string | null;
+    avatarUrl?: string | null;
+    googleSub?: string | null;
+    referredBy?: string | null;
+    signals?: ClientSignals;
+  },
 ): Promise<AuthUser> {
   const email = opts.email.trim().toLowerCase();
   const refCode = makeReferralCode(email);
@@ -335,12 +504,17 @@ async function upsertUser(
     }
 
     const id = `usr_${randomToken(10)}`;
-    const welcomeCredits = opts.referredBy ? 50 : 0;
+    const { validReferrerCode, welcomeCredits } = await validateReferralBonus(
+      env,
+      email,
+      opts.referredBy,
+      opts.signals,
+    );
     await env.DB.prepare(
       `INSERT INTO users (id, email, name, avatar_url, google_sub, plan, credits_balance, ai_images_balance, referral_code, referred_by)
        VALUES (?, ?, ?, ?, ?, 'free', ?, 0, ?, ?)`,
     )
-      .bind(id, email, opts.name ?? null, opts.avatarUrl ?? null, opts.googleSub ?? null, welcomeCredits, refCode, opts.referredBy ?? null)
+      .bind(id, email, opts.name ?? null, opts.avatarUrl ?? null, opts.googleSub ?? null, welcomeCredits, refCode, validReferrerCode)
       .run();
 
     return {
@@ -362,13 +536,14 @@ async function upsertUser(
     if (opts.avatarUrl) u.avatarUrl = opts.avatarUrl;
     return u;
   }
+  const { welcomeCredits } = await validateReferralBonus(env, email, opts.referredBy, opts.signals);
   const user: AuthUser = {
     id: `usr_${randomToken(8)}`,
     email,
     name: opts.name ?? email.split('@')[0] ?? null,
     avatarUrl: opts.avatarUrl ?? null,
     plan: 'free',
-    creditsBalance: opts.referredBy ? 50 : 0,
+    creditsBalance: welcomeCredits,
     aiImagesBalance: 0,
     referralCode: refCode,
   };
@@ -512,6 +687,17 @@ export function mountAuthAndBillingRoutes(app: Hono<{ Bindings: WorkerEnv }>) {
   });
 
   app.post('/api/v1/auth/magic-link', async (c) => {
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
+
+    if (!isDev(c.env)) {
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'magic_link', 3);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many sign-in link requests. Please wait a minute and try again.', limitReached: true }, 429);
+      }
+    }
+
     let raw: unknown;
     try {
       raw = await c.req.json();
@@ -524,6 +710,27 @@ export function mountAuthAndBillingRoutes(app: Hono<{ Bindings: WorkerEnv }>) {
     }
 
     const email = parsed.data.email.toLowerCase();
+    if (isDisposableEmail(email)) {
+      return c.json(
+        { error: 'Disposable or temporary email addresses are not supported. Please use a permanent email address.' },
+        400,
+      );
+    }
+
+    if (!isDev(c.env)) {
+      const canonical = canonicalizeEmail(email);
+      const emailSubject = `em_${(await sha256Hex(canonical)).slice(0, 20)}`;
+      const daily = await reserveMultiSignalQuota(c.env?.DB, signals, 'magic_link', 5, emailSubject, {
+        vpnLimit: 2,
+      });
+      if (!daily.allowed) {
+        return c.json(
+          { error: 'Daily sign-in email limit reached for this device or address. Try Google sign-in or come back tomorrow.', limitReached: true },
+          429,
+        );
+      }
+    }
+
     const rawToken = randomToken(24);
     const tokenHash = await sha256Hex(rawToken);
     const expiresAtMs = Date.now() + 15 * 60 * 1000;
@@ -616,10 +823,12 @@ export function mountAuthAndBillingRoutes(app: Hono<{ Bindings: WorkerEnv }>) {
       return c.redirect('/account?auth_error=expired_link', 302);
     }
 
-    const user = await upsertUser(c.env, { email: verifiedEmail, referredBy: refParam });
+    const signals = await extractClientSignals(c, c.env);
+    const user = await upsertUser(c.env, { email: verifiedEmail, referredBy: refParam, signals });
     const isHttps = c.req.url.startsWith('https://');
     const cookie = await createSessionCookie(c.env, user.id, isHttps);
     c.header('Set-Cookie', cookie);
+    attachDeviceCookie(c, signals);
     return c.redirect(safeNext, 302);
   });
 
@@ -907,9 +1116,16 @@ export function mountAuthAndBillingRoutes(app: Hono<{ Bindings: WorkerEnv }>) {
   // with automatic fallback to direct OpenRouter if configured.
   app.post('/api/v1/image-studio', async (c) => {
     const devMode = isDev(c.env);
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
     const user = await getSessionUser(c.env, c.req.header('Cookie'));
 
     if (!devMode) {
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'image_studio', 4);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many image requests in a minute. Please pause briefly.', limitReached: true }, 429);
+      }
       if (!user) {
         return c.json({ error: 'Sign in and unlock AI Product Images (₹99 for 50 shots or Growth plan).', requiresAuth: true }, 401);
       }
@@ -944,6 +1160,25 @@ export function mountAuthAndBillingRoutes(app: Hono<{ Bindings: WorkerEnv }>) {
         },
         503,
       );
+    }
+
+    // Atomically reserve paid image credit BEFORE invoking upstream AI (blocks parallel double-spend)
+    let reservedImageCredit = false;
+    if (!devMode && user) {
+      const usesPlanAllowance = user.plan === 'growth' || user.plan === 'agency';
+      if (usesPlanAllowance) {
+        const planImageCap = user.plan === 'agency' ? 150 : 50;
+        const planQuota = await reserveMultiSignalQuota(c.env?.DB, signals, 'image_studio_paid', planImageCap, user.id);
+        if (!planQuota.allowed) {
+          return c.json({ error: 'Daily AI Product Image fair-use limit reached for your plan.', limitReached: true }, 429);
+        }
+      } else {
+        const reserved = await reserveAiImageCredit(c.env, user.id);
+        if (!reserved) {
+          return c.json({ error: 'No AI Product Image credits remaining. Top up on /pricing.', requiresUpgrade: true }, 402);
+        }
+        reservedImageCredit = true;
+      }
     }
 
     // True image-to-image editing instructions: strictly preserve the seller's ACTUAL uploaded product!
@@ -1129,6 +1364,9 @@ export function mountAuthAndBillingRoutes(app: Hono<{ Bindings: WorkerEnv }>) {
     }
 
     if (!outputImageUrl) {
+      if (reservedImageCredit && user) {
+        await refundAiImageCredit(c.env, user.id);
+      }
       return c.json(
         {
           error: sawCooldown
@@ -1139,12 +1377,6 @@ export function mountAuthAndBillingRoutes(app: Hono<{ Bindings: WorkerEnv }>) {
         },
         sawCooldown ? 429 : 503,
       );
-    }
-
-    if (!devMode && user && user.aiImagesBalance > 0 && c.env?.DB) {
-      await c.env.DB.prepare(`UPDATE users SET ai_images_balance = MAX(0, ai_images_balance - 1) WHERE id = ?`)
-        .bind(user.id)
-        .run();
     }
 
     return c.json({

@@ -299,4 +299,346 @@ describe('ListLift Hono Worker API', () => {
       fetchSpy.mockRestore();
     }
   });
+
+  it('blocks Incognito/cache-clear, VPN IP-switch, and combined Incognito+VPN bypass attempts', async () => {
+    const prodEnv = { APP_ENV: 'production' };
+    const payload = {
+      productName: 'Handcrafted Ceramic Coffee Mug 350ml',
+      brand: 'ClayCraft',
+      material: 'Stoneware',
+      sizeOrQuantity: '350ml',
+      marketplaces: ['amazon', 'etsy'],
+    };
+    const deviceFp = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+    const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36';
+    let deviceCookie = '';
+
+    // 1. Exhaust 3 free runs in normal browser mode
+    for (let i = 0; i < 3; i++) {
+      const res = await app.request(
+        '/api/v1/generate',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': '203.0.113.41',
+            'X-LL-FP': deviceFp,
+            'User-Agent': ua,
+            ...(deviceCookie ? { Cookie: deviceCookie } : {}),
+          },
+          body: JSON.stringify(payload),
+        },
+        prodEnv,
+      );
+      expect(res.status).toBe(200);
+      const setCookie = res.headers.get('Set-Cookie');
+      if (setCookie && setCookie.includes('ll_did=')) {
+        deviceCookie = setCookie.split(';')[0] ?? '';
+      }
+    }
+    expect(deviceCookie).toContain('ll_did=');
+
+    // 2. Incognito / cache-clear attempt (NO cookies, same IP + same hardware FP) -> BLOCKED!
+    const incognitoRes = await app.request(
+      '/api/v1/generate',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '203.0.113.41',
+          'X-LL-FP': deviceFp,
+          'User-Agent': ua,
+        },
+        body: JSON.stringify(payload),
+      },
+      prodEnv,
+    );
+    expect(incognitoRes.status).toBe(429);
+
+    // 3. VPN IP-switch attempt (completely different IP, same browser ll_did cookie, different FP) -> BLOCKED!
+    const vpnCookieRes = await app.request(
+      '/api/v1/generate',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.144',
+          'User-Agent': ua,
+          Cookie: deviceCookie,
+        },
+        body: JSON.stringify(payload),
+      },
+      prodEnv,
+    );
+    expect(vpnCookieRes.status).toBe(429);
+
+    // 4. Combined Incognito + VPN attempt (NO cookies AND brand-new IP, same device hardware FP) -> BLOCKED!
+    const incogPlusVpn = await app.request(
+      '/api/v1/generate',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '192.0.2.211',
+          'X-LL-FP': deviceFp,
+          'User-Agent': ua,
+        },
+        body: JSON.stringify(payload),
+      },
+      prodEnv,
+    );
+    expect(incogPlusVpn.status).toBe(429);
+    const incogPlusVpnBody = (await incogPlusVpn.json()) as { blockedBy?: string };
+    expect(incogPlusVpnBody.blockedBy).toBe('daily_fingerprint');
+
+    // 5. GET /api/v1/usage immediately reports 0 remaining in Incognito+VPN too
+    const usageCheck = await app.request(
+      '/api/v1/usage',
+      {
+        headers: {
+          'CF-Connecting-IP': '192.0.2.212',
+          'X-LL-FP': deviceFp,
+          'User-Agent': ua,
+        },
+      },
+      prodEnv,
+    );
+    expect(usageCheck.status).toBe(200);
+    const usageBody = (await usageCheck.json()) as { remaining: number; used: number };
+    expect(usageBody.remaining).toBe(0);
+    expect(usageBody.used).toBe(3);
+
+    // 6. sourceTool bucket-hopping attempt ('title') -> BLOCKED!
+    const hopRes = await app.request(
+      '/api/v1/generate',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '203.0.113.41',
+          'X-LL-FP': deviceFp,
+          'User-Agent': ua,
+        },
+        body: JSON.stringify({ ...payload, sourceTool: 'title' }),
+      },
+      prodEnv,
+    );
+    expect(hopRes.status).toBe(429);
+  });
+
+  it('prevents concurrent TOCTOU parallel burst bypass on /api/v1/generate', async () => {
+    const prodEnv = { APP_ENV: 'production' };
+    const payload = {
+      productName: 'Stainless Steel Insulated Flask 1L',
+      brand: 'HydroEdge',
+      material: 'Stainless Steel',
+      sizeOrQuantity: '1L',
+      marketplaces: ['amazon'],
+    };
+
+    const responses = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        app.request(
+          '/api/v1/generate',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'CF-Connecting-IP': '203.0.113.99',
+              'X-LL-FP': '11223344556677889900aabbccddeeff',
+            },
+            body: JSON.stringify(payload),
+          },
+          prodEnv,
+        ),
+      ),
+    );
+
+    const okCount = responses.filter((r) => r.status === 200).length;
+    const blockedCount = responses.filter((r) => r.status === 429).length;
+    expect(okCount).toBe(3);
+    expect(blockedCount).toBe(3);
+  });
+
+  it('tightens anonymous quota on known VPN/datacenter ASN and blocks disposable/fake-referral farming', async () => {
+    const prodEnv = { APP_ENV: 'production' };
+    const payload = {
+      productName: 'Cotton Handloom Bedsheet Queen',
+      brand: 'JaipurLoom',
+      material: 'Cotton',
+      sizeOrQuantity: 'Queen',
+      marketplaces: ['flipkart'],
+    };
+
+    // Simulate a Cloudflare Request with known VPN ASN (9009 = M247)
+    const makeVpnReq = () => {
+      const req = new Request('https://listlift.com/api/v1/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '185.220.101.77',
+          'X-LL-FP': '99887766554433221100ffeeddccbbaa',
+        },
+        body: JSON.stringify(payload),
+      });
+      Object.defineProperty(req, 'cf', {
+        value: { asn: 9009, asOrganization: 'M247 Europe SRL', country: 'NL', timezone: 'Europe/Amsterdam' },
+      });
+      return app.fetch(req, prodEnv);
+    };
+
+    const vpn1 = await makeVpnReq();
+    expect(vpn1.status).toBe(200);
+    const vpn2 = await makeVpnReq();
+    expect(vpn2.status).toBe(429);
+    const vpn2Body = (await vpn2.json()) as { vpnRestricted?: boolean; blockedBy?: string };
+    expect(vpn2Body.vpnRestricted).toBe(true);
+    expect(vpn2Body.blockedBy).toBe('vpn_restricted');
+
+    // Disposable email blocked on magic-link
+    const dispRes = await app.request(
+      '/api/v1/auth/magic-link',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.71' },
+        body: JSON.stringify({ email: 'abuser@mailinator.com' }),
+      },
+      prodEnv,
+    );
+    expect(dispRes.status).toBe(400);
+
+    // Fake referral code must NOT grant 50 free credits
+    const magicDev = await app.request(
+      '/api/v1/auth/magic-link',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.72' },
+        body: JSON.stringify({ email: 'fresh-user@example.com', referralCode: 'FAKE9999' }),
+      },
+      { APP_ENV: 'development' },
+    );
+    const magicBody = (await magicDev.json()) as { devLoginUrl: string };
+    const verifyUrl = new URL(magicBody.devLoginUrl);
+    const verifyRes = await app.request(`${verifyUrl.pathname}${verifyUrl.search}`, {}, { APP_ENV: 'development' });
+    const cookies = verifyRes.headers.get('Set-Cookie') ?? '';
+    const sessionCookie = cookies
+      .split(/,\s*(?=ll_)/)
+      .find((c) => c.startsWith('ll_session='))
+      ?.split(';')[0] ?? '';
+
+    const meRes = await app.request('/api/v1/auth/me', { headers: { Cookie: sessionCookie } }, prodEnv);
+    const meJson = (await meRes.json()) as { user: { creditsBalance: number } };
+    expect(meJson.user.creditsBalance).toBe(0);
+  });
+
+  it('atomically decrements paid credit-pack balance on /api/v1/generate instead of granting infinite runs', async () => {
+    const devEnv = { APP_ENV: 'development' };
+    const prodEnv = { APP_ENV: 'production' };
+
+    // Sign in & purchase 150-credit pack in dev sandbox
+    const magic = await app.request(
+      '/api/v1/auth/magic-link',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'credit-buyer@example.com' }),
+      },
+      devEnv,
+    );
+    const verifyUrl = new URL(((await magic.json()) as { devLoginUrl: string }).devLoginUrl);
+    const verifyRes = await app.request(`${verifyUrl.pathname}${verifyUrl.search}`, {}, devEnv);
+    const sessionCookie =
+      (verifyRes.headers.get('Set-Cookie') ?? '')
+        .split(/,\s*(?=ll_)/)
+        .find((c) => c.startsWith('ll_session='))
+        ?.split(';')[0] ?? '';
+
+    const orderRes = await app.request(
+      '/api/v1/billing/create-order',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({ itemId: 'pack_150', currency: 'INR' }),
+      },
+      devEnv,
+    );
+    const order = (await orderRes.json()) as { orderId: string; devPaymentId: string; devSignature: string };
+    await app.request(
+      '/api/v1/billing/verify-payment',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          paymentId: order.devPaymentId,
+          signature: order.devSignature,
+        }),
+      },
+      devEnv,
+    );
+
+    // Run 1 generation in production mode -> credits must decrement from 150 to 149
+    const genRes = await app.request(
+      '/api/v1/generate',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '203.0.113.120',
+          Cookie: sessionCookie,
+        },
+        body: JSON.stringify({
+          productName: 'Leather Messenger Laptop Bag',
+          brand: 'CraftHide',
+          material: 'Full Grain Leather',
+          sizeOrQuantity: '15.6 inch',
+          marketplaces: ['amazon', 'etsy', 'shopify'],
+        }),
+      },
+      prodEnv,
+    );
+    expect(genRes.status).toBe(200);
+    const genBody = (await genRes.json()) as { listings: unknown[]; usage: { remaining: number } };
+    expect(genBody.listings).toHaveLength(3);
+    expect(genBody.usage.remaining).toBe(149);
+
+    const meAfter = await app.request('/api/v1/auth/me', { headers: { Cookie: sessionCookie } }, prodEnv);
+    const meJson = (await meAfter.json()) as { user: { creditsBalance: number } };
+    expect(meJson.user.creditsBalance).toBe(149);
+  });
+
+  it('rate-limits /api/v1/fetch-product against scraping floods', async () => {
+    const prodEnv = { APP_ENV: 'production' };
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('<html><head><title>Test Product</title></head><body><h1>Test Product</h1></body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+
+    try {
+      const statuses: number[] = [];
+      for (let i = 0; i < 8; i++) {
+        const r = await app.request(
+          '/api/v1/fetch-product',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'CF-Connecting-IP': '203.0.113.180',
+              'X-LL-FP': 'fedcba9876543210fedcba9876543210',
+            },
+            body: JSON.stringify({ url: 'https://example.com/products/test-item' }),
+          },
+          prodEnv,
+        );
+        statuses.push(r.status);
+      }
+      expect(statuses.slice(0, 6).every((s) => s === 200)).toBe(true);
+      expect(statuses[6]).toBe(429);
+      expect(statuses[7]).toBe(429);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });

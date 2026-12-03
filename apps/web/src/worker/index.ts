@@ -24,13 +24,28 @@ import {
   type LiveFetchedProduct,
 } from '@listlift/core';
 import { getAllMarketplaceSkills, getMarketplaceSkill } from '@listlift/skills';
-import { getSessionUser, mountAuthAndBillingRoutes } from './auth-billing.js';
+import {
+  getSessionUser,
+  mountAuthAndBillingRoutes,
+  refundListingCredit,
+  reserveListingCredit,
+  type PlanTier,
+} from './auth-billing.js';
+import {
+  attachDeviceCookie,
+  checkBurstLimit,
+  extractClientSignals,
+  inspectMultiSignalQuota,
+  refundMultiSignalQuota,
+  reserveMultiSignalQuota,
+} from './rate-limit.js';
 
 export interface WorkerEnv {
   ASSETS?: Fetcher;
   DB?: D1Database;
   MEDIA_BUCKET?: R2Bucket;
   TURNSTILE_SECRET_KEY?: string;
+  DEVICE_TOKEN_SECRET?: string;
   OMNIROUTE_BASE_URL?: string;
   OMNIROUTE_API_KEY?: string;
   OMNIROUTE_VISION_MODEL?: string;
@@ -56,13 +71,25 @@ export interface WorkerEnv {
 
 // Freemium daily limits: enforced in production; bypassed only when APP_ENV === 'development'
 const DAILY_STUDIO_LIMIT = 3;
-const DAILY_FREE_TOOL_LIMIT = 5;
+const DAILY_STUDIO_VPN_ANON_LIMIT = 1;
+const DAILY_FETCH_PRODUCT_LIMIT = 15;
+const DAILY_LIVE_SIMILAR_LIMIT = 15;
+const DAILY_RESEARCH_LIMIT = 10;
 const DAILY_SHARE_LIMIT = 10;
+const DAILY_QUICK_CALC_LIMIT = 80;
 const FREE_MAX_MARKETPLACES = 2;
 const DEV_UNLIMITED_QUOTA = 999_999;
 const MAX_IMAGE_DATA_URL_CHARS = 450_000; // ~320 KB base64 cap (512px WebP is ~25 KB)
 const MAX_SHARE_PAYLOAD_CHARS = 45_000;
 const VALID_IMAGE_DATA_URL_RX = /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/;
+
+const PAID_PLAN_DAILY_CAPS: Record<PlanTier, number> = {
+  free: DAILY_STUDIO_LIMIT,
+  starter: 50,
+  pro: 200,
+  growth: 500,
+  agency: 1500,
+};
 
 /** Unlimited results are strictly gated to explicit local development mode. */
 function isUnlimitedDevMode(env: WorkerEnv | undefined): boolean {
@@ -108,9 +135,8 @@ function isSafePublicHttpsUrl(rawUrl: string): boolean {
   }
 }
 
-// In-memory fallback stores for local dev when D1 is unbound
+// In-memory fallback store for local dev when D1 is unbound
 const memoryShares = new Map<string, { id: string; slug: string; payload: unknown; expiresAt: string | null }>();
-const memoryUsage = new Map<string, number>();
 
 async function verifyTurnstile(
   token: string | undefined,
@@ -129,75 +155,6 @@ async function verifyTurnstile(
   });
   const data = (await res.json()) as { success?: boolean };
   return Boolean(data.success);
-}
-
-async function getCurrentUsage(
-  db: D1Database | undefined,
-  subject: string,
-  tool: string,
-  limit: number = DAILY_FREE_TOOL_LIMIT,
-): Promise<{ allowed: boolean; count: number; limit: number; remaining: number }> {
-  const day = new Date().toISOString().slice(0, 10);
-  if (!db) {
-    const memKey = `${day}:${subject}:${tool}`;
-    const count = memoryUsage.get(memKey) ?? 0;
-    return {
-      allowed: count < limit,
-      count,
-      limit,
-      remaining: Math.max(0, limit - count),
-    };
-  }
-  try {
-    const row = await db
-      .prepare(`SELECT count FROM usage_counters WHERE subject = ? AND day = ? AND tool = ?`)
-      .bind(subject, day, tool)
-      .first<{ count: number }>();
-    const count = row?.count ?? 0;
-    return { allowed: count < limit, count, limit, remaining: Math.max(0, limit - count) };
-  } catch {
-    return { allowed: true, count: 0, limit, remaining: limit };
-  }
-}
-
-async function checkAndIncrementUsage(
-  db: D1Database | undefined,
-  subject: string,
-  tool: string,
-  limit: number = DAILY_FREE_TOOL_LIMIT,
-): Promise<{ allowed: boolean; count: number; limit: number; remaining: number }> {
-  const day = new Date().toISOString().slice(0, 10);
-  if (!db) {
-    const memKey = `${day}:${subject}:${tool}`;
-    const nextCount = (memoryUsage.get(memKey) ?? 0) + 1;
-    memoryUsage.set(memKey, nextCount);
-    return {
-      allowed: nextCount <= limit,
-      count: nextCount,
-      limit,
-      remaining: Math.max(0, limit - nextCount),
-    };
-  }
-  try {
-    await db
-      .prepare(
-        `INSERT INTO usage_counters (subject, day, tool, count)
-         VALUES (?, ?, ?, 1)
-         ON CONFLICT(subject, day, tool) DO UPDATE SET count = count + 1`,
-      )
-      .bind(subject, day, tool)
-      .run();
-
-    const row = await db
-      .prepare(`SELECT count FROM usage_counters WHERE subject = ? AND day = ? AND tool = ?`)
-      .bind(subject, day, tool)
-      .first<{ count: number }>();
-
-    const count = row?.count ?? 1;
-    return { allowed: count <= limit, count, limit, remaining: Math.max(0, limit - count) };
-  } catch {
-    return { allowed: true, count: 1, limit, remaining: Math.max(0, limit - 1) };
-  }
 }
 
 const IdentifySchema = z.object({
@@ -372,32 +329,101 @@ export function createApp() {
 
   app.get('/api/v1/usage', async (c) => {
     const devUnlimited = isUnlimitedDevMode(c.env);
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
     const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
-    const hasPaidAccess =
-      Boolean(sessionUser) &&
-      (sessionUser!.plan !== 'free' || sessionUser!.creditsBalance > 0);
-    if (devUnlimited || hasPaidAccess) {
-      const cap = devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100);
+
+    if (devUnlimited) {
       return c.json({
         used: 0,
-        limit: cap,
-        remaining: cap,
-        unlimited: devUnlimited || sessionUser?.plan !== 'free',
+        limit: DEV_UNLIMITED_QUOTA,
+        remaining: DEV_UNLIMITED_QUOTA,
+        unlimited: true,
         maxMarketplaces: getAllMarketplaceSkills().length,
       });
     }
-    const ip = c.req.header('CF-Connecting-IP') ?? 'local';
-    const current = await getCurrentUsage(c.env?.DB, `ip:${ip}`, 'studio', DAILY_STUDIO_LIMIT);
+
+    if (sessionUser && sessionUser.plan !== 'free') {
+      const planCap = PAID_PLAN_DAILY_CAPS[sessionUser.plan] ?? 200;
+      const planUsage = await inspectMultiSignalQuota(c.env?.DB, signals, 'studio_paid', planCap, sessionUser.id);
+      return c.json({
+        used: planUsage.count,
+        limit: planCap,
+        remaining: planUsage.remaining,
+        unlimited: true,
+        plan: sessionUser.plan,
+        maxMarketplaces: sessionUser.plan === 'starter' ? 4 : getAllMarketplaceSkills().length,
+      });
+    }
+
+    if (sessionUser && sessionUser.creditsBalance > 0) {
+      return c.json({
+        used: 0,
+        limit: sessionUser.creditsBalance,
+        remaining: sessionUser.creditsBalance,
+        unlimited: false,
+        creditsMode: true,
+        maxMarketplaces: getAllMarketplaceSkills().length,
+      });
+    }
+
+    const current = await inspectMultiSignalQuota(
+      c.env?.DB,
+      signals,
+      'studio',
+      DAILY_STUDIO_LIMIT,
+      sessionUser?.id ?? null,
+      { vpnLimit: DAILY_STUDIO_VPN_ANON_LIMIT },
+    );
     return c.json({
       used: current.count,
       limit: current.limit,
       remaining: current.remaining,
       unlimited: false,
+      vpnRestricted: Boolean(current.vpnRestricted),
       maxMarketplaces: FREE_MAX_MARKETPLACES,
     });
   });
 
   mountAuthAndBillingRoutes(app);
+
+  // Shared burst + daily anti-abuse middleware for lightweight deterministic endpoints
+  for (const quickPath of [
+    '/api/v1/identify',
+    '/api/v1/score',
+    '/api/v1/title',
+    '/api/v1/description',
+    '/api/v1/tags',
+    '/api/v1/sku',
+    '/api/v1/compare',
+  ]) {
+    app.use(quickPath, async (c, next) => {
+      if (c.req.method !== 'POST' || isUnlimitedDevMode(c.env)) {
+        return next();
+      }
+      const signals = await extractClientSignals(c, c.env);
+      attachDeviceCookie(c, signals);
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'quick_calc', 25);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many requests in a minute. Please pause briefly.', limitReached: true }, 429);
+      }
+      const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
+      const isPaid = Boolean(sessionUser && (sessionUser.plan !== 'free' || sessionUser.creditsBalance > 0));
+      const daily = await reserveMultiSignalQuota(
+        c.env?.DB,
+        signals,
+        'quick_calc',
+        isPaid ? 500 : DAILY_QUICK_CALC_LIMIT,
+        sessionUser?.id ?? null,
+        { vpnLimit: 20 },
+      );
+      if (!daily.allowed) {
+        return c.json({ error: 'Daily tool request limit reached on this device/network.', limitReached: true }, 429);
+      }
+      return next();
+    });
+  }
 
   app.get('/api/v1/skills', (c) => c.json({ skills: getAllMarketplaceSkills() }));
 
@@ -443,6 +469,18 @@ export function createApp() {
   });
 
   app.post('/api/v1/fetch-product', async (c) => {
+    const devUnlimited = isUnlimitedDevMode(c.env);
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
+
+    if (!devUnlimited) {
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'fetch_product', 6);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many URL fetches in a minute. Please wait a moment.', limitReached: true }, 429);
+      }
+    }
+
     let raw: unknown;
     try {
       raw = await c.req.json();
@@ -455,6 +493,31 @@ export function createApp() {
     }
     if (!isSafePublicHttpsUrl(parsed.data.url)) {
       return c.json({ error: 'Only public HTTPS product URLs are allowed.' }, 400);
+    }
+
+    if (!devUnlimited) {
+      const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
+      const isPaid = Boolean(sessionUser && (sessionUser.plan !== 'free' || sessionUser.creditsBalance > 0));
+      const quota = await reserveMultiSignalQuota(
+        c.env?.DB,
+        signals,
+        'fetch_product',
+        isPaid ? 120 : DAILY_FETCH_PRODUCT_LIMIT,
+        sessionUser?.id ?? null,
+        { vpnLimit: 5 },
+      );
+      if (!quota.allowed) {
+        return c.json(
+          {
+            error:
+              quota.blockedBy === 'vpn_restricted'
+                ? 'Anonymous URL fetch limit reached on this VPN/proxy. Disable VPN or sign in to continue.'
+                : 'Daily live product URL fetch limit reached on this device/network. Upgrade on /pricing for higher volume.',
+            limitReached: true,
+          },
+          429,
+        );
+      }
     }
 
     const product = await fetchLiveProductByUrl(parsed.data.url);
@@ -476,6 +539,18 @@ export function createApp() {
   });
 
   app.post('/api/v1/live-similar', async (c) => {
+    const devUnlimited = isUnlimitedDevMode(c.env);
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
+
+    if (!devUnlimited) {
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'live_similar', 6);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many similar-product searches. Please wait a moment.', limitReached: true }, 429);
+      }
+    }
+
     let raw: unknown;
     try {
       raw = await c.req.json();
@@ -485,6 +560,22 @@ export function createApp() {
     const parsed = LiveSimilarSchema.safeParse(raw);
     if (!parsed.success) {
       return c.json({ error: 'Enter a product query.' }, 400);
+    }
+
+    if (!devUnlimited) {
+      const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
+      const isPaid = Boolean(sessionUser && (sessionUser.plan !== 'free' || sessionUser.creditsBalance > 0));
+      const quota = await reserveMultiSignalQuota(
+        c.env?.DB,
+        signals,
+        'live_similar',
+        isPaid ? 120 : DAILY_LIVE_SIMILAR_LIMIT,
+        sessionUser?.id ?? null,
+        { vpnLimit: 5 },
+      );
+      if (!quota.allowed) {
+        return c.json({ items: [], error: 'Daily live marketplace lookup limit reached.', limitReached: true }, 429);
+      }
     }
 
     const mpSiteMap: Record<string, string> = {
@@ -525,11 +616,14 @@ export function createApp() {
 
   app.post('/api/v1/research', async (c) => {
     const devUnlimited = isUnlimitedDevMode(c.env);
-    const ip = c.req.header('CF-Connecting-IP') ?? 'local';
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
+
     if (!devUnlimited) {
-      const usage = await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, 'research', DAILY_FREE_TOOL_LIMIT);
-      if (!usage.allowed) {
-        return c.json({ error: 'Daily research limit reached.', limitReached: true }, 429);
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'research', 4);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many research requests. Please wait a minute.', limitReached: true }, 429);
       }
     }
 
@@ -542,6 +636,22 @@ export function createApp() {
     const parsed = ResearchSchema.safeParse(raw);
     if (!parsed.success) {
       return c.json({ error: 'Validation failed.', details: parsed.error.flatten() }, 400);
+    }
+
+    if (!devUnlimited) {
+      const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
+      const isPaid = Boolean(sessionUser && (sessionUser.plan !== 'free' || sessionUser.creditsBalance > 0));
+      const usage = await reserveMultiSignalQuota(
+        c.env?.DB,
+        signals,
+        'research',
+        isPaid ? 80 : DAILY_RESEARCH_LIMIT,
+        sessionUser?.id ?? null,
+        { vpnLimit: 3 },
+      );
+      if (!usage.allowed) {
+        return c.json({ error: 'Daily research limit reached on this device/network.', limitReached: true }, 429);
+      }
     }
 
     const fetchedCompetitors: CompetitorEntry[] = [];
@@ -575,6 +685,9 @@ export function createApp() {
   });
 
   app.post('/api/v1/generate', async (c) => {
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
+
     let raw: Record<string, unknown>;
     try {
       raw = (await c.req.json()) as Record<string, unknown>;
@@ -582,54 +695,146 @@ export function createApp() {
       return c.json({ error: 'Invalid JSON body.' }, 400);
     }
 
-    const ip = c.req.header('CF-Connecting-IP') ?? 'local';
     const token = typeof raw.turnstileToken === 'string' ? raw.turnstileToken : undefined;
-    if (!(await verifyTurnstile(token, c.env?.TURNSTILE_SECRET_KEY, ip))) {
+    if (!(await verifyTurnstile(token, c.env?.TURNSTILE_SECRET_KEY, signals.ip))) {
       return c.json({ error: 'Bot verification failed.' }, 403);
     }
 
     const devUnlimited = isUnlimitedDevMode(c.env);
     const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
-    const hasPaidAccess =
-      Boolean(sessionUser) &&
-      (sessionUser!.plan !== 'free' || sessionUser!.creditsBalance > 0);
+    const hasPaidPlan = Boolean(sessionUser && sessionUser.plan !== 'free');
+    const usesCreditPack = Boolean(sessionUser && !hasPaidPlan && sessionUser.creditsBalance > 0);
+    const hasPaidAccess = hasPaidPlan || usesCreditPack;
     const isQuickTool = raw.sourceTool === 'title' || raw.sourceTool === 'description' || raw.sourceTool === 'tags';
-    const toolBucket = isQuickTool ? 'free_tools' : 'studio';
-    const dailyLimit = isQuickTool ? DAILY_FREE_TOOL_LIMIT : DAILY_STUDIO_LIMIT;
 
-    const preCheck =
-      devUnlimited || hasPaidAccess
-        ? {
-            allowed: true,
-            count: 0,
-            limit: devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100),
-            remaining: devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100),
-          }
-        : await getCurrentUsage(c.env?.DB, `ip:${ip}`, toolBucket, dailyLimit);
-    if (!preCheck.allowed) {
-      return c.json(
-        {
-          error: isQuickTool
-            ? `You've used all ${dailyLimit} free quick-tool runs for today. Upgrade to Pro for higher daily volume.`
-            : `You've used all ${dailyLimit} free Studio runs for today. Upgrade to Pro to keep generating across all 9 channels.`,
-          limitReached: true,
-          used: preCheck.count,
-          limit: preCheck.limit,
-          remaining: 0,
-          upgradeUrl: '/pricing',
-        },
-        429,
-      );
+    // Per-minute burst protection (stops scripted floods & bot abuse)
+    if (!devUnlimited) {
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'generate', hasPaidAccess ? 20 : 6);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json(
+          {
+            error: 'Too many generation requests in a minute. Please wait a few seconds and try again.',
+            limitReached: true,
+          },
+          429,
+        );
+      }
     }
 
+    // Validate request payload & image BEFORE reserving any quota slot
     const parsed = StudioGenerateRequestSchema.safeParse(raw);
     if (!parsed.success) {
       return c.json({ error: 'Validation failed.', details: parsed.error.flatten() }, 400);
     }
 
+    let imageDataUrl: string | undefined;
+    if (typeof raw.imageDataUrl === 'string' && raw.imageDataUrl.length > 0) {
+      if (raw.imageDataUrl.length > MAX_IMAGE_DATA_URL_CHARS) {
+        return c.json({ error: 'Uploaded photo is too large. Please use an image under 300 KB.' }, 413);
+      }
+      if (!VALID_IMAGE_DATA_URL_RX.test(raw.imageDataUrl)) {
+        return c.json({ error: 'Invalid image format. Only WebP, JPEG, or PNG photos are supported.' }, 400);
+      }
+      imageDataUrl = raw.imageDataUrl;
+    }
+
+    // ATOMIC QUOTA RESERVATION BEFORE RUNNING AI (closes TOCTOU parallel burst bypass,
+    // Incognito/cache-clear bypass, VPN IP-switch bypass, and sourceTool bucket-hopping!)
+    let reservedFreeSubjects: string[] | undefined;
+    let reservedPaidSubjects: string[] | undefined;
+    let reservedCreditRef: string | null = null;
+    let usageSummary: { count: number; limit: number; remaining: number; unlimited?: boolean } = {
+      count: 0,
+      limit: DEV_UNLIMITED_QUOTA,
+      remaining: DEV_UNLIMITED_QUOTA,
+      unlimited: true,
+    };
+
+    if (!devUnlimited) {
+      if (hasPaidPlan && sessionUser) {
+        const planCap = PAID_PLAN_DAILY_CAPS[sessionUser.plan] ?? 200;
+        const planQuota = await reserveMultiSignalQuota(c.env?.DB, signals, 'studio_paid', planCap, sessionUser.id);
+        if (!planQuota.allowed) {
+          return c.json(
+            {
+              error: `Daily fair-use cap (${planCap}/day) reached for your ${sessionUser.plan} plan. Resets at midnight UTC.`,
+              limitReached: true,
+              used: planQuota.count,
+              limit: planCap,
+              remaining: 0,
+            },
+            429,
+          );
+        }
+        reservedPaidSubjects = planQuota.reservedSubjects;
+        usageSummary = { count: planQuota.count, limit: planCap, remaining: planQuota.remaining, unlimited: true };
+      } else if (usesCreditPack && sessionUser) {
+        const refId = `gen_${Date.now().toString(36)}`;
+        const creditRes = await reserveListingCredit(c.env, sessionUser.id, refId);
+        if (!creditRes.ok) {
+          return c.json(
+            {
+              error: 'Your credit pack balance is now 0. Top up on /pricing to keep generating across all 9 channels.',
+              limitReached: true,
+              used: 0,
+              limit: 0,
+              remaining: 0,
+              upgradeUrl: '/pricing',
+            },
+            429,
+          );
+        }
+        reservedCreditRef = refId;
+        usageSummary = {
+          count: 1,
+          limit: creditRes.remaining + 1,
+          remaining: creditRes.remaining,
+        };
+      } else {
+        // Unified 'studio' daily bucket across ALL /api/v1/generate calls (no sourceTool hopping!)
+        const freeQuota = await reserveMultiSignalQuota(
+          c.env?.DB,
+          signals,
+          'studio',
+          DAILY_STUDIO_LIMIT,
+          sessionUser?.id ?? null,
+          { vpnLimit: DAILY_STUDIO_VPN_ANON_LIMIT },
+        );
+        if (!freeQuota.allowed) {
+          const isVpnGate = freeQuota.blockedBy === 'vpn_restricted';
+          return c.json(
+            {
+              error: isVpnGate
+                ? `VPN or proxy network detected (capped at ${DAILY_STUDIO_VPN_ANON_LIMIT} free anonymous run/day). Disable VPN or sign in with a verified email/Google to unlock your ${DAILY_STUDIO_LIMIT} free daily runs.`
+                : `You've used all ${freeQuota.limit} free AI runs for today on this device/network. Upgrade to Pro or buy a ₹149 credit pack to keep generating across all 9 channels.`,
+              limitReached: true,
+              vpnRestricted: isVpnGate,
+              blockedBy: freeQuota.blockedBy,
+              used: freeQuota.count,
+              limit: freeQuota.limit,
+              remaining: 0,
+              upgradeUrl: '/pricing',
+            },
+            429,
+          );
+        }
+        reservedFreeSubjects = freeQuota.reservedSubjects;
+        usageSummary = {
+          count: freeQuota.count,
+          limit: freeQuota.limit,
+          remaining: freeQuota.remaining,
+        };
+      }
+    }
+
     // Enforce plan-based max marketplaces per run in production; allow all selected channels in local dev
     const planChannelCap =
-      devUnlimited || sessionUser?.plan === 'pro' || sessionUser?.plan === 'growth' || sessionUser?.plan === 'agency' || (sessionUser?.creditsBalance ?? 0) > 0
+      devUnlimited ||
+      sessionUser?.plan === 'pro' ||
+      sessionUser?.plan === 'growth' ||
+      sessionUser?.plan === 'agency' ||
+      usesCreditPack
         ? parsed.data.marketplaces.length
         : sessionUser?.plan === 'starter'
           ? 4
@@ -643,17 +848,6 @@ export function createApp() {
       ...parsed.data,
       marketplaces: parsed.data.marketplaces.slice(0, maxMarkets),
     };
-
-    let imageDataUrl: string | undefined;
-    if (typeof raw.imageDataUrl === 'string' && raw.imageDataUrl.length > 0) {
-      if (raw.imageDataUrl.length > MAX_IMAGE_DATA_URL_CHARS) {
-        return c.json({ error: 'Uploaded photo is too large. Please use an image under 300 KB.' }, 413);
-      }
-      if (!VALID_IMAGE_DATA_URL_RX.test(raw.imageDataUrl)) {
-        return c.json({ error: 'Invalid image format. Only WebP, JPEG, or PNG photos are supported.' }, 400);
-      }
-      imageDataUrl = raw.imageDataUrl;
-    }
 
     try {
       const result = await generateWithAutoFallback(
@@ -672,21 +866,27 @@ export function createApp() {
         },
         { imageDataUrl },
       );
-      // Only deduct free quota AFTER generation succeeds (never penalize users for upstream 503s)
-      const usage =
-        devUnlimited || hasPaidAccess
-          ? preCheck
-          : await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, toolBucket, dailyLimit);
       return c.json({
         ...result,
         usage: {
-          used: usage.count,
-          limit: usage.limit,
-          remaining: usage.remaining,
-          ...(devUnlimited ? { unlimited: true } : {}),
+          used: usageSummary.count,
+          limit: usageSummary.limit,
+          remaining: usageSummary.remaining,
+          ...(usageSummary.unlimited ? { unlimited: true } : {}),
         },
       });
     } catch (err) {
+      // Automatically roll back reserved quota / credit on upstream AI failure (never penalize real users for 503s!)
+      if (reservedFreeSubjects) {
+        await refundMultiSignalQuota(c.env?.DB, 'studio', reservedFreeSubjects);
+      }
+      if (reservedPaidSubjects) {
+        await refundMultiSignalQuota(c.env?.DB, 'studio_paid', reservedPaidSubjects);
+      }
+      if (reservedCreditRef && sessionUser) {
+        await refundListingCredit(c.env, sessionUser.id, reservedCreditRef);
+      }
+
       console.error('[ListLift /api/v1/generate]', err);
       const message =
         err instanceof Error && !/(omniroute|gemini|openrouter|groq|api key)/i.test(err.message)
@@ -787,11 +987,27 @@ export function createApp() {
 
   app.post('/api/v1/share', async (c) => {
     const devUnlimited = isUnlimitedDevMode(c.env);
-    const ip = c.req.header('CF-Connecting-IP') ?? 'local';
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
+
     if (!devUnlimited) {
-      const usage = await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, 'share', DAILY_SHARE_LIMIT);
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'share', 5);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many share links created in a minute.', limitReached: true }, 429);
+      }
+      const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
+      const isPaid = Boolean(sessionUser && (sessionUser.plan !== 'free' || sessionUser.creditsBalance > 0));
+      const usage = await reserveMultiSignalQuota(
+        c.env?.DB,
+        signals,
+        'share',
+        isPaid ? 100 : DAILY_SHARE_LIMIT,
+        sessionUser?.id ?? null,
+        { vpnLimit: 3 },
+      );
       if (!usage.allowed) {
-        return c.json({ error: 'Daily share link limit reached.', limitReached: true }, 429);
+        return c.json({ error: 'Daily share link limit reached on this device/network.', limitReached: true }, 429);
       }
     }
 

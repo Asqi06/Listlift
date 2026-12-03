@@ -4,6 +4,7 @@ import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { generateDescriptionAndBullets, type DescriptionGenerateResult } from '@listlift/core';
 import QuickPhotoBar, { type UploadedPhoto } from './QuickPhotoBar';
 import ListingLoadingCard from './ListingLoadingCard';
+import { apiFetch } from '../../lib/apiClient';
 
 const SKILLS = getAllMarketplaceSkills();
 
@@ -34,7 +35,7 @@ export default function DescriptionGenerator() {
     const keyFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
 
     try {
-      const res = await fetch('/api/v1/generate', {
+      const res = await apiFetch('/api/v1/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -51,6 +52,7 @@ export default function DescriptionGenerator() {
       });
       const data = (await res.json()) as {
         error?: string;
+        limitReached?: boolean;
         engine?: string;
         listings?: Array<{
           marketplace: string;
@@ -60,6 +62,10 @@ export default function DescriptionGenerator() {
           bullets: string[];
         }>;
       };
+      if (res.status === 429 || data.limitReached) {
+        setError(data.error || 'Daily free limit reached. Sign in or upgrade on /pricing to keep generating.');
+        return;
+      }
       if (!res.ok || !data.listings?.[0]) throw new Error(data.error || 'Generation failed.');
       const item = data.listings[0];
       setEngineUsed(data.engine || 'ListLift Vision Engine');
