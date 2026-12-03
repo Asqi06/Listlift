@@ -14,8 +14,8 @@ const LAYOUTS: Record<
   { label: string; subtitle: string; fields: FieldDescriptor[] }
 > = {
   custom: {
-    label: 'Custom external store',
-    subtitle: 'Non-standard field names (fld_prod_heading, item_code_ref, brief_intro) with password inputs safely ignored',
+    label: 'Custom website form',
+    subtitle: 'Tests non-standard website fields while safely ignoring the admin password input',
     fields: [
       { id: 'f_title', tagName: 'input', inputType: 'text', name: 'fld_prod_heading', labelText: 'Item Heading / Product Name' },
       { id: 'f_sku', tagName: 'input', inputType: 'text', name: 'item_code_ref', placeholder: 'Enter Seller SKU or Style Code' },
@@ -115,7 +115,7 @@ export default function AutoFillSandbox() {
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button type="button" class="btn btn-primary btn-sm" onClick={runUniversalFill}>
-            Run semantic Auto-Fill
+            Test Auto-Fill Demo
           </button>
           {matches.length > 0 && (
             <button type="button" class="btn btn-secondary btn-sm" onClick={() => { setValues({}); setMatches([]); }}>
@@ -127,7 +127,7 @@ export default function AutoFillSandbox() {
 
       <p class="meta" style={{ margin: 0 }}>{layout.subtitle}</p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+      <form onSubmit={(e) => e.preventDefault()} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
         {layout.fields.map((f) => {
           const m = matchById.get(f.id);
           const isIgnored = f.inputType === 'password';
@@ -175,7 +175,7 @@ export default function AutoFillSandbox() {
             </div>
           );
         })}
-      </div>
+      </form>
 
       {matches.length > 0 && (
         <div

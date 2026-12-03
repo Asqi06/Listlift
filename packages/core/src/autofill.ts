@@ -20,7 +20,7 @@ export function parseQuickProductInput(rawInput: string): ParsedQuickInput {
   const lower = clean.toLowerCase();
 
   const sizeMatch = clean.match(
-    /\b(\d+(?:\.\d+)?\s?(?:oz|ml|l|g|kg|cm|mm|inch|in|ft|pack|pcs|piece|pieces|set)|size\s+[a-z0-9]+|pack\s+of\s+\d+)\b/i,
+    /\b(\d+(?:\.\d+)?\s?(?:oz|ml|l|g|kg|cm|mm|inch|in|ft|pack|pcs|piece|pieces|pairs?|set)|size\s+[a-z0-9]+|pack\s+of\s+\d+)\b/i,
   );
   const sizeOrQuantity = sizeMatch?.[0]?.trim() ?? '';
 
@@ -34,18 +34,24 @@ export function parseQuickProductInput(rawInput: string): ParsedQuickInput {
   const category =
     /candle|wax|diffuser|incense/i.test(lower)
       ? 'Candles & Fragrance'
-      : /kurta|saree|shirt|dress|hoodie|t-shirt|tee|jacket|cotton|linen/i.test(lower)
+      : /kurta|kurti|saree|shirt|dress|hoodie|t-shirt|tee|jacket|cotton|linen/i.test(lower)
         ? 'Apparel & Ethnic Wear'
         : /bottle|flask|mug|cup|board|kitchen|pan|bowl/i.test(lower)
           ? 'Kitchen & Dining'
-          : /wallet|ring|necklace|earring|bracelet|bag|watch/i.test(lower)
+          : /wallet|ring|necklace|earring|studs?|bracelet|bag|watch/i.test(lower)
             ? 'Jewelry & Accessories'
             : /lamp|vase|pillow|rug|decor|jar/i.test(lower)
               ? 'Home & Living'
               : 'General Merchandise';
 
-  const useCaseMatch = clean.match(/\bfor\s+([a-z0-9&\s]{3,36})/i);
+  const useCaseMatch = clean.match(/\bfor\s+([a-z][a-z&\s]{1,28}?)(?=\s+\d|\s+(?:size|pack|lightweight|heavy|set|pair|pcs|ml|oz|cm|mm|g|kg)\b|$)/i);
   const audienceOrUseCase = useCaseMatch?.[1]?.trim() ?? '';
+
+  // Remove extracted trailing "for <audience>" from productName so titles don't duplicate "for Women for Women"
+  let baseProductName = clean;
+  if (useCaseMatch?.[0]) {
+    baseProductName = baseProductName.replace(useCaseMatch[0], ' ').replace(/\s{2,}/g, ' ').trim();
+  }
 
   const stop = new Set(['for', 'with', 'and', 'the', 'size', 'pack', 'of', 'in', 'by']);
   const keywords = Array.from(
@@ -63,7 +69,7 @@ export function parseQuickProductInput(rawInput: string): ParsedQuickInput {
   if (sizeOrQuantity) hardFacts.push(`Spec / Size: ${sizeOrQuantity}`);
 
   return {
-    productName: clean || 'New Product',
+    productName: baseProductName || clean || 'New Product',
     brand: '',
     category,
     material,

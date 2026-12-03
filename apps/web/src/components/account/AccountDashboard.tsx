@@ -46,11 +46,32 @@ export default function AccountDashboard() {
   };
 
   useEffect(() => {
-    setIndia(isIndiaGeo());
+    const isIn = isIndiaGeo();
+    setIndia(isIn);
     void loadAccount();
     try {
       const saved = localStorage.getItem('ll_studio_history');
       if (saved) setHistory(JSON.parse(saved));
+
+      const params = new URLSearchParams(window.location.search);
+      const planParam = params.get('plan')?.toLowerCase();
+      if (planParam === 'pro' || planParam === 'scale') {
+        const cur = isIn ? 'INR' : 'USD';
+        setCheckoutTarget({
+          itemId: planParam,
+          label: planParam === 'pro' ? 'Pro Plan (Monthly)' : 'Scale Plan (Monthly)',
+          priceDisplay:
+            planParam === 'pro'
+              ? isIn
+                ? '₹299/mo'
+                : '$9/mo'
+              : isIn
+                ? '₹999/mo'
+                : '$29/mo',
+          currency: cur,
+        });
+        setAuthModalOpen(true);
+      }
     } catch {}
   }, []);
 
@@ -122,7 +143,7 @@ export default function AccountDashboard() {
             </li>
             <li>
               <strong>AI studio product shots</strong>
-              <span>Track monthly shots included with Pro, Growth, and Agency, or top up 50 shots for {imagePrice}.</span>
+              <span>Track monthly shots included with Pro (10/mo) and Scale (50/mo), or top up 50 extra shots for {imagePrice}.</span>
             </li>
             <li>
               <strong>Saved Studio &amp; Doctor runs</strong>

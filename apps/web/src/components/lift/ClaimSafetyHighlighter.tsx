@@ -63,21 +63,21 @@ export default function ClaimSafetyHighlighter({ text, onSafeRewrite }: Props) {
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          padding: '12px',
+          padding: '10px 12px',
           borderRadius: '8px',
-          background: 'var(--primary-soft)',
-          border: '1px solid var(--border)',
+          background: 'rgba(34, 197, 94, 0.12)',
+          border: '1px solid rgba(34, 197, 94, 0.35)',
           fontSize: '13px',
           lineHeight: '18px',
-          color: 'var(--primary-text)',
+          color: '#22c55e',
           fontWeight: 500,
         }}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           <path d="m9 12 2 2 4-4" />
         </svg>
-        <span>Claim audit passed — 0 suppression-risk phrases remaining</span>
+        <span>Safe to publish — 0 banned or risky claims found</span>
       </div>
     );
   }

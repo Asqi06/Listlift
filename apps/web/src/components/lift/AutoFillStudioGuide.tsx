@@ -76,9 +76,9 @@ export default function AutoFillStudioGuide() {
         <div class="afg-hero-copy">
           <h1 class="display-serif afg-h1">Fill your seller portal in one click.</h1>
           <p class="afg-sub">
-            An {PRODUCT_COUNTS.extensionSizeKb} KB Manifest V3 browser extension that drops your
-            ListLift title, SKU, bullets, tags, and price straight into your logged-in seller form
-            — with zero passwords stored and instant Undo.
+            A tiny {PRODUCT_COUNTS.extensionSizeKb} KB browser add-on that pastes your ListLift
+            title, SKU, bullets, tags, and price straight into your logged-in seller form — with
+            zero passwords stored and instant Undo.
           </p>
           <div class="afg-cta-row">
             <a
@@ -87,14 +87,14 @@ export default function AutoFillStudioGuide() {
               class="btn btn-primary"
               onClick={() => trackEvent('autofill_click', { action: 'download_zip', source: 'autofill_hero' })}
             >
-              Download {PRODUCT_COUNTS.extensionSizeKb} KB extension (.zip)
+              Download free extension (.zip)
             </a>
             <a href="/studio" class="afg-link">
-              Open Listing Studio →
+              Or just use Copy All in Studio →
             </a>
           </div>
           <p class="meta afg-note">
-            Free on every tier · Chrome, Edge, Brave, Arc · No account required
+            Completely optional · Chrome, Edge, Brave, Arc · Direct ZIP install while Chrome Web Store review completes
           </p>
         </div>
 

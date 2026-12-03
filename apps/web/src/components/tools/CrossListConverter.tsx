@@ -3,8 +3,6 @@ import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import {
   convertCatalogCsv,
   SAMPLE_SHOPIFY_CSV,
-  SUPPORTED_LANGUAGES,
-  type SupportedLanguageCode,
 } from '@listlift/core';
 import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { trackEvent } from '../../lib/analytics';
@@ -14,7 +12,6 @@ const SKILLS = getAllMarketplaceSkills();
 export default function CrossListConverter() {
   const [csvText, setCsvText] = useState(SAMPLE_SHOPIFY_CSV);
   const [targetMarkets, setTargetMarkets] = useState<MarketplaceId[]>(['amazon', 'flipkart', 'etsy']);
-  const [language, setLanguage] = useState<SupportedLanguageCode>('en');
   const [activePreviewMarket, setActivePreviewMarket] = useState<MarketplaceId>('amazon');
   const [toast, setToast] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -37,8 +34,8 @@ export default function CrossListConverter() {
 
   const result = useMemo(() => {
     if (!csvText.trim() || targetMarkets.length === 0) return null;
-    return convertCatalogCsv(csvText, targetMarkets, { maxRows: 500, language });
-  }, [csvText, targetMarkets, language]);
+    return convertCatalogCsv(csvText, targetMarkets, { maxRows: 500 });
+  }, [csvText, targetMarkets]);
 
   const previewMp = targetMarkets.includes(activePreviewMarket)
     ? activePreviewMarket
@@ -97,6 +94,18 @@ export default function CrossListConverter() {
             >
               Load 5-SKU sample
             </button>
+            {csvText.trim().length > 0 && (
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setCsvText('');
+                  showToast('Cleared CSV — paste or upload your own file');
+                }}
+              >
+                Clear
+              </button>
+            )}
           </div>
         </div>
 
@@ -131,18 +140,12 @@ export default function CrossListConverter() {
             </div>
           </div>
 
-          <div class="field" style={{ minWidth: '190px' }}>
-            <label for="cl-lang">Output language</label>
-            <select
-              id="cl-lang"
-              class="select"
-              value={language}
-              onChange={(e) => setLanguage((e.target as HTMLSelectElement).value as SupportedLanguageCode)}
-            >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>{l.label}</option>
-              ))}
-            </select>
+          <div class="field" style={{ minWidth: '210px', maxWidth: '280px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 500 }}>Language</span>
+            <span class="meta" style={{ lineHeight: '18px' }}>
+              Keeps your CSV&apos;s source language cleanly. Need 9-language AI translation?{' '}
+              <a href="/studio" style={{ color: 'var(--primary-text)', fontWeight: 500 }}>Open Listing Studio →</a>
+            </span>
           </div>
         </div>
       </div>

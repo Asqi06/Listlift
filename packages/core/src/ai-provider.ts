@@ -673,7 +673,7 @@ export async function generateWithAutoFallback(
 
   if (hasImage && (!req.productName || req.productName === 'Uploaded Product')) {
     throw new Error(
-      'Our visual listing engine is temporarily busy. Please try again in a few seconds, or add a short product line below.',
+      'Our photo vision engine is temporarily busy. Please try again in a few seconds, or type a short product line in the box above.',
     );
   }
 

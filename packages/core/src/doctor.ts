@@ -47,12 +47,12 @@ export interface ListingDoctorResult {
 }
 
 const SUPPRESSION_PATTERNS: Array<{ rx: RegExp; label: string; replacement: string }> = [
-  { rx: /\b100%\s*guaranteed\b/gi, label: 'Unverified guarantee claim ("100% guaranteed")', replacement: 'quality-checked' },
-  { rx: /\bbest\s*seller\b/gi, label: 'Prohibited rank claim ("best seller")', replacement: 'popular everyday' },
+  { rx: /\b100%\s*guaranteed\b/gi, label: 'Unverified guarantee claim ("100% guaranteed")', replacement: '' },
+  { rx: /\bbest\s*seller\b/gi, label: 'Prohibited rank claim ("best seller")', replacement: '' },
   { rx: /\bfree\s*shipping\b/gi, label: 'Promotional text inside listing ("free shipping")', replacement: '' },
-  { rx: /\bcures?|heals?|miracle\b/gi, label: 'Restricted medical/health claim', replacement: 'supports daily comfort' },
+  { rx: /\bcures?|heals?|miracle\b/gi, label: 'Restricted medical/health claim', replacement: '' },
   { rx: /\b#1\b|\bnumber\s*one\b/gi, label: 'Unsubstantiated #1 ranking claim', replacement: '' },
-  { rx: /\bcheap(est)?\b/gi, label: 'Low-trust promotional word ("cheap")', replacement: 'value' },
+  { rx: /\bcheap(est)?\b/gi, label: 'Low-trust promotional word ("cheap")', replacement: '' },
   { rx: /!{2,}/g, label: 'Excessive exclamation punctuation (!!!)', replacement: '' },
 ];
 
@@ -154,7 +154,7 @@ export function diagnoseAndHealListing(input: ListingDoctorInput): ListingDoctor
     audienceOrUseCase: 'Everyday Use & Gifting',
     hardFacts: bullets
       .map((b) => sanitizeCopyText(b, skill.banned_patterns, { stripPromoSymbols: true }))
-      .filter((b) => b.length >= 4)
+      .filter((b) => b.length >= 20 && b.split(/\s+/).length >= 3)
       .slice(0, 5),
     keywords: tags.length > 0 ? tags.slice(0, 10) : cleanName.split(/\s+/).filter((w) => w.length > 3).slice(0, 6),
     competitorUrls: input.sourceUrl ? [input.sourceUrl] : [],

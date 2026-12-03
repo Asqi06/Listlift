@@ -13,6 +13,7 @@ const heroLogos = [
   { id: 'ebay', name: 'eBay', lightSrc: '/logos/ebay.svg', darkSrc: '/logos/ebay.svg', h: 26 },
   { id: 'walmart', name: 'Walmart', lightSrc: '/logos/walmart.svg', darkSrc: '/logos/walmart-dark.svg', h: 25 },
   { id: 'shopee', name: 'Shopee', lightSrc: '/logos/shopee.svg', darkSrc: '/logos/shopee.svg', h: 28 },
+  { id: 'custom', name: 'Custom Store', lightSrc: '/icons/custom.svg', darkSrc: '/icons/custom.svg', h: 24 },
 ];
 
 const audiences = [
@@ -60,8 +61,8 @@ const faqs = [
     a: 'Photos are resized locally in your browser before upload and deleted immediately after your listing copy is generated. We never retain or train public models on your images.',
   },
   {
-    q: 'Are the paid subscription prices final?',
-    a: 'The monthly tiers shown below are preliminary mock plans while final pricing is being locked in. During your 14-day free trial you get 3 generations a day free.',
+    q: 'Do I need to install anything or create an account first?',
+    a: 'No. Open Listing Studio right away, upload one product photo (or try the sample photo), and copy your titles, bullets, and keywords for free. The 1-Click Auto-Fill extension is completely optional.',
   },
 ];
 
@@ -180,7 +181,7 @@ const jsonLd = [
     <div class="container hm-hero-center">
       <div class="hm-trial-kicker" data-hero-in>
         <span class="hm-dot" aria-hidden="true"></span>
-        <span>14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day free &middot; No card needed</span>
+        <span>Free to try right now &middot; {PRODUCT_COUNTS.freeDailyRuns} listings/day free &middot; No login or card needed</span>
       </div>
 
       <h1 class="hm-hero-title">
@@ -193,12 +194,12 @@ const jsonLd = [
       </h1>
 
       <p class="hm-hero-sub" data-hero-in>
-        Upload one phone photo to generate rule-checked titles, buyer bullets, UTF-8 search bytes, and HSN/GST pricing for Flipkart, Meesho, Amazon, Shopify, and 5 more portals, then fill your seller form in one click.
+        Upload one phone photo to get ready-to-paste titles, bullet points, search keywords, and profit pricing for Flipkart, Meesho, Amazon, Shopify, and 5 more portals — built to rank cleanly.
       </p>
 
       <div class="hm-hero-actions" data-hero-in>
         <a href="/studio" class="btn-glow-pill">
-          <span>Start 14-day free trial</span>
+          <span>Create free listing</span>
           <span class="btn-disc" aria-hidden="true">
             <svg class="arrow-out" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
               <path d="M7 17 17 7M8 7h9v9" />
@@ -208,17 +209,17 @@ const jsonLd = [
             </svg>
           </span>
         </a>
-        <a href="#how-it-works" class="btn btn-secondary btn-lg hm-hero-sec-btn">See how it works</a>
+        <a href="/doctor" class="btn btn-secondary btn-lg hm-hero-sec-btn">Fix an existing listing</a>
       </div>
 
       <dl class="hm-hero-facts" data-hero-in>
         <div>
-          <dt>Trial access</dt>
-          <dd class="mono">14 days &middot; 3 runs/day</dd>
+          <dt>Free access</dt>
+          <dd class="mono">No login &middot; 3 runs/day</dd>
         </div>
         <div>
           <dt>Auto-Fill safety</dt>
-          <dd class="mono">8 KB &middot; 0 passwords</dd>
+          <dd class="mono">Optional &middot; 0 passwords</dd>
         </div>
         <div>
           <dt>Browser tools</dt>
@@ -585,10 +586,10 @@ const jsonLd = [
   .hm-hero {
     position: relative;
     overflow: hidden;
-    padding: 56px 0 42px;
+    padding: 36px 0 32px;
   }
   @media (min-width: 960px) {
-    .hm-hero { padding: 84px 0 56px; }
+    .hm-hero { padding: 44px 0 38px; }
   }
 
   .hm-hero-aura {
@@ -686,7 +687,7 @@ const jsonLd = [
     font-size: 13px;
     font-weight: 500;
     color: var(--text-secondary);
-    margin-bottom: 24px;
+    margin-bottom: 16px;
     box-shadow: var(--shadow-sm);
   }
   .hm-dot {
@@ -698,17 +699,17 @@ const jsonLd = [
   }
 
   .hm-hero-title {
-    margin: 0 0 22px;
-    font-size: clamp(2.8rem, 6.2vw, 5.1rem);
-    line-height: 1.04;
+    margin: 0 0 16px;
+    font-size: clamp(2.45rem, 5.1vw, 4.15rem);
+    line-height: 1.05;
     letter-spacing: -0.032em;
   }
 
   .hm-hero-sub {
-    margin: 0 0 32px;
+    margin: 0 0 24px;
     max-width: 56ch;
-    font-size: clamp(16px, 1.4vw, 18.5px);
-    line-height: 1.58;
+    font-size: clamp(15.5px, 1.35vw, 17.5px);
+    line-height: 1.55;
     color: var(--text-secondary);
   }
 
@@ -718,7 +719,7 @@ const jsonLd = [
     justify-content: center;
     align-items: center;
     gap: 14px;
-    margin-bottom: 38px;
+    margin-bottom: 26px;
   }
   .hm-hero-sec-btn {
     border-radius: 9999px;

@@ -127,6 +127,35 @@ async function verifyTurnstile(
   return Boolean(data.success);
 }
 
+async function getCurrentUsage(
+  db: D1Database | undefined,
+  subject: string,
+  tool: string,
+  limit: number = DAILY_FREE_TOOL_LIMIT,
+): Promise<{ allowed: boolean; count: number; limit: number; remaining: number }> {
+  const day = new Date().toISOString().slice(0, 10);
+  if (!db) {
+    const memKey = `${day}:${subject}:${tool}`;
+    const count = memoryUsage.get(memKey) ?? 0;
+    return {
+      allowed: count < limit,
+      count,
+      limit,
+      remaining: Math.max(0, limit - count),
+    };
+  }
+  try {
+    const row = await db
+      .prepare(`SELECT count FROM usage_counters WHERE subject = ? AND day = ? AND tool = ?`)
+      .bind(subject, day, tool)
+      .first<{ count: number }>();
+    const count = row?.count ?? 0;
+    return { allowed: count < limit, count, limit, remaining: Math.max(0, limit - count) };
+  } catch {
+    return { allowed: true, count: 0, limit, remaining: limit };
+  }
+}
+
 async function checkAndIncrementUsage(
   db: D1Database | undefined,
   subject: string,
@@ -203,6 +232,33 @@ export function createApp() {
       service: 'listlift-api',
       env: c.env?.APP_ENV ?? 'development',
       marketplaces: getAllMarketplaceSkills().length,
+    });
+  });
+
+  app.get('/api/v1/usage', async (c) => {
+    const devUnlimited = isUnlimitedDevMode(c.env);
+    const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
+    const hasPaidAccess =
+      Boolean(sessionUser) &&
+      (sessionUser!.plan !== 'free' || sessionUser!.creditsBalance > 0);
+    if (devUnlimited || hasPaidAccess) {
+      const cap = devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100);
+      return c.json({
+        used: 0,
+        limit: cap,
+        remaining: cap,
+        unlimited: devUnlimited || sessionUser?.plan !== 'free',
+        maxMarketplaces: getAllMarketplaceSkills().length,
+      });
+    }
+    const ip = c.req.header('CF-Connecting-IP') ?? 'local';
+    const current = await getCurrentUsage(c.env?.DB, `ip:${ip}`, 'studio', DAILY_STUDIO_LIMIT);
+    return c.json({
+      used: current.count,
+      limit: current.limit,
+      remaining: current.remaining,
+      unlimited: false,
+      maxMarketplaces: FREE_MAX_MARKETPLACES,
     });
   });
 
@@ -322,7 +378,7 @@ export function createApp() {
     const toolBucket = isQuickTool ? 'free_tools' : 'studio';
     const dailyLimit = isQuickTool ? DAILY_FREE_TOOL_LIMIT : DAILY_STUDIO_LIMIT;
 
-    const usage =
+    const preCheck =
       devUnlimited || hasPaidAccess
         ? {
             allowed: true,
@@ -330,16 +386,16 @@ export function createApp() {
             limit: devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100),
             remaining: devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100),
           }
-        : await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, toolBucket, dailyLimit);
-    if (!usage.allowed) {
+        : await getCurrentUsage(c.env?.DB, `ip:${ip}`, toolBucket, dailyLimit);
+    if (!preCheck.allowed) {
       return c.json(
         {
           error: isQuickTool
-            ? `You've used all ${dailyLimit} free quick-tool runs for today. Upgrade to Pro or grab a never-expiring credit pack.`
-            : `You've used all ${dailyLimit} free Studio runs for today. Upgrade to Pro or grab a never-expiring credit pack to unlock all channels.`,
+            ? `You've used all ${dailyLimit} free quick-tool runs for today. Upgrade to Pro for higher daily volume.`
+            : `You've used all ${dailyLimit} free Studio runs for today. Upgrade to Pro to keep generating across all 9 channels.`,
           limitReached: true,
-          used: usage.count,
-          limit: usage.limit,
+          used: preCheck.count,
+          limit: preCheck.limit,
           remaining: 0,
           upgradeUrl: '/pricing',
         },
@@ -397,6 +453,11 @@ export function createApp() {
         },
         { imageDataUrl },
       );
+      // Only deduct free quota AFTER generation succeeds (never penalize users for upstream 503s)
+      const usage =
+        devUnlimited || hasPaidAccess
+          ? preCheck
+          : await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, toolBucket, dailyLimit);
       return c.json({
         ...result,
         usage: {

@@ -76,7 +76,9 @@ export default function ListingStudio() {
   const [urlsText, setUrlsText] = useState('');
   const [orderedSkills, setOrderedSkills] = useState(SKILLS);
   const [selectedMarkets, setSelectedMarkets] = useState<MarketplaceId[]>(['etsy', 'amazon']);
-  const [channelLimitNudge, setChannelLimitNudge] = useState(false);
+  const [channelLimitNudge, setChannelLimitNudge] = useState<string | null>(null);
+  const [autoFillHintOpen, setAutoFillHintOpen] = useState(false);
+  const [recentRuns, setRecentRuns] = useState<Record<string, StudioGenerateResult>>({});
   const [language, setLanguage] = useState<SupportedLanguageCode>('en');
   const [tone, setTone] = useState<'neutral' | 'premium' | 'playful'>('neutral');
   const [indiaGeo, setIndiaGeo] = useState(false);
@@ -113,6 +115,31 @@ export default function ListingStudio() {
       setIndiaGeo(isIndiaGeo());
       const saved = localStorage.getItem('ll_studio_history');
       if (saved) setHistory(JSON.parse(saved));
+      const savedRuns = localStorage.getItem('ll_studio_recent_runs');
+      if (savedRuns) setRecentRuns(JSON.parse(savedRuns));
+      const todayKey = `ll_studio_quota_${new Date().toISOString().slice(0, 10)}`;
+      const savedQuotaRaw = localStorage.getItem(todayKey);
+      if (savedQuotaRaw) {
+        const sq = JSON.parse(savedQuotaRaw) as { used: number; limit: number; remaining: number; unlimited?: boolean };
+        if (typeof sq?.used === 'number') {
+          setUsageQuota(sq);
+          if (!sq.unlimited && sq.remaining <= 0) setLimitReached(true);
+        }
+      }
+
+      // Hydrate exact server daily quota so the counter stays accurate after page refresh
+      void fetch('/api/v1/usage')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((u: { used: number; limit: number; remaining: number; unlimited?: boolean } | null) => {
+          if (!u) return;
+          setUsageQuota((prev) => {
+            const merged = u.unlimited || u.used >= prev.used ? u : prev;
+            try { localStorage.setItem(todayKey, JSON.stringify(merged)); } catch {}
+            if (!merged.unlimited && merged.remaining <= 0) setLimitReached(true);
+            return merged;
+          });
+        })
+        .catch(() => {});
 
       const geoIds = getGeoOrderedMarketIds();
       const sorted = geoIds
@@ -146,6 +173,7 @@ export default function ListingStudio() {
           }
         }
       } else if (params.get('sample') === '1') {
+        applyQuickParse('Gold-tone ribbed heart stud earrings lightweight 1 pair for women');
         void createSampleProductPhoto().then((sample) => {
           setPhoto(sample);
           setAutoStartPending(true);
@@ -191,22 +219,27 @@ export default function ListingStudio() {
   };
 
   const toggleMarket = (id: MarketplaceId) => {
+    const label = SKILLS.find((s) => s.marketplace === id)?.display_name ?? id;
     setSelectedMarkets((prev) => {
       if (prev.includes(id)) {
-        setChannelLimitNudge(false);
+        setChannelLimitNudge(null);
         return prev.length > 1 ? prev.filter((m) => m !== id) : prev;
       }
       if (!IS_DEV && !usageQuota.unlimited && prev.length >= FREE_MAX_MARKETS) {
-        setChannelLimitNudge(true);
-        trackEvent('paywall_view', { trigger: 'studio_channel_cap' });
-        return prev;
+        // Auto-swap oldest selected marketplace so free users can try ANY marketplace effortlessly
+        const next = [...prev.slice(-(FREE_MAX_MARKETS - 1)), id];
+        setChannelLimitNudge(
+          `Switched to ${label} (Free runs ${FREE_MAX_MARKETS} marketplaces at a time). Upgrade to Pro (${proPrice}) to generate all ${PRODUCT_COUNTS.marketplaces} channels together.`,
+        );
+        trackEvent('paywall_view', { trigger: 'studio_channel_swap' });
+        return next;
       }
-      setChannelLimitNudge(false);
+      setChannelLimitNudge(null);
       return [...prev, id];
     });
   };
 
-  const executeGeneration = async (marketsOverride?: MarketplaceId[]) => {
+  const executeGeneration = async (marketsOverride?: MarketplaceId[], mergeIntoExisting = false) => {
     const targetMarkets = marketsOverride && marketsOverride.length > 0 ? marketsOverride : selectedMarkets;
     const typedText = (productName || quickInput).trim();
     if (!photo && typedText.length < 2) {
@@ -215,6 +248,8 @@ export default function ListingStudio() {
     }
 
     setErrorMsg(null);
+    setChannelLimitNudge(null);
+    setAutoFillHintOpen(false);
     setLimitReached(false);
     setShareUrl(null);
     setImageAnalysis(null);
@@ -265,18 +300,39 @@ export default function ListingStudio() {
         throw new Error(data.error || 'Listing engine is temporarily busy. Please try again in a moment.');
       }
 
-      setResult(data);
+      const mergedResult: StudioGenerateResult =
+        mergeIntoExisting && result
+          ? {
+              ...data,
+              listings: [
+                ...result.listings.filter(
+                  (existing) => !data.listings.some((added) => added.marketplace === existing.marketplace),
+                ),
+                ...data.listings,
+              ],
+            }
+          : data;
+
+      setResult(mergedResult);
       setEngineUsed(data.engine || 'ListLift Vision Engine');
       setImageAnalysis(data.imageAnalysis ?? null);
       setImageMismatch(data.imageTextMismatch ?? null);
       setSimilarProducts(data.similarProducts ?? []);
-      if (data.usage) setUsageQuota(data.usage);
+      if (data.usage) {
+        setUsageQuota(data.usage);
+        try {
+          localStorage.setItem(
+            `ll_studio_quota_${new Date().toISOString().slice(0, 10)}`,
+            JSON.stringify(data.usage),
+          );
+        } catch {}
+      }
       const first = data.listings[0];
       setActiveMarket(first?.marketplace ?? 'etsy');
       setEditableTitles({});
       setIsGenerating(false);
       trackEvent('result_view', {
-        markets: data.listings.length,
+        markets: mergedResult.listings.length,
         primaryMarket: first?.marketplace,
         score: first?.score.score,
       });
@@ -289,17 +345,30 @@ export default function ListingStudio() {
 
       try {
         const entry = {
-          id: data.id,
-          productName: first?.title.slice(0, 42) || data.productName,
-          createdAt: data.createdAt,
-          markets: data.listings.length,
+          id: mergedResult.id,
+          productName: first?.title.slice(0, 42) || mergedResult.productName,
+          createdAt: mergedResult.createdAt,
+          markets: mergedResult.listings.length,
         };
-        const next = [entry, ...history.filter((h) => h.id !== entry.id)].slice(0, 6);
+        const next = [entry, ...history.filter((h) => h.id !== entry.id)].slice(0, 5);
         setHistory(next);
         localStorage.setItem('ll_studio_history', JSON.stringify(next));
+
+        const nextRuns: Record<string, StudioGenerateResult> = { [mergedResult.id]: mergedResult };
+        for (const h of next) {
+          if (h.id !== mergedResult.id && recentRuns[h.id]) {
+            nextRuns[h.id] = recentRuns[h.id]!;
+          }
+        }
+        setRecentRuns(nextRuns);
+        localStorage.setItem('ll_studio_recent_runs', JSON.stringify(nextRuns));
       } catch {}
 
-      showToast(`Generated ${data.listings.length} listing(s) and synced to Auto-Fill`);
+      showToast(
+        mergeIntoExisting
+          ? `Added ${first?.marketplaceName ?? 'new'} listing tab`
+          : `Generated ${data.listings.length} listing(s) — ready to copy or Auto-Fill`,
+      );
     } catch (err) {
       setIsGenerating(false);
       const msg = err instanceof Error ? err.message : 'Listing engine is temporarily busy. Please retry.';
@@ -543,12 +612,44 @@ export default function ListingStudio() {
                     gap: '6px',
                   }}
                 >
-                  {history.map((h) => (
-                    <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '12.5px', paddingBottom: '6px', borderBottom: '1px solid var(--border)' }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>{h.productName}</span>
-                      <span class="mono meta" style={{ flexShrink: 0 }}>{h.markets}ch</span>
-                    </div>
-                  ))}
+                  {history.map((h) => {
+                    const savedRun = recentRuns[h.id];
+                    return (
+                      <button
+                        key={h.id}
+                        type="button"
+                        disabled={!savedRun}
+                        onClick={() => {
+                          if (!savedRun) return;
+                          setResult(savedRun);
+                          setActiveMarket(savedRun.listings[0]?.marketplace ?? 'amazon');
+                          setEditableTitles({});
+                          showToast(`Reopened "${h.productName}"`);
+                        }}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '8px',
+                          fontSize: '12.5px',
+                          padding: '6px 4px',
+                          background: 'transparent',
+                          border: 'none',
+                          borderBottom: '1px solid var(--border)',
+                          textAlign: 'left',
+                          cursor: savedRun ? 'pointer' : 'default',
+                          width: '100%',
+                        }}
+                      >
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: savedRun ? 'var(--text)' : 'var(--text-secondary)' }}>
+                          {h.productName}
+                        </span>
+                        <span class="mono meta" style={{ flexShrink: 0 }}>
+                          {savedRun ? `Open · ${h.markets}ch` : `${h.markets}ch`}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </details>
             )}
@@ -571,6 +672,7 @@ export default function ListingStudio() {
               disabled={isGenerating}
               onTrySample={() => {
                 trackEvent('sample_click', { source: 'studio' });
+                applyQuickParse('Gold-tone ribbed heart stud earrings lightweight 1 pair for women');
                 void createSampleProductPhoto().then((s) => {
                   setPhoto(s);
                   setAutoStartPending(true);
@@ -686,22 +788,20 @@ export default function ListingStudio() {
               <div class="chip-group" role="group" aria-label="Target marketplaces">
                 {orderedSkills.map((s) => {
                   const isSelected = selectedMarkets.includes(s.marketplace);
-                  const showLock = !isSelected && selectedMarkets.length >= FREE_MAX_MARKETS && !isUnlimitedDev;
                   return (
                     <button
                       key={s.marketplace}
                       type="button"
-                      class={`studio-mp-chip ${showLock ? 'is-locked' : ''}`}
+                      class="studio-mp-chip"
                       aria-pressed={isSelected}
                       aria-label={s.display_name}
-                      title={s.display_name}
+                      title={`Select ${s.display_name}`}
                       onClick={() => toggleMarket(s.marketplace)}
                     >
                       <span class="studio-mp-check" aria-hidden="true">
                         {isSelected ? '✓' : ''}
                       </span>
                       <span>{s.display_name}</span>
-                      {showLock && <LockIcon />}
                     </button>
                   );
                 })}
@@ -715,23 +815,32 @@ export default function ListingStudio() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '12px',
-                    padding: '12px 16px',
+                    padding: '10px 14px',
                     borderRadius: 'var(--radius-sm)',
-                    background: 'var(--primary-soft)',
+                    background: 'var(--subtle)',
                     border: '1px solid var(--border-strong)',
                     fontSize: '13px',
                   }}
                 >
-                  <span style={{ color: 'var(--text)' }}>
-                    Free runs generate up to {FREE_MAX_MARKETS} marketplaces at a time. Upgrade to Pro ({proPrice}) to generate all {PRODUCT_COUNTS.marketplaces} channels from one photo.
-                  </span>
-                  <a
-                    href="/pricing"
-                    class="btn btn-primary btn-sm"
-                    onClick={() => trackEvent('upgrade_click', { source: 'studio_channel_cap_banner' })}
-                  >
-                    Unlock all {PRODUCT_COUNTS.marketplaces} ({proPrice})
-                  </a>
+                  <span style={{ color: 'var(--text)' }}>{channelLimitNudge}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <a
+                      href="/pricing"
+                      class="btn btn-secondary btn-sm"
+                      onClick={() => trackEvent('upgrade_click', { source: 'studio_channel_cap_banner' })}
+                    >
+                      See Pro ({proPrice})
+                    </a>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      style={{ minHeight: '28px', padding: '0 8px' }}
+                      onClick={() => setChannelLimitNudge(null)}
+                      aria-label="Dismiss note"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -768,6 +877,36 @@ export default function ListingStudio() {
 
           {result && activeListing && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} aria-live="polite">
+              {/* Clear 3-Step Next Action Guide for First-Time Users */}
+              <div
+                class="card"
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '12px 16px',
+                  background: 'rgba(34, 197, 94, 0.08)',
+                  borderColor: 'rgba(34, 197, 94, 0.3)',
+                  fontSize: '13px',
+                }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                  <span class="badge badge-pass">Ready to publish</span>
+                  <span>
+                    <strong>1.</strong> Check Title &amp; fields below · <strong>2.</strong> Click <strong>Copy all</strong> or <strong>Send to Auto-Fill</strong> · <strong>3.</strong> Paste into {activeListing.marketplaceName}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  onClick={() => copyText(activeListing.formattedCopyAll, `all ${activeListing.marketplaceName} fields`)}
+                >
+                  Copy all ({activeListing.marketplaceName})
+                </button>
+              </div>
+
               {imageMismatch && (
                 <div class="card" style={{ background: 'var(--warning-soft)', borderColor: 'var(--warning)', color: 'var(--warning)', fontSize: '14px' }}>
                   <strong style={{ fontWeight: 500 }}>Image vs text mismatch:</strong> {imageMismatch}
@@ -848,14 +987,13 @@ export default function ListingStudio() {
                                   type="button"
                                   class="btn btn-ghost btn-sm"
                                   style={{ padding: '4px 8px', minHeight: '28px', fontSize: '12px', gap: '6px' }}
-                                  aria-label={`Convert to ${sk.display_name}`}
-                                  title={`Convert to ${sk.display_name}`}
+                                  aria-label={`Add ${sk.display_name} tab`}
+                                  title={`Add ${sk.display_name} tab (uses 1 run)`}
                                   onClick={() => {
-                                    setSelectedMarkets([id]);
-                                    void executeGeneration([id]);
+                                    void executeGeneration([id], true);
                                   }}
                                 >
-                                  <span>Convert to</span>
+                                  <span>+ Add</span>
                                   <MarketplaceLogo id={sk.marketplace} height={14} />
                                 </button>
                             );
@@ -1078,7 +1216,9 @@ export default function ListingStudio() {
                     <span>Similar products and benchmark ({similarProducts.length || result.evidence.sources.length})</span>
                     <span class="meta mono">
                       {result.evidence.priceBand
-                        ? `${result.evidence.priceBand.currency} ${result.evidence.priceBand.min}–${result.evidence.priceBand.max}`
+                        ? indiaGeo && (activeListing.marketplace === 'flipkart' || activeListing.marketplace === 'meesho') && result.evidence.priceBand.currency === 'USD'
+                          ? `~₹${Math.round(result.evidence.priceBand.min * 25)}–₹${Math.round(result.evidence.priceBand.max * 25)} (est.)`
+                          : `${result.evidence.priceBand.currency} ${result.evidence.priceBand.min}–${result.evidence.priceBand.max}`
                         : 'Expand'}
                     </span>
                   </summary>
@@ -1291,7 +1431,8 @@ export default function ListingStudio() {
                       });
                       window.postMessage({ type: 'LISTLIFT_SYNC_PAYLOAD', payload }, '*');
                       try { localStorage.setItem('listlift_autofill_latest', JSON.stringify(payload)); } catch {}
-                      showToast(`Synced to Auto-Fill. Open ${activeListing.marketplaceName} and click the extension.`);
+                      setAutoFillHintOpen(true);
+                      showToast(`Synced for ${activeListing.marketplaceName}!`);
                     }}
                   >
                     Send to Auto-Fill
@@ -1307,7 +1448,7 @@ export default function ListingStudio() {
                       downloadFile(upload.content, upload.filename, upload.mime);
                     }}
                   >
-                    Upload CSV
+                    Download CSV
                   </button>
                   <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.formattedCopyAll, `all ${activeListing.marketplaceName} fields`)}>
                     Copy all
@@ -1317,6 +1458,19 @@ export default function ListingStudio() {
                   </button>
                 </div>
               </div>
+
+              {autoFillHintOpen && (
+                <div class="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', borderColor: 'var(--border-strong)' }}>
+                  <div style={{ fontSize: '13px', lineHeight: '19px' }}>
+                    <strong>Synced for {activeListing.marketplaceName}!</strong> Open your {activeListing.marketplaceName} Add Product tab and click the <strong>LL</strong> extension icon.{' '}
+                    <span class="muted">Don&apos;t have the free extension yet?</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <a href="/autofill" class="btn btn-primary btn-sm">Install in 20s →</a>
+                    <button type="button" class="btn btn-ghost btn-sm" onClick={() => setAutoFillHintOpen(false)}>Dismiss</button>
+                  </div>
+                </div>
+              )}
 
               {shareUrl && (
                 <div class="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>

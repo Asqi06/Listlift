@@ -34,8 +34,10 @@ export function buildMarketplacePortalFields(
   const color = findAttr(listing, /color|colour|finish|tone/i, opts?.imageAnalysis ? 'Match photo finish' : 'Verify color');
   const size = findAttr(listing, /size|dimension|quantity|pack|weight/i, 'Standard / Pack of 1');
   const brand = findAttr(listing, /brand/i, 'Generic / Your Brand');
-  const category = findAttr(listing, /category|product type|item type/i, 'General');
-  const style = findAttr(listing, /style|occasion|pattern|design/i, 'Everyday / Gift-ready');
+  const category =
+    listing.attributes.find((a) => /^category$/i.test(a.key))?.value?.trim() ||
+    findAttr(listing, /category|product type|item type/i, 'General');
+  const style = findAttr(listing, /style|occasion|pattern|design|use case/i, 'Everyday / Gift-ready');
 
   switch (listing.marketplace) {
     case 'flipkart':

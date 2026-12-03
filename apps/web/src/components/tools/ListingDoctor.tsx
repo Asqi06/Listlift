@@ -156,6 +156,28 @@ export default function ListingDoctor() {
             </div>
           </div>
 
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span class="meta">Demo broken listing loaded — replace with your own anytime:</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              style={{ minHeight: '28px', fontSize: '12px', padding: '0 10px' }}
+              onClick={() => {
+                setLiveUrl('');
+                setTitle('');
+                setDescription('');
+                setBulletsText('');
+                setTagsText('');
+                setMaterial('');
+                setSizeOrQuantity('');
+                setReport(null);
+                showToast('Cleared sample — paste your own listing');
+              }}
+            >
+              Clear sample &amp; paste yours
+            </button>
+          </div>
+
           <div class="field">
             <label for="doc-title">Current listing title</label>
             <input id="doc-title" class="input" value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />

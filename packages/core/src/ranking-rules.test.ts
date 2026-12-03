@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { LAUNCH_MARKETPLACES, requireMarketplaceSkill } from '@listlift/skills';
 import {
+  buildMarketplacePortalFields,
   charLength,
   diagnoseAndHealListing,
   enforceBackendSearchTerms,
   enforceMarketplaceListingFormat,
   findWastefulBackendRepeats,
   generateStudioListings,
+  parseQuickProductInput,
   scoreListing,
   utf8ByteLength,
 } from './index.js';
@@ -167,5 +169,37 @@ describe('Marketplace Listing Optimizer rules & enforcement', () => {
     expect(report.imageShotList.length).toBeGreaterThanOrEqual(5);
     expect(report.suppressionRisks.length).toBeGreaterThanOrEqual(3);
     expect(report.afterScore.score).toBeGreaterThan(report.beforeScore.score);
+  });
+
+  it('prevents quick-input duplication, maps Meesho Category cleanly, and drops 1-word Doctor bullet fragments', () => {
+    const parsed = parseQuickProductInput('Gold heart stud earrings for women lightweight 1 pair');
+    expect(parsed.category).toBe('Jewelry & Accessories');
+    expect(parsed.audienceOrUseCase.toLowerCase()).toBe('women');
+    expect(parsed.sizeOrQuantity.toLowerCase()).toBe('1 pair');
+    expect(parsed.productName.toLowerCase()).not.toContain('for women');
+
+    const studio = generateStudioListings({
+      ...parsed,
+      competitorUrls: [],
+      imageNotes: '',
+      marketplaces: ['meesho'],
+      language: 'en',
+      tone: 'neutral',
+    });
+    const portalFields = buildMarketplacePortalFields(studio.listings[0]!);
+    const catField = portalFields.find((f) => f.key === 'category');
+    expect(catField?.value).toBe('Jewelry & Accessories');
+
+    const healed = diagnoseAndHealListing({
+      marketplace: 'amazon',
+      title: 'Gold heart studs best seller 100% guaranteed women earrings free shipping!!!',
+      description: 'Nice gold earrings for women.',
+      bullets: ['Best seller jewelry', '100% guaranteed shine'],
+      tags: ['earrings', 'gold'],
+      material: 'Brass with gold-tone finish',
+      sizeOrQuantity: '1 Pair',
+    });
+    expect(healed.healedListing.bullets.every((b) => b.length >= 20)).toBe(true);
+    expect(healed.healedListing.title.toLowerCase()).not.toContain('popular everyday');
   });
 });

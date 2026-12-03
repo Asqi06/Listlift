@@ -12,9 +12,10 @@ const productItems = [
 ];
 
 const navItems = [
+  { href: '/studio', label: 'Studio', current: pathname.startsWith('/studio') },
+  { href: '/doctor', label: 'Fix Listing', current: pathname.startsWith('/doctor') },
   { href: '/tools/', label: 'Free Tools', current: pathname.startsWith('/tools') },
   { href: '/pricing', label: 'Pricing', current: pathname.startsWith('/pricing') },
-  { href: '/solutions', label: 'Who it is for', current: pathname.startsWith('/solutions') },
   { href: '/guides/', label: 'Guides', current: pathname.startsWith('/guides') },
 ];
 ---
@@ -91,7 +92,7 @@ const navItems = [
       <a href="/account" class="nav-link signin-link">Sign in</a>
 
       <a href="/studio" class="btn-glow-pill btn-glow-sm header-cta">
-        <span class="cta-full">Start free trial</span>
+        <span class="cta-full">Try free · No login</span>
         <span class="cta-short">Try free</span>
         <span class="btn-disc" aria-hidden="true">
           <svg class="arrow-out" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -139,7 +140,7 @@ const navItems = [
       </div>
 
       <div class="drawer-footer">
-        <a href="/studio" class="btn btn-primary" style="width: 100%;">Start 14-day free trial</a>
+        <a href="/studio" class="btn btn-primary" style="width: 100%;">Create free listing (no login)</a>
         <div class="drawer-util-row">
           <button type="button" class="btn btn-secondary btn-sm" data-open-cmd data-close-mobile-menu>Search tools</button>
           <div style="display: inline-flex; align-items: center; gap: 8px;">

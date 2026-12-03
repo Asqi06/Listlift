@@ -18,19 +18,19 @@ interface SimplePlan {
 const SIMPLE_PLANS: readonly SimplePlan[] = [
   {
     id: 'trial',
-    name: '14-Day Free Trial',
+    name: 'Free Forever',
     badge: 'Start here',
     priceInr: '₹0',
     priceUsd: '$0',
-    cadence: '14 days · No card required',
+    cadence: 'No login · No card required',
     summary: 'Try Listing Studio, Auto-Fill, and every browser utility on your real products.',
     points: [
-      '3 generations per day for free users',
-      '2 marketplaces per photo run',
+      '3 generations per day free',
+      '2 marketplaces per photo run (swap anytime)',
       '8 KB 1-Click Auto-Fill Chrome/Edge extension',
       'All 12 browser seller tools included',
     ],
-    ctaLabel: 'Start 14-day free trial',
+    ctaLabel: 'Create free listing',
     ctaHref: '/studio',
   },
   {
@@ -39,7 +39,7 @@ const SIMPLE_PLANS: readonly SimplePlan[] = [
     badge: 'Most popular',
     priceInr: '₹299',
     priceUsd: '$9',
-    cadence: 'per month (mock pricing)',
+    cadence: 'per month · Cancel anytime',
     summary: 'For active sellers publishing weekly stock across India and global stores.',
     points: [
       '400 listing generations per month',
@@ -48,8 +48,8 @@ const SIMPLE_PLANS: readonly SimplePlan[] = [
       'Unlimited Listing Doctor URL heals & 50-row CSV',
       '10 AI studio product shots every month',
     ],
-    ctaLabel: 'Start with 14-day free trial',
-    ctaHref: '/studio?plan=pro',
+    ctaLabel: 'Get Pro',
+    ctaHref: '/account?plan=pro',
     primary: true,
   },
   {
@@ -57,7 +57,7 @@ const SIMPLE_PLANS: readonly SimplePlan[] = [
     name: 'Scale',
     priceInr: '₹999',
     priceUsd: '$29',
-    cadence: 'per month (mock pricing)',
+    cadence: 'per month · Cancel anytime',
     summary: 'For growing brands and catalog agencies managing multi-channel stores.',
     points: [
       '2,000 listing generations per month',
@@ -66,8 +66,8 @@ const SIMPLE_PLANS: readonly SimplePlan[] = [
       '50 AI studio product shots every month',
       'Priority support & white-label CSV exports',
     ],
-    ctaLabel: 'Start with 14-day free trial',
-    ctaHref: '/studio?plan=scale',
+    ctaLabel: 'Get Scale',
+    ctaHref: '/account?plan=scale',
   },
 ];
 
@@ -144,7 +144,7 @@ export default function SimplePricingPlans() {
       </div>
 
       <p class="ll-plans-note">
-        Free trial includes 3 generations per day for 14 days with no card required. Paid tier numbers above are preliminary mock plans while final tiers are finalized.
+        Free tier includes 3 generations per day with no login or card required. Upgrade or cancel anytime from your Account dashboard.
       </p>
     </div>
   );
