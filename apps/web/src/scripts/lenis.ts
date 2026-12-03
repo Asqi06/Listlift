@@ -17,11 +17,10 @@ export function initLenis(): Lenis | null {
   if (window.innerWidth < 900) return null;
 
   lenisInstance = new Lenis({
-    lerp: 0.09,
-    duration: 1.15,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    lerp: 0.12,
+    wheelMultiplier: 1.0,
     smoothWheel: true,
-    wheelMultiplier: 0.92,
+    syncTouch: false,
     autoResize: true,
     prevent: (node) => {
       if (

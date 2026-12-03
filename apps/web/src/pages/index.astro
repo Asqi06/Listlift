@@ -632,16 +632,74 @@ const jsonLd = [
     pointer-events: none;
     overflow: hidden;
     z-index: 0;
-    background:
-      radial-gradient(ellipse 56% 42% at 50% 0%, var(--glow-emerald), transparent 72%),
-      radial-gradient(ellipse 46% 38% at 14% 88%, var(--glow-amber), transparent 70%),
-      radial-gradient(ellipse 46% 38% at 86% 86%, var(--glow-primary), transparent 70%);
+    contain: layout paint;
   }
-  .hm-aura-top,
-  .hm-aura-crescent,
-  .hm-aura-orb-left,
+  .hm-aura-top {
+    position: absolute;
+    top: -160px;
+    left: 50%;
+    width: min(1040px, 120vw);
+    height: 460px;
+    transform: translate3d(-50%, 0, 0);
+    background: radial-gradient(ellipse 55% 58% at 50% 34%, var(--glow-emerald), transparent 72%);
+    filter: blur(52px);
+    opacity: 0.58;
+  }
+  /* Signature soft luminous curved crescent sweeping across lower hero */
+  .hm-aura-crescent {
+    position: absolute;
+    left: 50%;
+    bottom: -240px;
+    width: min(1420px, 145vw);
+    height: 520px;
+    transform: translate3d(-50%, 0, 0);
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 68% 58% at 50% 62%, var(--bg) 52%, transparent 74%),
+      radial-gradient(ellipse 84% 72% at 50% 82%, var(--glow-amber) 0%, var(--glow-primary) 42%, transparent 74%);
+    filter: blur(40px);
+    opacity: 0.92;
+    will-change: transform, opacity;
+    animation: llAuraBreath 12s ease-in-out infinite alternate;
+  }
+  .hm-aura-orb-left {
+    position: absolute;
+    left: -120px;
+    bottom: 60px;
+    width: 460px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow-amber), transparent 68%);
+    filter: blur(56px);
+    opacity: 0.65;
+    will-change: transform;
+    animation: llDriftA 14s ease-in-out infinite alternate;
+  }
   .hm-aura-orb-right {
-    display: none;
+    position: absolute;
+    right: -120px;
+    bottom: 80px;
+    width: 460px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow-primary), transparent 68%);
+    filter: blur(56px);
+    opacity: 0.65;
+    will-change: transform;
+    animation: llDriftB 16s ease-in-out infinite alternate;
+  }
+
+  @keyframes llAuraBreath {
+    from { transform: translate3d(-50%, 0, 0) scale(0.98); opacity: 0.84; }
+    to { transform: translate3d(-50%, 0, 0) scale(1.03); opacity: 1; }
+  }
+  @keyframes llDriftA {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(34px, -24px, 0); }
+  }
+  @keyframes llDriftB {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-32px, -20px, 0); }
   }
 
   .hm-hero-center {
@@ -973,10 +1031,15 @@ const jsonLd = [
   }
   .hm-showcase-glow {
     position: absolute;
-    inset: 0;
+    top: -120px;
+    left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    width: min(1160px, 120vw);
+    height: 440px;
     background:
-      radial-gradient(ellipse 46% 36% at 32% 4%, rgba(224, 97, 62, 0.16), transparent 72%),
-      radial-gradient(ellipse 46% 36% at 68% 4%, rgba(76, 185, 131, 0.16), transparent 72%);
+      radial-gradient(ellipse 52% 62% at 32% 28%, rgba(224, 97, 62, 0.24), transparent 72%),
+      radial-gradient(ellipse 52% 62% at 68% 28%, rgba(76, 185, 131, 0.24), transparent 72%);
+    filter: blur(52px);
     pointer-events: none;
   }
   .hm-showcase-head { position: relative; z-index: 2; margin-bottom: 48px; }
@@ -1336,19 +1399,41 @@ const jsonLd = [
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    background:
-      radial-gradient(ellipse 50% 60% at 15% 15%, rgba(244, 178, 88, 0.32), transparent 70%),
-      radial-gradient(ellipse 52% 64% at 85% 85%, rgba(224, 97, 62, 0.26), transparent 70%),
-      radial-gradient(ellipse 42% 52% at 54% 35%, rgba(102, 212, 152, 0.2), transparent 72%);
-  }
-  [data-theme='dark'] .hm-aurora-canvas {
-    background:
-      radial-gradient(ellipse 50% 60% at 15% 15%, rgba(244, 178, 88, 0.18), transparent 70%),
-      radial-gradient(ellipse 52% 64% at 85% 85%, rgba(224, 97, 62, 0.16), transparent 70%),
-      radial-gradient(ellipse 42% 52% at 54% 35%, rgba(102, 212, 152, 0.12), transparent 72%);
+    contain: layout paint;
   }
   .hm-blob {
-    display: none;
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(64px);
+    opacity: 0.82;
+    will-change: transform;
+  }
+  .hm-blob-1 {
+    width: 620px;
+    height: 460px;
+    top: -120px;
+    left: -80px;
+    background: radial-gradient(circle, rgba(244, 178, 88, 0.72), transparent 70%);
+    animation: llDriftA 13s ease-in-out infinite alternate;
+  }
+  .hm-blob-2 {
+    width: 640px;
+    height: 480px;
+    bottom: -140px;
+    right: -60px;
+    background: radial-gradient(circle, rgba(224, 97, 62, 0.56), transparent 70%);
+    animation: llDriftB 15s ease-in-out infinite alternate;
+  }
+  .hm-blob-3 {
+    width: 520px;
+    height: 380px;
+    top: 12%;
+    left: 44%;
+    background: radial-gradient(circle, rgba(102, 212, 152, 0.44), transparent 72%);
+    animation: llDriftA 17s ease-in-out infinite alternate-reverse;
+  }
+  [data-theme='dark'] .hm-blob {
+    opacity: 0.44;
   }
   .hm-aurora-inner {
     position: relative;
