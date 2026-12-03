@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AccountDashboard from '../components/account/AccountDashboard.tsx';
+---
+
+<BaseLayout
+  title="Account, Plans & Passwordless Sign-In"
+  description="Manage your ListLift trial, plans, saved runs, and referrals. All 12 browser seller utilities work free without signing in."
+  canonical="/account"
+  noindex={true}
+  minimalFooter={true}
+>
+  <div class="container page-shell">
+    <AccountDashboard client:load />
+  </div>
+</BaseLayout>

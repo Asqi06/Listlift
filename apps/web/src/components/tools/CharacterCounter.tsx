@@ -3,6 +3,7 @@ import {
   getAllMarketplaceSkills,
   type MarketplaceId,
 } from '@listlift/skills';
+import MarketplaceLogo from '../lift/MarketplaceLogo';
 import {
   charLength,
   utf8ByteLength,
@@ -63,12 +64,14 @@ export default function CharacterCounter() {
               type="button"
               class="chip"
               aria-pressed={s.marketplace === marketplace}
+              aria-label={s.display_name}
+              title={s.display_name}
               onClick={() => {
                 setMarketplace(s.marketplace);
                 setFieldKey('title');
               }}
             >
-              {s.display_name}
+              <MarketplaceLogo id={s.marketplace} height={18} />
             </button>
           ))}
         </div>
@@ -119,12 +122,12 @@ export default function CharacterCounter() {
             </span>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" onClick={handleCopy}>
-            {copied ? 'Copied!' : 'Copy text'}
+            {copied ? 'Copied' : 'Copy text'}
           </button>
         </div>
 
         <div class="meter-track" role="progressbar" aria-valuenow={current} aria-valuemin={0} aria-valuemax={limit}>
-          <div class="meter-fill" style={{ width: `${pct}%`, background: meterColor }} />
+          <div class="meter-fill" style={{ transform: `scaleX(${Math.min(1, pct / 100)})`, background: meterColor }} />
         </div>
 
         {activeRule.notes && (

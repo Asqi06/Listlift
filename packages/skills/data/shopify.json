@@ -2,8 +2,8 @@
   "marketplace": "shopify",
   "display_name": "Shopify",
   "region": "Global",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "needs_official_verify",
   "source_docs": [
     "https://help.shopify.com/en/manual/promoting-marketing/seo/adding-keywords"
@@ -15,7 +15,7 @@
       "max": 255,
       "recommended_max": 70,
       "required": true,
-      "notes": "Clean, brand-aligned title; keep concise for collection cards."
+      "notes": "Clean, brand-forward H1 title (ideal 35-70 chars) that looks refined on collection cards and product pages."
     },
     "seo_title": {
       "label": "SEO Page Title",
@@ -23,7 +23,7 @@
       "max": 70,
       "recommended_max": 60,
       "required": false,
-      "notes": "Best-practice <= 60 characters to avoid SERP truncation."
+      "notes": "Keep <=60 characters with primary Google buyer keyword front-loaded + brand suffix so SERP never truncates."
     },
     "meta_description": {
       "label": "SEO Meta Description",
@@ -31,28 +31,126 @@
       "max": 160,
       "recommended_max": 155,
       "required": false,
-      "notes": "Best-practice <= 160 characters; include main benefit and keyword."
+      "notes": "120-155 characters summarizing the product, key material/benefit, and natural reason to click from Google Search."
     },
     "description": {
       "label": "Product Description",
       "min": 150,
       "max": 5000,
       "required": true,
-      "notes": "Lead with buyer outcome, followed by structured specs and care."
+      "notes": "Conversion-first brand storytelling + scannable benefit bullets + structured specs, sizing, and care (Schema/Google Shopping friendly)."
     },
     "tags": {
       "label": "Product Tags",
       "count_max": 20,
       "each_max": 40,
       "required": false,
-      "notes": "Used for collection filtering and internal search."
+      "notes": "Clean taxonomy tags powering automated Shopify collections, storefront filters, and internal site search."
     }
   },
   "banned_patterns": [
     "guaranteed #1",
     "miracle cure",
-    "fda approved"
+    "fda approved",
+    "best in the world",
+    "100% guaranteed"
   ],
-  "style_notes": "Brand voice first; short scannable title, conversion-oriented description, and clean SEO title/meta within Google SERP limits.",
-  "export_template": "shopify_csv_v1"
+  "style_notes": "Brand voice & conversion clarity first: short scannable H1 (<=70c), outcome-led description with structured specs, clean URL handle, <=60c Google SEO title, <=155c meta description, and organized collection tags.",
+  "export_template": "shopify_csv_v1",
+  "algorithm": {
+    "name": "Google Organic Search + Google Shopping + Storefront Conversion",
+    "ranking_signals": [
+      "Search-intent alignment in SEO Page Title (<=60c), H1 Product Title, URL Handle, and Image Alt Text",
+      "Compelling Meta Description (120-155c) lifting Google organic CTR",
+      "Helpful, unique product copy answering buyer questions (fit, material, specs, care) for Google & AI Overviews",
+      "Clean Product Schema / Google Shopping feed attributes (Brand, Type, Material, Color, Size, GTIN/SKU)",
+      "On-page CRO (above-the-fold hook, scannable benefit bullets, clear sizing/shipping reassurance)"
+    ],
+    "mobile_fold_chars": 55
+  },
+  "title_formula": {
+    "pattern": "Clean Product Name + Defining Material/Style + Key Variant (optional)",
+    "separator": "single space or comma (never Amazon keyword soup)",
+    "casing": "Clean Title Case matching brand voice",
+    "front_load_rule": "Keep the H1 clean and readable under 70 characters (no marketplace spam); put richer search modifiers in the <=60c SEO Title and Meta Description.",
+    "example_good": "Hand-Poured Lavender Soy Candle, 8oz Amber Glass Jar",
+    "example_bad": "Best Seller Lavender Candle Soy Wax Candle Aromatherapy Candle Relaxation Gift For Her Women Mom Home Decor 8oz"
+  },
+  "keyword_strategy": {
+    "primary_placement": "H1 Product Title, URL Handle (/products/primary-keyword), SEO Page Title (<=60c), and first paragraph",
+    "secondary_placement": "Benefit bullets, Meta Description (<=155c), and descriptive Image Alt Text",
+    "long_tail_placement": "FAQ/Use-Case copy in Product Description + structured Shopify Collection Tags",
+    "repeat_policy": "Write for human buyers first; use natural semantic variations instead of repeating one exact keyword awkwardly."
+  },
+  "bullets_format": {
+    "style": "Editorial, conversion-focused benefit bullets designed for quick above-the-fold scanning",
+    "ideal_count": 5,
+    "lead_in_pattern": "Outcome or Material Proof: Clean 1-line benefit with specific detail (never robotic boilerplate).",
+    "rules": [
+      "Lead with the tangible feeling, problem solved, or everyday payoff",
+      "Pair every emotional/lifestyle benefit with one concrete physical proof point",
+      "Include exact sizing, material, what is included, and effortless care",
+      "Keep each bullet punchy (under 140 chars) so mobile product pages stay clean"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "Above-the-fold 2-sentence hook framing the buyer outcome and defining craft/material",
+      "Scannable 4-5 benefit highlights answering why buyers love it",
+      "Details & Dimensions block (Material, Dimensions/Weight, Pack Contents, Care)",
+      "Quick gifting / pairing or sizing reassurance line"
+    ],
+    "first_160_rule": "Make the opening 2 sentences strong enough to convert above the fold and double as a crisp social/search preview.",
+    "rich_modules": [
+      "Collapsible Accordion Tabs (Details & Dimensions, Care Guide, Shipping & Returns)",
+      "FAQ Block targeting long-tail Google & AI Shopping queries"
+    ]
+  },
+  "backend_rules": {
+    "format": "Clean lowercase Collection/Filter Tags + Google SERP SEO Title/Meta + Image Alt Text",
+    "max_budget": "8-15 organized collection tags (<=40c each) + <=60c SEO Title + <=155c Meta Description",
+    "dedupe_against_title": false,
+    "forbid_commas": false,
+    "rules": [
+      "Use consistent taxonomy tags for Shopify Smart Collections and storefront filtering (e.g. 'soy-candle', 'gift-under-30', 'lavender')",
+      "Keep URL handle short, hyphenated, and keyword-focused (/products/lavender-soy-candle-8oz)",
+      "Write descriptive Image Alt Text describing what is visually shown + primary keyword naturally"
+    ]
+  },
+  "key_attributes": [
+    "Vendor / Brand",
+    "Product Type",
+    "Material",
+    "Color / Finish",
+    "Size / Dimensions",
+    "URL Handle",
+    "SEO Title & Meta Description",
+    "Image Alt Text"
+  ],
+  "image_plan": [
+    "Image 1 (Editorial Hero): Brand-cohesive studio or warm lifestyle main shot matching collection grid aspect ratio",
+    "Image 2 (In-Use Context): Aspirational real-world shot showing scale and buyer identity",
+    "Image 3 (Craft & Texture Close-Up): Macro detail proving material quality",
+    "Image 4 (Scale & Dimensions): Clean minimal measurement reference",
+    "Image 5 (Packaging / Unboxing): Elevated unboxing view reinforcing brand trust and gift-readiness"
+  ],
+  "conversion_levers": [
+    "Keep H1 crisp (<=70c) and pair with a specific 2-line above-the-fold benefit hook before the Add to Cart button",
+    "Optimize SEO Title (<=60c) and Meta Description (120-155c) to win organic Google clicks without paid ad spend",
+    "Use clean accordion specs (Dimensions, Materials, Care, Shipping/Returns) to eliminate checkout hesitation",
+    "Add descriptive Image Alt Text and Product Schema attributes for Google Shopping & AI search visibility"
+  ],
+  "anti_patterns": [
+    "Never paste a 180-character keyword-stuffed Amazon title onto a D2C Shopify storefront — it kills brand trust",
+    "Never exceed 60 chars on SEO Title or 160 chars on Meta Description (Google truncates them)",
+    "Never dump 40 messy tags that break collection filters or create duplicate thin tag pages",
+    "Never use generic AI marketing fluff ('elevate your lifestyle', 'timeless elegance', 'game-changer')"
+  ],
+  "quality_checklist": [
+    "H1 Product Title is clean, brand-aligned, and <=70 chars ideal",
+    "SEO Page Title is <=60 chars and Meta Description is 120-155 chars with primary keyword + benefit",
+    "Description leads with buyer outcome, followed by scannable bullets, exact specs, and care",
+    "Collection tags are clean and structured; Image Alt Text is descriptive and natural",
+    "Zero banned claims, zero keyword stuffing, zero generic AI clichés"
+  ]
 }

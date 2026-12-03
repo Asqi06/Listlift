@@ -1,34 +1,143 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PricingSection from '../components/funnel/PricingSection.tsx';
-import RoiCalculator from '../components/funnel/RoiCalculator.tsx';
+import SimplePricingPlans from '../components/apple/SimplePricingPlans.tsx';
+import { PRODUCT_COUNTS } from '../data/catalog';
+
+const included = [
+  {
+    title: 'Listing Studio',
+    desc: `Generate rule-checked titles, bullets, descriptions, tags, and HSN/GST pricing across ${PRODUCT_COUNTS.marketplaces} marketplaces in ${PRODUCT_COUNTS.languages} languages from one photo.`,
+  },
+  {
+    title: '1-Click Auto-Fill Extension',
+    desc: `${PRODUCT_COUNTS.extensionSizeKb} KB Chrome/Edge extension that populates matched inputs inside your seller portal with 1-click Undo and zero stored passwords.`,
+  },
+  {
+    title: 'Listing Doctor & Cross-List CSV',
+    desc: 'Audit live product URLs for policy risks and convert catalog exports cleanly between Shopify, Amazon, Flipkart, Meesho, and global stores.',
+  },
+  {
+    title: `${PRODUCT_COUNTS.freeBrowserTools} Free Browser Utilities`,
+    desc: 'Profit calculator, HSN/GST helper, 1600px image resizer, EAN-13 barcode labels, volumetric weight, SKU matrix, and UTF-8 byte counters.',
+  },
+];
+
+const billingFaqs = [
+  {
+    q: 'What is included in the 14-day free trial?',
+    a: 'Every new user gets 14 days with 3 listing generations per day, 1-click Auto-Fill, and all 12 browser seller utilities with no credit card required.',
+  },
+  {
+    q: 'Are the paid subscription prices final?',
+    a: 'The paid monthly numbers shown above are preliminary mock plans while final tiers are being finalized. You can test the full workflow free during your 14-day trial.',
+  },
+  {
+    q: 'Can I cancel or switch plans anytime?',
+    a: 'Yes. Subscriptions can be switched or cancelled anytime from your Account page with zero lock-in.',
+  },
+  {
+    q: 'What happens to uploaded product photos?',
+    a: 'Photos are processed transiently to generate your listing copy and deleted right after the run. We never store or train public models on your images.',
+  },
+];
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+const pricingJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'ListLift',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web, Chrome, Edge, Brave, Arc',
+    url: `${origin}/pricing`,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      description: '14-day free trial with 3 listing generations per day, 1-Click Auto-Fill, and 12 browser seller utilities.',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Pricing', item: `${origin}/pricing` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: billingFaqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: { '@type': 'Answer', text: faq.a },
+    })),
+  },
+];
 ---
 
 <BaseLayout
-  title="Pricing — Free Public Tools, Pro & Business Plans"
-  description="ListLift global pricing: free daily photo-to-listing tools without signup, Pro from $7.50/mo annual for unlimited SKUs & 1-click Auto-Fill across all 8 marketplaces, and Business for teams with 500-row Bulk CSV."
+  title="Pricing & 14-Day Free Trial Plans"
+  description="Try ListLift free for 14 days with 3 daily listing generations and no card required. Compare simple plans for solo sellers, D2C brands, and agencies."
+  canonicalPath="/pricing"
+  jsonLd={pricingJsonLd}
 >
-  <div class="container" style="padding-top: var(--space-10);">
+  <div class="container page-shell">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span><span aria-current="page">Pricing</span>
     </nav>
 
-    <div style="max-width: 66ch; margin-bottom: var(--space-8);">
-      <h1 style="font-size: clamp(2rem, 4vw, 3rem); margin-bottom: var(--space-3);">
-        Pricing built for <span class="serif-accent">real seller margins.</span>
+    <header class="ap-page-head" data-hero-in>
+      <span class="chip badge-primary">14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day free</span>
+      <h1>
+        Simple plans, built for <em class="ll-accent-em">seller margins.</em>
       </h1>
-      <p class="muted" style="margin: 0;">
-        Every public tool works free without an account. Upgrade when you want deep 15-source research, Bulk CSV, Brand Voice profiles, or team seats. Cancel anytime.
+      <p>
+        Try Listing Studio, 1-Click Auto-Fill, and all {PRODUCT_COUNTS.freeBrowserTools} free browser tools for 14 days without entering a card.
       </p>
-    </div>
+    </header>
 
-    <PricingSection client:load />
+    <section class="pr-block" data-reveal>
+      <h2 class="sr-only">Subscription plans</h2>
+      <SimplePricingPlans client:load />
+    </section>
 
-    <section style="margin-top: var(--space-16); padding-top: var(--space-12); border-top: 1px solid var(--border);">
-      <h2 style="font-size: clamp(1.5rem, 2.8vw, 2rem); margin-bottom: var(--space-6);">
-        Estimate your monthly payback
-      </h2>
-      <RoiCalculator client:visible />
+    <section class="pr-block" data-reveal>
+      <div class="pr-sub-head">
+        <h2>Everything included when you subscribe</h2>
+        <p>One calm catalog workshop covering photo-to-listing generation, URL audits, CSV conversion, and portal Auto-Fill.</p>
+      </div>
+
+      <div class="ap-inc-grid" data-stagger>
+        {included.map((item) => (
+          <article class="ll-surface ll-glow-card ap-inc-item">
+            <h3>{item.title}</h3>
+            <p>{item.desc}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="pr-block container-narrow" style="margin-inline: auto;" data-reveal>
+      <div class="pr-sub-head">
+        <h2>Common questions</h2>
+      </div>
+      <div class="ll-accordion">
+        {billingFaqs.map((faq, i) => (
+          <details open={i === 0}>
+            <summary>{faq.q}</summary>
+            <p class="acc-body">{faq.a}</p>
+          </details>
+        ))}
+      </div>
     </section>
   </div>
 </BaseLayout>
+
+<style>
+  .pr-block { margin-top: 64px; }
+  .pr-block:first-of-type { margin-top: 0; }
+  .pr-sub-head { max-width: 580px; margin-bottom: 24px; }
+  .pr-sub-head h2 { margin: 0 0 8px; }
+  .pr-sub-head p { margin: 0; color: var(--text-secondary); font-size: 16px; }
+</style>

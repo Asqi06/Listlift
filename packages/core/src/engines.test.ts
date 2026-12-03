@@ -123,5 +123,31 @@ describe('@listlift/core M2-M4 engines', () => {
     const payload = createAutoFillPayload(studio.listings[0]!);
     expect(payload.version).toBe('1.0');
     expect(payload.sku).toBe(studio.listings[0]!.sku);
+    expect(studio.listings[0]!.abTitles).toHaveLength(3);
+  });
+
+  it('converts a Shopify CSV into multi-marketplace Cross-List flat files', async () => {
+    const { convertCatalogCsv, SAMPLE_SHOPIFY_CSV } = await import('./cross-list.js');
+    const out = convertCatalogCsv(SAMPLE_SHOPIFY_CSV, ['amazon', 'flipkart', 'etsy']);
+    expect(out.detectedSource).toBe('shopify');
+    expect(out.totalRows).toBe(5);
+    expect(out.exportsByMarketplace.amazon?.rowCount).toBe(5);
+    expect(out.exportsByMarketplace.flipkart?.csv).toContain('SOL-CND-001');
+    expect(out.exportsByMarketplace.etsy?.rowCount).toBe(5);
+  });
+
+  it('diagnoses suppression risks and heals listings via Listing Doctor', async () => {
+    const { diagnoseAndHealListing } = await import('./doctor.js');
+    const doc = diagnoseAndHealListing({
+      marketplace: 'amazon',
+      title: 'Best seller 100% guaranteed cotton kurta free shipping!!!',
+      description: 'good quality kurta blue',
+      bullets: [],
+      tags: [],
+    });
+    expect(doc.suppressionRisks.length).toBeGreaterThanOrEqual(2);
+    expect(doc.afterScore.score).toBeGreaterThan(doc.beforeScore.score);
+    expect(doc.healedListing.title.toLowerCase()).not.toContain('100% guaranteed');
+    expect(doc.autoFillPayload.version).toBe('1.0');
   });
 });

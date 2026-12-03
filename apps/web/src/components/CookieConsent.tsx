@@ -32,7 +32,7 @@ function writeConsent(analytics: boolean): ConsentState {
     analytics,
     updatedAt: new Date().toISOString(),
   };
-  const maxAge = 60 * 60 * 24 * 180; // 180 days
+  const maxAge = 60 * 60 * 24 * 180;
   document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(state))}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
   window.dispatchEvent(new CustomEvent('listlift:consent-updated', { detail: state }));
   return state;
@@ -85,36 +85,43 @@ export default function CookieConsent() {
 
   return (
     <aside
-      role="dialog"
-      aria-label="Cookie preferences"
-      aria-live="polite"
+      role="region"
+      aria-label="Cookie notice"
+      class="ll-cookie-bar"
       style={{
-        position: 'fixed',
-        left: '16px',
-        bottom: '16px',
-        zIndex: 60,
-        maxWidth: '410px',
-        width: 'calc(100vw - 32px)',
-        padding: '16px 18px',
-        borderRadius: '14px',
-        background: 'var(--bg-elevated, var(--surface))',
-        border: '1px solid var(--border-strong, var(--border))',
-        boxShadow: '0 14px 36px rgba(17, 18, 20, 0.16)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
+        maxWidth: showPrefs ? '400px' : '540px',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-        <strong style={{ fontSize: '0.92rem' }}>Cookie Preferences</strong>
-        <a href="/cookies" style={{ fontSize: '0.78rem', color: 'var(--accent)', fontWeight: 600 }}>
-          Cookie Policy
-        </a>
-      </div>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
+        <p class="muted" style={{ margin: 0, fontSize: '13px', lineHeight: '18px', flex: '1 1 220px' }}>
+          Essential storage saves theme and Auto-Fill drafts.{' '}
+          <a href="/cookies" style={{ color: 'var(--primary-text)', fontWeight: 500 }}>
+            Cookie policy
+          </a>
+        </p>
 
-      <p class="muted" style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.5 }}>
-        We use essential storage for dark/light theme and 1-click Auto-Fill sync. Optional analytics stay off unless you allow them.
-      </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          {!showPrefs && (
+            <button type="button" class="btn btn-ghost btn-sm" onClick={() => setShowPrefs(true)}>
+              Options
+            </button>
+          )}
+          <button type="button" class="btn btn-secondary btn-sm" onClick={essentialOnly}>
+            Essential only
+          </button>
+          <button type="button" class="btn btn-ink btn-sm" onClick={showPrefs ? savePrefs : acceptAll}>
+            {showPrefs ? 'Save' : 'Accept'}
+          </button>
+        </div>
+      </div>
 
       {showPrefs && (
         <div
@@ -122,23 +129,19 @@ export default function CookieConsent() {
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
-            padding: '10px 12px',
-            borderRadius: '10px',
+            padding: '12px',
+            borderRadius: '8px',
             background: 'var(--subtle)',
             border: '1px solid var(--border)',
-            fontSize: '0.82rem',
+            fontSize: '13px',
           }}
         >
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
-            <span>
-              <strong>Essential storage</strong> (theme, draft sync, security)
-            </span>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+            <span>Essential storage (theme and Auto-Fill sync)</span>
             <input type="checkbox" checked disabled aria-label="Essential cookies always active" />
           </label>
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-            <span>
-              <strong>Optional analytics</strong> (aggregated page performance)
-            </span>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+            <span>Optional analytics (aggregated usage metrics)</span>
             <input
               type="checkbox"
               checked={analyticsEnabled}
@@ -147,26 +150,6 @@ export default function CookieConsent() {
           </label>
         </div>
       )}
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}>
-        {showPrefs ? (
-          <button type="button" class="btn btn-primary btn-sm" onClick={savePrefs}>
-            Save preferences
-          </button>
-        ) : (
-          <button type="button" class="btn btn-primary btn-sm" onClick={acceptAll}>
-            Accept all
-          </button>
-        )}
-        <button type="button" class="btn btn-secondary btn-sm" onClick={essentialOnly}>
-          Essential only
-        </button>
-        {!showPrefs && (
-          <button type="button" class="btn btn-ghost btn-sm" onClick={() => setShowPrefs(true)}>
-            Manage
-          </button>
-        )}
-      </div>
     </aside>
   );
 }

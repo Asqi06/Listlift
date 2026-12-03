@@ -3,20 +3,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 const lastUpdated = 'November 2026';
 
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
 const webPageSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
-  name: 'Privacy Policy & Chrome Extension Data Disclosure | ListLift',
-  url: 'https://listlift.com/privacy',
-  dateModified: '2026-11-22',
+  name: 'Privacy Policy & Extension Data Disclosure | ListLift',
+  url: `${origin}/privacy`,
+  dateModified: '2026-12-03',
   description:
     'ListLift Privacy Policy covering GDPR, CCPA, India DPDP Act, zero permanent photo retention, and Chrome/Edge Extension Limited Use Policy compliance.',
 };
 ---
 
 <BaseLayout
-  title="Privacy Policy & Chrome Extension Data Disclosure"
-  description="ListLift Privacy Policy for GDPR, CCPA, India DPDP, and Chrome Web Store compliance: zero permanent photo retention, on-click extension use, user rights."
+  title="Privacy Policy & Extension Data Disclosure"
+  description="ListLift privacy policy for GDPR, CCPA, India DPDP, and Chrome Web Store rules: zero permanent photo storage, on-click extension use, and user rights."
   canonicalPath="/privacy"
   jsonLd={webPageSchema}
 >
@@ -25,15 +26,32 @@ const webPageSchema = {
       <a href="/">Home</a><span>/</span><span aria-current="page">Privacy Policy</span>
     </nav>
 
-    <header class="legal-header">
-      <span class="badge badge-pass">Last Updated: {lastUpdated}</span>
-      <h1>Privacy Policy &amp; Extension Data Disclosure</h1>
-      <p class="muted legal-intro">
-        This Privacy Policy explains how <strong>[Your Company Legal Name, City, Country]</strong> ("ListLift", "we", "us") handles information when you use our web application at <strong>listlift.com</strong> and the <strong>ListLift Chrome &amp; Edge Extension</strong>. We comply with GDPR (EU/UK), CCPA (California), the India DPDP Act, Payment Gateway requirements, and the Chrome Web Store User Data Policy.
-      </p>
-    </header>
+    <section class="page-bento-banner" style="margin-bottom: 16px;">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span class="bento-kicker">Last updated {lastUpdated} · GDPR, CCPA, India DPDP &amp; Chrome Web Store</span>
+        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">Privacy policy and extension data disclosure</h1>
+        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
+          How ListLift handles data across listlift.com and the ListLift Chrome &amp; Edge Extension.
+        </p>
+      </div>
+    </section>
 
-    <div class="card legal-body">
+    <div class="bento-grid" style="margin-bottom: 20px;">
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">Zero photo retention</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">Uploaded photos are processed transiently and deleted immediately after generation.</span>
+      </div>
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">No AI training</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">We never sell your photos, SKUs, or drafts, and never train public models on them.</span>
+      </div>
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">On-click activeTab only</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">The browser extension runs only when clicked and skips password/payment inputs.</span>
+      </div>
+    </div>
+
+    <div class="bento-tile legal-body">
       <section>
         <h2>1. Data We Collect &amp; Why</h2>
         <p>We collect only the minimum data needed to run ListLift reliably and prevent abuse:</p>
@@ -87,15 +105,15 @@ const webPageSchema = {
           Depending on your region (including EU/UK under GDPR, California under CCPA, and India under the DPDP Act), you have the right to request access to, correction of, portability of, or deletion of any personal data associated with your account, and to opt out of non-essential processing.
         </p>
         <p>
-          To exercise any of these rights or request account data deletion, email us at <a href="mailto:[support@yourdomain.com]">[support@yourdomain.com]</a> or submit a request on our <a href="/contact">Contact page</a>. We respond to all verified privacy requests within 30 days (and typically within 48 business hours).
+          To exercise any of these rights or request account data deletion, email us at <a href="mailto:support@listlift.com">support@listlift.com</a> or submit a request on our <a href="/contact">Contact page</a>. We respond to all verified privacy requests within 30 days (and typically within 48 business hours).
         </p>
       </section>
 
       <section>
         <h2>6. Contact &amp; Data Controller</h2>
         <p>
-          Operator: <strong>[Your Company Legal Name, City, Country]</strong><br />
-          Privacy &amp; Support Email: <a href="mailto:[support@yourdomain.com]">[support@yourdomain.com]</a><br />
+          Operator: <strong>ListLift</strong><br />
+          Privacy &amp; Support Email: <a href="mailto:support@listlift.com">support@listlift.com</a><br />
           Related Policies: <a href="/terms">Terms of Service</a> · <a href="/refunds">Refund &amp; Cancellation Policy</a>
         </p>
       </section>

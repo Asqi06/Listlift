@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ListingStudio from '../components/tools/ListingStudio.tsx';
+import { PRODUCT_COUNTS } from '../data/catalog';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -8,27 +9,41 @@ const jsonLd = {
   name: 'ListLift Listing Studio',
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
 };
 ---
 
 <BaseLayout
-  title="Listing Studio — Multi-Marketplace AI Listing Generator"
-  description="Upload a product photo, enter product facts or competitor URLs, and generate complete rule-checked listings across Amazon, Etsy, eBay, Shopify, Walmart, Flipkart, Meesho, and Shopee."
+  title="Listing Studio: Photo to 9-Marketplace Copy"
+  description="Upload one product photo to generate rule-checked titles, bullets, tags, and HSN/GST pricing across 9 marketplaces in 9 languages. Free 14-day trial."
+  canonicalPath="/studio"
+  minimalFooter={true}
   jsonLd={jsonLd}
 >
-  <div class="container" style="padding-top: var(--space-8);">
+  <div class="container page-shell">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span>/</span>
-      <span aria-current="page">Listing Studio</span>
+      <a href="/">Home</a><span>/</span><span aria-current="page">Listing Studio</span>
     </nav>
 
-    <h1>Listing Studio</h1>
-    <p class="muted" style="max-width: 68ch; margin-bottom: var(--space-6);">
-      One product input → complete, marketplace-specific listings with live score gauge, grounded claims audit, competitor evidence panel, CSV/JSON export, and read-only client share links.
-    </p>
+    <header class="operate-head" data-hero-in>
+      <div>
+        <span class="chip badge-primary" style="margin-bottom: 10px;">
+          14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day free
+        </span>
+        <h1>Listing Studio</h1>
+        <p class="operate-lead">
+          Upload one product photo to generate rule-checked titles, bullets, tags, and pricing across{' '}
+          {PRODUCT_COUNTS.marketplaces} marketplaces in {PRODUCT_COUNTS.languages} languages.
+        </p>
+      </div>
+      <div class="operate-head-meta">
+        <a href="/autofill" class="btn btn-secondary btn-sm">1-Click Auto-Fill</a>
+        <a href="/pricing" class="btn btn-ghost btn-sm">Pricing</a>
+      </div>
+    </header>
 
-    <ListingStudio client:load />
+    <div id="studio-workspace">
+      <ListingStudio client:load />
+    </div>
   </div>
 </BaseLayout>

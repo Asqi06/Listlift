@@ -8,7 +8,10 @@ import ShareViewer from '../../components/tools/ShareViewer.tsx';
   description="Read-only shared ecommerce listing created with ListLift."
   noindex={true}
 >
-  <div class="container" style="padding-top: var(--space-8);">
+  <div class="container page-bento-head">
+    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span aria-current="page">Shared Listing</span>
+    </nav>
     <ShareViewer client:load />
   </div>
 </BaseLayout>

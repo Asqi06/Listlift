@@ -1,137 +1,293 @@
 ---
+import ThemeToggle from './ThemeToggle.tsx';
+
+interface Props {
+  minimal?: boolean;
+}
+
+const { minimal = false } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
-<footer class="site-footer">
-  <div class="container footer-grid">
-    <div>
-      <strong class="footer-brand">ListLift</strong>
-      <p class="muted footer-tagline">
-        The only ecommerce listing platform that shows its homework. Multi-marketplace, claim-safe, and free to try without signup.
-      </p>
-    </div>
+{
+  minimal ? (
+    <footer class="footer-minimal" data-transition-name="footer-minimal">
+      <div class="container fm-inner">
+        <div class="fm-links">
+          <a href="/" class="fm-brand">ListLift</a>
+          <a href="/tools/">12 Free Tools</a>
+          <a href="/pricing">Pricing</a>
+          <a href="/autofill">Auto-Fill</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </div>
+        <div class="fm-right">
+          <span class="meta">Theme</span>
+          <ThemeToggle client:load />
+        </div>
+      </div>
+    </footer>
+  ) : (
+    <footer class="site-footer" data-transition-name="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand-col">
+            <a href="/" class="footer-brand" aria-label="ListLift home">
+              <span class="footer-brand-mark" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M7 5.5v13h4.5M13.5 5.5v13H17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span>ListLift</span>
+            </a>
+            <p class="footer-tagline">
+              Practical catalog software for Indian and global marketplace sellers. Photo in, rule-checked listing out.
+            </p>
+            <div class="footer-theme-row">
+              <span class="meta">Theme</span>
+              <ThemeToggle client:load />
+            </div>
+          </div>
 
-    <div>
-      <h3 class="footer-heading">Tools</h3>
-      <ul class="footer-list">
-        <li><a href="/studio">Listing Studio (Flagship)</a></li>
-        <li><a href="/tools/title-generator">Title Generator + Checker</a></li>
-        <li><a href="/tools/description-generator">Description + Bullets</a></li>
-        <li><a href="/tools/tags-generator">Tags &amp; Keywords</a></li>
-        <li><a href="/tools/sku-generator">SKU Generator</a></li>
-        <li><a href="/tools/listing-score">Listing Score (Linter)</a></li>
-        <li><a href="/tools/competitor-compare">Competitor Compare</a></li>
-        <li><a href="/tools/character-counter">Character Counter</a></li>
-      </ul>
-    </div>
+          <div>
+            <h3 class="footer-heading">Product</h3>
+            <ul class="footer-list">
+              <li><a href="/studio">Listing Studio</a></li>
+              <li><a href="/autofill">1-Click Auto-Fill</a></li>
+              <li><a href="/doctor">Listing Doctor</a></li>
+              <li><a href="/cross-list">Cross-List CSV</a></li>
+              <li><a href="/pricing">Pricing &amp; 14-Day Trial</a></li>
+              <li><a href="/solutions">Who it is for</a></li>
+            </ul>
+          </div>
 
-    <div>
-      <h3 class="footer-heading">Marketplaces</h3>
-      <ul class="footer-list">
-        <li><a href="/marketplaces/amazon">Amazon</a></li>
-        <li><a href="/marketplaces/etsy">Etsy</a></li>
-        <li><a href="/marketplaces/ebay">eBay</a></li>
-        <li><a href="/marketplaces/shopify">Shopify</a></li>
-        <li><a href="/marketplaces/walmart">Walmart</a></li>
-        <li><a href="/marketplaces/flipkart">Flipkart</a></li>
-        <li><a href="/marketplaces/meesho">Meesho</a></li>
-        <li><a href="/marketplaces/shopee">Shopee / Lazada</a></li>
-      </ul>
-    </div>
+          <div>
+            <h3 class="footer-heading">Free Tools</h3>
+            <ul class="footer-list">
+              <li><a href="/tools/profit-calculator">Profit &amp; Fee Calculator</a></li>
+              <li><a href="/tools/image-checker">1600px Image Resizer</a></li>
+              <li><a href="/tools/hsn-gst-calculator">HSN &amp; GST / VAT</a></li>
+              <li><a href="/tools/barcode-generator">EAN-13 Barcodes</a></li>
+              <li><a href="/tools/volumetric-weight">Volumetric Weight</a></li>
+              <li><a href="/tools/">All 12 free tools</a></li>
+            </ul>
+          </div>
 
-    <div>
-      <h3 class="footer-heading">Company &amp; Legal</h3>
-      <ul class="footer-list">
-        <li><a href="/autofill">Chrome &amp; Edge Extension</a></li>
-        <li><a href="/guides/">Seller Guides</a></li>
-        <li><a href="/pricing">Pricing</a></li>
-        <li><a href="/about">About ListLift</a></li>
-        <li><a href="/contact">Contact</a></li>
-        <li><a href="/privacy">Privacy Policy</a></li>
-        <li><a href="/terms">Terms of Service</a></li>
-        <li><a href="/refunds">Refund &amp; Cancellation Policy</a></li>
-        <li><a href="/cookies">Cookie Policy</a></li>
-        <li>
-          <button
-            type="button"
-            class="footer-link-btn"
-            onclick="window.dispatchEvent(new Event('listlift:open-cookie-settings'))"
-          >
-            Cookie Settings
-          </button>
-        </li>
-      </ul>
-    </div>
-  </div>
+          <div>
+            <h3 class="footer-heading">Marketplaces &amp; Guides</h3>
+            <ul class="footer-list">
+              <li><a href="/marketplaces/flipkart">Flipkart Rules</a></li>
+              <li><a href="/marketplaces/meesho">Meesho Rules</a></li>
+              <li><a href="/marketplaces/amazon">Amazon Rules</a></li>
+              <li><a href="/marketplaces/shopify">Shopify Rules</a></li>
+              <li><a href="/marketplaces/etsy">Etsy Rules</a></li>
+              <li><a href="/guides/">Seller Guides</a></li>
+            </ul>
+          </div>
+        </div>
 
-  <div class="container footer-bottom">
-    <p class="muted disclaimer">
-      © {year} ListLift ([Your Company Legal Name, City, Country]). Amazon, Etsy, eBay, Shopify, Walmart, Flipkart, Meesho, and Shopee are trademarks of their respective owners. ListLift is an independent software tool and is not affiliated with, endorsed by, or sponsored by any of these marketplaces.
-    </p>
-  </div>
-</footer>
+        <div class="footer-bottom">
+          <div class="footer-legal">
+            <a href="/about">About</a>
+            <a href="/compare">Why ListLift</a>
+            <a href="/contact">Contact</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+            <a href="/refunds">Refunds</a>
+            <a href="/cookies">Cookies</a>
+            <button type="button" class="footer-link-btn" onclick="window.dispatchEvent(new Event('listlift:open-cookie-settings'))">
+              Cookie settings
+            </button>
+          </div>
+          <p class="footer-copy">&copy; {year} ListLift. Independent software. Marketplace names belong to their respective owners.</p>
+        </div>
+      </div>
+
+      <div class="footer-aurora-band" aria-hidden="true">
+        <div class="footer-aurora-glow" />
+        <div class="footer-wordmark">LISTLIFT</div>
+      </div>
+    </footer>
+  )
+}
 
 <style>
-  .site-footer {
-    margin-top: var(--space-16);
+  .footer-minimal {
+    margin-top: 64px;
     border-top: 1px solid var(--border);
+    padding: 20px 0 calc(20px + env(safe-area-inset-bottom, 0px));
     background: var(--surface);
-    padding: var(--space-12) 0 var(--space-8);
   }
+  .fm-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    font-size: 13.5px;
+  }
+  .fm-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .fm-brand { font-weight: 600; color: var(--text); }
+  .fm-links a:not(.fm-brand) { color: var(--text-secondary); }
+  @media (hover: hover) and (pointer: fine) {
+    .fm-links a:not(.fm-brand):hover { color: var(--text); }
+  }
+  .fm-right { display: inline-flex; align-items: center; gap: 10px; }
+
+  .site-footer {
+    position: relative;
+    overflow: hidden;
+    margin-top: 80px;
+    border-top: 1px solid var(--border);
+    padding: 56px 0 0;
+    background: var(--surface);
+  }
+
+  .footer-aurora-band {
+    position: relative;
+    margin-top: 32px;
+    padding: 28px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-height: clamp(92px, 14vw, 178px);
+    pointer-events: none;
+    user-select: none;
+  }
+  .footer-aurora-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 68% 95% at 50% 108%, var(--glow-emerald), transparent 70%),
+      radial-gradient(ellipse 46% 78% at 24% 102%, var(--glow-amber), transparent 72%),
+      radial-gradient(ellipse 46% 78% at 76% 102%, var(--glow-primary-soft), transparent 72%);
+    opacity: 0.9;
+  }
+  .footer-wordmark {
+    position: relative;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(3.6rem, 13.5vw, 10.5rem);
+    line-height: 0.82;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    opacity: 0.085;
+    transform: translateY(10%);
+  }
+  [data-theme='dark'] .footer-wordmark {
+    opacity: 0.13;
+  }
+
   .footer-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: var(--space-8);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 24px;
   }
+  .footer-brand-col {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (min-width: 820px) {
+    .footer-grid {
+      grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
+      gap: 40px;
+    }
+    .footer-brand-col { grid-column: auto; }
+  }
+
   .footer-brand {
-    font-family: var(--font-heading);
-    font-size: 1.125rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--text);
   }
+  .footer-brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--bg);
+    display: inline-grid;
+    place-items: center;
+  }
+
   .footer-tagline {
-    margin-top: var(--space-2);
-    font-size: 0.9rem;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-secondary);
     max-width: 32ch;
   }
-  .footer-heading {
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: var(--space-3);
+
+  .footer-theme-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
   }
+
+  .footer-heading {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 12px;
+  }
+
   .footer-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    font-size: 0.875rem;
+    gap: 9px;
+    font-size: 13.5px;
   }
-  .footer-list a {
-    color: var(--text);
+  .footer-list a { color: var(--text-secondary); }
+  @media (hover: hover) and (pointer: fine) {
+    .footer-list a:hover { color: var(--text); }
   }
-  .footer-list a:hover,
-  .footer-link-btn:hover {
-    color: var(--primary);
+
+  .footer-bottom {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px 24px;
+    font-size: 12.5px;
+    color: var(--muted);
   }
+  .footer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+  }
+  .footer-legal a,
   .footer-link-btn {
+    color: var(--text-secondary);
     background: none;
     border: none;
     padding: 0;
     font: inherit;
-    color: var(--text);
     cursor: pointer;
-    text-align: left;
   }
-  .footer-bottom {
-    margin-top: var(--space-8);
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--border);
+  @media (hover: hover) and (pointer: fine) {
+    .footer-legal a:hover,
+    .footer-link-btn:hover { color: var(--text); }
   }
-  .disclaimer {
-    margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.55;
-  }
+  .footer-copy { margin: 0; }
 </style>

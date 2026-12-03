@@ -7,6 +7,7 @@ import {
   validateTextField,
   type FieldValidationResult,
 } from './validator.js';
+import { findAiSlopMatches, findWastefulBackendRepeats } from './ranking-rules.js';
 
 export interface ScoreIssue {
   severity: 'error' | 'warning' | 'info';
@@ -21,10 +22,12 @@ export interface ListingScoreResult {
   lastVerified: string;
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  primaryLever: 'visibility' | 'conversion' | 'balanced';
   fields: FieldValidationResult[];
   issues: ScoreIssue[];
   bannedMatches: string[];
   repeatedTitleWords: string[];
+  wastefulBackendRepeats: string[];
   keywordCoverage: {
     matched: string[];
     missing: string[];
@@ -36,6 +39,8 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
   const skill = requireMarketplaceSkill(input.marketplace);
   const fields: FieldValidationResult[] = [];
   const issues: ScoreIssue[] = [];
+  let visibilityPenalties = 0;
+  let conversionPenalties = 0;
 
   fields.push(validateTextField('title', input.title, skill.fields.title));
   fields.push(validateTextField('description', input.description, skill.fields.description));
@@ -67,8 +72,11 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
   let score = 100;
 
   for (const result of fields) {
+    const isVisibilityField = result.field === 'tags' || result.field === 'search_terms' || result.field === 'seo_title';
     if (result.status === 'fail') {
       score -= 18;
+      if (isVisibilityField) visibilityPenalties += 18;
+      else conversionPenalties += 18;
       for (const msg of result.messages) {
         issues.push({
           severity: 'error',
@@ -79,6 +87,8 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
       }
     } else if (result.status === 'warn') {
       score -= 7;
+      if (isVisibilityField) visibilityPenalties += 7;
+      else conversionPenalties += 7;
       for (const msg of result.messages) {
         issues.push({
           severity: 'warning',
@@ -95,7 +105,9 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
     const tagCount = input.tags.filter((t) => t.trim().length > 0).length;
     if (tagCount < skill.fields.tags.count_max) {
       const missingSlots = skill.fields.tags.count_max - tagCount;
-      score -= Math.min(10, missingSlots);
+      const deduction = Math.min(10, missingSlots);
+      score -= deduction;
+      visibilityPenalties += deduction;
       issues.push({
         severity: 'info',
         field: 'tags',
@@ -103,6 +115,34 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
         suggestion: `Fill all ${skill.fields.tags.count_max} slots with distinct multi-word search phrases.`,
       });
     }
+  }
+
+  // Marketplace-Listing-Optimizer rule: detect wasteful title-word repeats in backend search terms (Amazon/Flipkart)
+  const wastefulBackendRepeats = skill.backend_rules.dedupe_against_title
+    ? findWastefulBackendRepeats(input.title, input.search_terms)
+    : [];
+  if (wastefulBackendRepeats.length >= 2) {
+    const deduction = Math.min(8, wastefulBackendRepeats.length * 2);
+    score -= deduction;
+    visibilityPenalties += deduction;
+    issues.push({
+      severity: 'warning',
+      field: 'search_terms',
+      message: `Backend search terms repeat ${wastefulBackendRepeats.length} word(s) already in your title (${wastefulBackendRepeats.slice(0, 5).join(', ')}).`,
+      suggestion: `Remove title words from ${skill.display_name} backend search terms and replace them with fresh synonyms, occasions, or regional buyer terms.`,
+    });
+  }
+
+  // Check forbidden commas inside backend search terms (Amazon)
+  if (skill.backend_rules.forbid_commas && input.search_terms.includes(',')) {
+    score -= 4;
+    visibilityPenalties += 4;
+    issues.push({
+      severity: 'warning',
+      field: 'search_terms',
+      message: `Commas detected in ${skill.display_name} backend search terms.`,
+      suggestion: 'Use single spaces only between unique words to preserve every UTF-8 byte.',
+    });
   }
 
   const combinedText = [
@@ -117,7 +157,9 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
 
   const bannedMatches = findBannedPatterns(combinedText, skill);
   if (bannedMatches.length > 0) {
-    score -= Math.min(25, bannedMatches.length * 10);
+    const deduction = Math.min(25, bannedMatches.length * 10);
+    score -= deduction;
+    conversionPenalties += deduction;
     issues.push({
       severity: 'error',
       field: 'compliance',
@@ -126,9 +168,23 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
     });
   }
 
+  // Check promotional symbols in title on strict marketplaces
+  if (/[!*~]/.test(input.title) && ['amazon', 'walmart', 'ebay', 'shopee', 'flipkart'].includes(skill.marketplace)) {
+    score -= 5;
+    conversionPenalties += 5;
+    issues.push({
+      severity: 'warning',
+      field: 'title',
+      message: `Promotional symbol(s) (!, *, ~) found in ${skill.display_name} title.`,
+      suggestion: `Strip symbols and follow the ${skill.display_name} formula: ${skill.title_formula.pattern}.`,
+    });
+  }
+
   const repeatedTitleWords = findRepeatedWords(input.title);
   if (repeatedTitleWords.length > 0) {
-    score -= Math.min(10, repeatedTitleWords.length * 4);
+    const deduction = Math.min(10, repeatedTitleWords.length * 4);
+    score -= deduction;
+    visibilityPenalties += deduction;
     issues.push({
       severity: 'warning',
       field: 'title',
@@ -139,11 +195,25 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
 
   if (input.title.trim().length > 10 && input.title === input.title.toUpperCase()) {
     score -= 8;
+    conversionPenalties += 8;
     issues.push({
       severity: 'warning',
       field: 'title',
       message: 'Title is in ALL CAPS.',
-      suggestion: 'Use Title Case or natural sentence case to comply with marketplace guidelines.',
+      suggestion: `Use ${skill.title_formula.casing} to comply with ${skill.display_name} guidelines.`,
+    });
+  }
+
+  // Generic AI-slop hygiene warning
+  const slopHits = findAiSlopMatches(`${input.title} ${input.description} ${input.bullets.join(' ')}`);
+  if (slopHits.length >= 2) {
+    score -= 4;
+    conversionPenalties += 4;
+    issues.push({
+      severity: 'info',
+      field: 'description',
+      message: `Generic AI phrasing detected (${slopHits.slice(0, 3).join(', ')}).`,
+      suggestion: 'Replace hype filler with concrete material, sizing, and everyday buyer benefits.',
     });
   }
 
@@ -167,6 +237,7 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
 
   if (cleanedKeywords.length > 0 && percent < 70) {
     score -= 8;
+    visibilityPenalties += 8;
     issues.push({
       severity: 'info',
       field: 'keywords',
@@ -187,16 +258,25 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
             ? 'D'
             : 'F';
 
+  const primaryLever: 'visibility' | 'conversion' | 'balanced' =
+    visibilityPenalties > conversionPenalties + 4
+      ? 'visibility'
+      : conversionPenalties > visibilityPenalties + 4
+        ? 'conversion'
+        : 'balanced';
+
   return {
     marketplace: skill.marketplace,
     marketplaceName: skill.display_name,
     lastVerified: skill.last_verified,
     score: clamped,
     grade,
+    primaryLever,
     fields,
     issues,
     bannedMatches,
     repeatedTitleWords,
+    wastefulBackendRepeats,
     keywordCoverage: { matched, missing, percent },
   };
 }

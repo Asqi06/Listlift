@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
 import TagsGenerator from '../../components/tools/TagsGenerator.tsx';
 
 const jsonLd = {
@@ -12,19 +12,20 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout
+<ToolPageShell
   title="Etsy Tags & Amazon Backend Keywords Generator"
   description="Fill all 13 Etsy tag slots (≤20 chars each) and generate deduplicated 250-byte Amazon backend search terms automatically."
   jsonLd={jsonLd}
+  breadcrumb="Tags & Keywords"
+  kicker="13 Etsy tags (≤20c) · 250-byte Amazon search terms"
+  heading="Tags and backend keywords generator"
+  lead="Stop leaving search slots empty or repeating words. Generate distinct multi-word tags fitted to exact character and UTF-8 byte limits."
+  freeSummary="Free Etsy 13-tag and Amazon 250-byte keyword tool without signup"
+  related={[
+    { href: '/tools/character-counter', tag: '9 rule sets', title: 'Character & Byte Counter', desc: 'Verify multi-byte UTF-8 length across 9 marketplaces.' },
+    { href: '/tools/competitor-compare', tag: '2–10 SKUs', title: 'Competitor Compare', desc: 'Spot high-frequency buyer keywords missing from your draft.' },
+    { href: '/tools/listing-score', tag: '0–100 score', title: 'Listing Score Linter', desc: 'Score complete listing readiness before publishing.' },
+  ]}
 >
-  <div class="container" style="padding-top: var(--space-8);">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><a href="/tools/">Tools</a><span>/</span><span aria-current="page">Tags &amp; Keywords</span>
-    </nav>
-    <h1>Tags &amp; Keywords Generator</h1>
-    <p class="muted" style="max-width: 66ch; margin-bottom: var(--space-6);">
-      Stop leaving search slots empty or repeating words. Generate distinct multi-word tags fitted to each marketplace's exact character and UTF-8 byte limits.
-    </p>
-    <TagsGenerator client:load />
-  </div>
-</BaseLayout>
+  <TagsGenerator client:load />
+</ToolPageShell>

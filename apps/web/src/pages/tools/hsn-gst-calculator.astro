@@ -1,0 +1,22 @@
+---
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
+import HsnGstCalculator from '../../components/tools/HsnGstCalculator.tsx';
+---
+
+<ToolPageShell
+  title="Ecommerce HSN Code Finder & GST/VAT Calculator"
+  description="Search common ecommerce HSN codes with GST slabs (0% to 28%) and calculate inclusive or exclusive CGST, SGST, IGST, and global VAT breakdowns instantly."
+  breadcrumb="HSN & GST/VAT Calculator"
+  kicker="Tax slabs · 0% to 28% GST + UK/EU VAT"
+  heading="HSN code finder and GST / VAT calculator"
+  lead="Look up common ecommerce HSN codes and GST slabs across apparel, home, jewelry, electronics, and kitchenware, then compute exact tax splits."
+  freeSummary="Unlimited HSN lookup and inclusive/exclusive GST & VAT invoice calculations"
+  proSummary="Combine with Listing Studio's built-in per-marketplace margin pricing"
+  related={[
+    { href: '/tools/profit-calculator', tag: '6 currencies', title: 'Global Profit Calculator', desc: 'Calculate net profit after referral fees, GST/VAT, and shipping.' },
+    { href: '/tools/volumetric-weight', tag: '÷5000 / ÷6000', title: 'Volumetric Weight', desc: 'Verify billable courier weight slabs for your box.' },
+    { href: '/studio', tag: 'Photo → 9 channels', title: 'Listing Studio', desc: 'Generate complete marketplace listings from one photo.' },
+  ]}
+>
+  <HsnGstCalculator client:load />
+</ToolPageShell>

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { requireMarketplaceSkill } from '@listlift/skills';
 import { MarketplaceIdSchema } from './schemas.js';
 import { charLength } from './validator.js';
+import { trimAtWordBoundary } from './ranking-rules.js';
 
 export const DescriptionGenerateRequestSchema = z.object({
   marketplace: MarketplaceIdSchema,
@@ -26,87 +27,140 @@ export interface DescriptionGenerateResult {
   bulletMaxChars?: number;
 }
 
-function trimToMax(text: string, max: number): string {
-  const chars = Array.from(text.trim());
-  if (chars.length <= max) return text.trim();
-  return `${chars.slice(0, Math.max(0, max - 1)).join('').trimEnd()}…`;
-}
-
 export function generateDescriptionAndBullets(
   req: DescriptionGenerateRequest,
 ): DescriptionGenerateResult {
   const skill = requireMarketplaceSkill(req.marketplace);
-  const bulletCountMax = skill.fields.bullets?.count_max ?? 5;
+  const bulletCountMax = skill.fields.bullets?.count_max ?? Math.max(skill.bullets_format.ideal_count, 5);
   const bulletEachMax = skill.fields.bullets?.each_max ?? 240;
   const descMax = skill.fields.description.max ?? 2000;
+  const isCompactBullets = bulletEachMax <= 90; // e.g. Walmart 80-char hard cap
 
   const brandPrefix = req.brand ? `${req.brand} ` : '';
-  const materialPhrase = req.material ? `crafted from ${req.material}` : 'built for dependable everyday use';
+  const materialPhrase = req.material ? `made with ${req.material}` : 'built for reliable everyday use';
   const sizePhrase = req.sizeOrQuantity ? ` (${req.sizeOrQuantity})` : '';
   const usePhrase = req.audienceOrUseCase ? ` for ${req.audienceOrUseCase}` : '';
 
   const toneLead =
-    req.tone === 'premium'
-      ? `Refined, purposeful design meets daily reliability in the ${brandPrefix}${req.productName}${sizePhrase}.`
-      : req.tone === 'playful'
-        ? `Meet your new favorite upgrade: the ${brandPrefix}${req.productName}${sizePhrase}, ready${usePhrase || ' whenever you are'}.`
-        : `The ${brandPrefix}${req.productName}${sizePhrase} is ${materialPhrase}, designed${usePhrase || ' for practical daily performance'}.`;
+    skill.marketplace === 'etsy'
+      ? `Thoughtfully made ${brandPrefix}${req.productName}${sizePhrase}, ${materialPhrase}${usePhrase || ' for everyday living and gifting'}.`
+      : skill.marketplace === 'meesho' || skill.marketplace === 'flipkart'
+        ? `${brandPrefix}${req.productName}${sizePhrase} ${materialPhrase}, ideal${usePhrase || ' for daily and gifting use'} with clear sizing and easy care.`
+        : req.tone === 'premium'
+          ? `Purpose-built quality meets daily comfort in the ${brandPrefix}${req.productName}${sizePhrase}, ${materialPhrase}${usePhrase}.`
+          : req.tone === 'playful'
+            ? `Meet a practical everyday favorite: the ${brandPrefix}${req.productName}${sizePhrase}, ${materialPhrase} and ready${usePhrase || ' whenever you need it'}.`
+            : `The ${brandPrefix}${req.productName}${sizePhrase} is ${materialPhrase}, designed${usePhrase || ' for dependable everyday use'}.`;
 
-  const shortDescription = trimToMax(
-    `${toneLead} Includes clear specifications and straightforward care so you know exactly what arrives.`,
-    220,
+  // Keep Etsy's opening 160 chars packed with product, material, size, and care for Etsy + Google snippet indexing
+  const shortDescription = trimAtWordBoundary(
+    skill.marketplace === 'etsy'
+      ? `${toneLead} Clear dimensions, honest materials, and simple care included.`
+      : `${toneLead} Includes clear specifications and straightforward care so you know exactly what arrives.`,
+    210,
   );
 
   const rawBullets: string[] = [];
   for (const feat of req.keyFeatures) {
-    rawBullets.push(trimToMax(feat, bulletEachMax));
-  }
-  if (req.material && rawBullets.length < bulletCountMax) {
-    rawBullets.push(
-      trimToMax(`Verified Material: Made with ${req.material} for consistent feel and durability.`, bulletEachMax),
-    );
-  }
-  if (req.sizeOrQuantity && rawBullets.length < bulletCountMax) {
-    rawBullets.push(
-      trimToMax(`Exact Sizing & Pack: Supplied as ${req.sizeOrQuantity} — verify dimensions before ordering.`, bulletEachMax),
-    );
-  }
-  if (req.audienceOrUseCase && rawBullets.length < bulletCountMax) {
-    rawBullets.push(
-      trimToMax(`Ideal Fit: Tailored specifically for ${req.audienceOrUseCase}.`, bulletEachMax),
-    );
-  }
-  if (rawBullets.length < Math.min(5, bulletCountMax)) {
-    rawBullets.push(
-      trimToMax(`Ready to Use: Cleanly packed and checked for consistent quality out of the box.`, bulletEachMax),
-    );
-  }
-  if (rawBullets.length < Math.min(5, bulletCountMax)) {
-    rawBullets.push(
-      trimToMax(`Straightforward Care: Easy to maintain so it stays looking sharp through repeat use.`, bulletEachMax),
-    );
+    rawBullets.push(trimAtWordBoundary(feat.replace(/\s*—\s*/g, ', '), bulletEachMax));
   }
 
-  const bullets = rawBullets.slice(0, bulletCountMax);
+  if (isCompactBullets) {
+    // Crisp <=80 char Key Features for Walmart LQS
+    if (req.material && rawBullets.length < bulletCountMax) {
+      rawBullets.push(trimAtWordBoundary(`Durable build: made with ${req.material} for daily use.`, bulletEachMax));
+    }
+    if (req.sizeOrQuantity && rawBullets.length < bulletCountMax) {
+      rawBullets.push(trimAtWordBoundary(`Exact sizing: supplied as ${req.sizeOrQuantity}.`, bulletEachMax));
+    }
+    if (req.audienceOrUseCase && rawBullets.length < bulletCountMax) {
+      rawBullets.push(trimAtWordBoundary(`Practical fit: ideal for ${req.audienceOrUseCase}.`, bulletEachMax));
+    }
+    if (rawBullets.length < Math.min(5, bulletCountMax)) {
+      rawBullets.push(trimAtWordBoundary(`Ready out of the box: neatly packed and quality checked.`, bulletEachMax));
+    }
+    if (rawBullets.length < Math.min(5, bulletCountMax)) {
+      rawBullets.push(trimAtWordBoundary(`Easy maintenance: simple care keeps finish looking clean.`, bulletEachMax));
+    }
+  } else {
+    // Benefit-led bullets tailored to marketplace conventions
+    if (req.material && rawBullets.length < bulletCountMax) {
+      rawBullets.push(
+        trimAtWordBoundary(
+          `Dependable material feel: Made with ${req.material} to hold its shape and finish through regular use.`,
+          bulletEachMax,
+        ),
+      );
+    }
+    if (req.sizeOrQuantity && rawBullets.length < bulletCountMax) {
+      rawBullets.push(
+        trimAtWordBoundary(
+          `Clear sizing and pack count: Supplied as ${req.sizeOrQuantity} so you know exact proportions before ordering.`,
+          bulletEachMax,
+        ),
+      );
+    }
+    if (req.audienceOrUseCase && rawBullets.length < bulletCountMax) {
+      rawBullets.push(
+        trimAtWordBoundary(
+          `Built for real daily use: Practical choice for ${req.audienceOrUseCase} without extra fuss.`,
+          bulletEachMax,
+        ),
+      );
+    }
+    if (skill.marketplace === 'ebay' && rawBullets.length < bulletCountMax) {
+      rawBullets.push(
+        trimAtWordBoundary(
+          `Transparent condition and contents: Check measurements and included items listed below before purchase.`,
+          bulletEachMax,
+        ),
+      );
+    }
+    if (rawBullets.length < Math.min(5, bulletCountMax)) {
+      rawBullets.push(
+        trimAtWordBoundary(
+          `Careful packing and quality check: Inspected before dispatch so it arrives ready to use or gift.`,
+          bulletEachMax,
+        ),
+      );
+    }
+    if (rawBullets.length < Math.min(5, bulletCountMax)) {
+      rawBullets.push(
+        trimAtWordBoundary(
+          `Simple everyday care: Easy to wipe, wash, and store cleanly after each use.`,
+          bulletEachMax,
+        ),
+      );
+    }
+  }
+
+  const bullets = rawBullets.slice(0, Math.min(bulletCountMax, Math.max(skill.bullets_format.ideal_count, 5)));
 
   const specLines = [
     req.brand ? `Brand: ${req.brand}` : '',
-    req.material ? `Material / Spec: ${req.material}` : '',
-    req.sizeOrQuantity ? `Size / Pack Count: ${req.sizeOrQuantity}` : '',
-    req.audienceOrUseCase ? `Recommended Use: ${req.audienceOrUseCase}` : '',
+    req.material ? `Material / Build: ${req.material}` : '',
+    req.sizeOrQuantity ? `Size / Pack Contents: ${req.sizeOrQuantity}` : '',
+    req.audienceOrUseCase ? `Ideal For: ${req.audienceOrUseCase}` : '',
   ].filter(Boolean);
 
+  const closingLine =
+    skill.marketplace === 'flipkart' || skill.marketplace === 'meesho'
+      ? `Box Contents & Care: Includes ${req.sizeOrQuantity || '1 unit'} as pictured. Please check size and material details above before ordering.`
+      : skill.marketplace === 'ebay'
+        ? `Condition & Sizing Note: Review exact measurements, material, and included items above before checkout.`
+        : `Care & Fit Note: Review the dimensions and material details above to make sure this matches your setup.`;
+
   const longRaw = [
-    toneLead,
+    shortDescription,
     '',
     'Key Highlights:',
-    ...bullets.map((b) => `• ${b}`),
+    ...bullets.map((b) => `- ${b}`),
     ...(specLines.length > 0 ? ['', 'Specifications:', ...specLines] : []),
     '',
-    `Note: Please review measurements and material details above to ensure the right match for your needs.`,
+    closingLine,
   ].join('\n');
 
-  const longDescription = charLength(longRaw) > descMax ? trimToMax(longRaw, descMax) : longRaw;
+  const longDescription = charLength(longRaw) > descMax ? trimAtWordBoundary(longRaw, descMax) : longRaw;
 
   return {
     marketplace: skill.marketplace,

@@ -25,22 +25,26 @@ const webPageSchema = {
       <a href="/">Home</a><span>/</span><span aria-current="page">Cookie Policy</span>
     </nav>
 
-    <header class="legal-header">
-      <span class="badge badge-pass">Last Updated: {lastUpdated}</span>
-      <h1>Cookie Policy &amp; Local Storage</h1>
-      <p class="muted legal-intro">
-        This Cookie Policy explains what cookies and browser storage ListLift uses, why we use them, and how you can change your preferences at any time.
-      </p>
-      <button
-        type="button"
-        class="btn btn-secondary btn-sm"
-        onclick="window.dispatchEvent(new Event('listlift:open-cookie-settings'))"
-      >
-        Open Cookie Preferences
-      </button>
-    </header>
+    <section class="page-bento-banner" style="margin-bottom: 16px;">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span class="bento-kicker">Last updated {lastUpdated}</span>
+        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">Cookie policy and local storage</h1>
+        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
+          What cookies and browser storage ListLift uses, and how to update your preferences anytime.
+        </p>
+      </div>
+      <div class="page-bento-aside">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          onclick="window.dispatchEvent(new Event('listlift:open-cookie-settings'))"
+        >
+          Cookie preferences
+        </button>
+      </div>
+    </section>
 
-    <div class="card legal-body">
+    <div class="bento-tile legal-body">
       <section>
         <h2>1. Essential Cookies &amp; Local Storage (Always Active)</h2>
         <p>These items are strictly necessary for the site and Chrome/Edge Extension to function:</p>
@@ -97,7 +101,7 @@ const webPageSchema = {
           You can update your preferences at any time by clicking <strong>Cookie Settings</strong> in the footer or the button at the top of this page. You can also clear cookies and site storage directly in Chrome, Edge, Safari, or Firefox settings.
         </p>
         <p>
-          Questions? Email <a href="mailto:[support@yourdomain.com]">[support@yourdomain.com]</a> or read our <a href="/privacy">Privacy Policy</a>.
+          Questions? Email <a href="mailto:support@listlift.com">support@listlift.com</a> or read our <a href="/privacy">Privacy Policy</a>.
         </p>
       </section>
     </div>

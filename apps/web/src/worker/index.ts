@@ -20,6 +20,7 @@ import {
   type CompetitorEntry,
 } from '@listlift/core';
 import { getAllMarketplaceSkills, getMarketplaceSkill } from '@listlift/skills';
+import { getSessionUser, mountAuthAndBillingRoutes } from './auth-billing.js';
 
 export interface WorkerEnv {
   ASSETS?: Fetcher;
@@ -30,24 +31,39 @@ export interface WorkerEnv {
   OMNIROUTE_API_KEY?: string;
   OMNIROUTE_VISION_MODEL?: string;
   OMNIROUTE_TEXT_MODEL?: string;
+  OMNIROUTE_IMAGE_MODEL?: string;
   GEMINI_API_KEY?: string;
   OPENROUTER_API_KEY?: string;
+  OPENROUTER_IMAGE_MODEL?: string;
   GROQ_API_KEY?: string;
   GEMINI_MODELS?: string;
   OPENROUTER_MODELS?: string;
   GROQ_MODELS?: string;
   OPENAI_API_KEY?: string;
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
   APP_ENV?: string;
 }
 
-// Freemium daily limits: generous enough to try every day, tight enough to drive Pro upgrades
+// Freemium daily limits: enforced in production; bypassed only when APP_ENV === 'development'
 const DAILY_STUDIO_LIMIT = 3;
 const DAILY_FREE_TOOL_LIMIT = 5;
 const DAILY_SHARE_LIMIT = 10;
 const FREE_MAX_MARKETPLACES = 2;
+const DEV_UNLIMITED_QUOTA = 999_999;
 const MAX_IMAGE_DATA_URL_CHARS = 450_000; // ~320 KB base64 cap (512px WebP is ~25 KB)
 const MAX_SHARE_PAYLOAD_CHARS = 45_000;
 const VALID_IMAGE_DATA_URL_RX = /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/;
+
+/** Unlimited results are strictly gated to explicit local development mode. */
+function isUnlimitedDevMode(env: WorkerEnv | undefined): boolean {
+  return env?.APP_ENV === 'development';
+}
 
 /** Strict SSRF guard: only allow public HTTPS URLs (blocks localhost, private IPs, metadata endpoints). */
 function isSafePublicHttpsUrl(rawUrl: string): boolean {
@@ -190,6 +206,8 @@ export function createApp() {
     });
   });
 
+  mountAuthAndBillingRoutes(app);
+
   app.get('/api/v1/skills', (c) => c.json({ skills: getAllMarketplaceSkills() }));
 
   app.get('/api/v1/skills/:marketplace', (c) => {
@@ -234,10 +252,13 @@ export function createApp() {
   });
 
   app.post('/api/v1/research', async (c) => {
+    const devUnlimited = isUnlimitedDevMode(c.env);
     const ip = c.req.header('CF-Connecting-IP') ?? 'local';
-    const usage = await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, 'research', DAILY_FREE_TOOL_LIMIT);
-    if (!usage.allowed) {
-      return c.json({ error: 'Daily research limit reached.', limitReached: true }, 429);
+    if (!devUnlimited) {
+      const usage = await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, 'research', DAILY_FREE_TOOL_LIMIT);
+      if (!usage.allowed) {
+        return c.json({ error: 'Daily research limit reached.', limitReached: true }, 429);
+      }
     }
 
     let raw: unknown;
@@ -292,17 +313,30 @@ export function createApp() {
       return c.json({ error: 'Bot verification failed.' }, 403);
     }
 
+    const devUnlimited = isUnlimitedDevMode(c.env);
+    const sessionUser = await getSessionUser(c.env, c.req.header('Cookie'));
+    const hasPaidAccess =
+      Boolean(sessionUser) &&
+      (sessionUser!.plan !== 'free' || sessionUser!.creditsBalance > 0);
     const isQuickTool = raw.sourceTool === 'title' || raw.sourceTool === 'description' || raw.sourceTool === 'tags';
     const toolBucket = isQuickTool ? 'free_tools' : 'studio';
     const dailyLimit = isQuickTool ? DAILY_FREE_TOOL_LIMIT : DAILY_STUDIO_LIMIT;
 
-    const usage = await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, toolBucket, dailyLimit);
+    const usage =
+      devUnlimited || hasPaidAccess
+        ? {
+            allowed: true,
+            count: 0,
+            limit: devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100),
+            remaining: devUnlimited ? DEV_UNLIMITED_QUOTA : Math.max(100, sessionUser?.creditsBalance ?? 100),
+          }
+        : await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, toolBucket, dailyLimit);
     if (!usage.allowed) {
       return c.json(
         {
           error: isQuickTool
-            ? `You've used all ${dailyLimit} free quick-tool runs for today. Upgrade to Pro for unlimited photo-to-listing runs.`
-            : `You've used all ${dailyLimit} free Studio runs for today. Upgrade to Pro for unlimited SKUs, all 8 marketplaces at once & Bulk CSV.`,
+            ? `You've used all ${dailyLimit} free quick-tool runs for today. Upgrade to Pro or grab a never-expiring credit pack.`
+            : `You've used all ${dailyLimit} free Studio runs for today. Upgrade to Pro or grab a never-expiring credit pack to unlock all channels.`,
           limitReached: true,
           used: usage.count,
           limit: usage.limit,
@@ -318,8 +352,18 @@ export function createApp() {
       return c.json({ error: 'Validation failed.', details: parsed.error.flatten() }, 400);
     }
 
-    // Enforce free-tier max marketplaces per run (1 for quick tools, 2 for Studio; prevents sourceTool limit spoofing)
-    const maxMarkets = isQuickTool ? 1 : FREE_MAX_MARKETPLACES;
+    // Enforce plan-based max marketplaces per run in production; allow all selected channels in local dev
+    const planChannelCap =
+      devUnlimited || sessionUser?.plan === 'pro' || sessionUser?.plan === 'growth' || sessionUser?.plan === 'agency' || (sessionUser?.creditsBalance ?? 0) > 0
+        ? parsed.data.marketplaces.length
+        : sessionUser?.plan === 'starter'
+          ? 4
+          : FREE_MAX_MARKETPLACES;
+    const maxMarkets = devUnlimited
+      ? parsed.data.marketplaces.length
+      : isQuickTool
+        ? 1
+        : planChannelCap;
     const boundedReq = {
       ...parsed.data,
       marketplaces: parsed.data.marketplaces.slice(0, maxMarkets),
@@ -355,7 +399,12 @@ export function createApp() {
       );
       return c.json({
         ...result,
-        usage: { used: usage.count, limit: usage.limit, remaining: usage.remaining },
+        usage: {
+          used: usage.count,
+          limit: usage.limit,
+          remaining: usage.remaining,
+          ...(devUnlimited ? { unlimited: true } : {}),
+        },
       });
     } catch (err) {
       console.error('[ListLift /api/v1/generate]', err);
@@ -457,10 +506,13 @@ export function createApp() {
   });
 
   app.post('/api/v1/share', async (c) => {
+    const devUnlimited = isUnlimitedDevMode(c.env);
     const ip = c.req.header('CF-Connecting-IP') ?? 'local';
-    const usage = await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, 'share', DAILY_SHARE_LIMIT);
-    if (!usage.allowed) {
-      return c.json({ error: 'Daily share link limit reached.', limitReached: true }, 429);
+    if (!devUnlimited) {
+      const usage = await checkAndIncrementUsage(c.env?.DB, `ip:${ip}`, 'share', DAILY_SHARE_LIMIT);
+      if (!usage.allowed) {
+        return c.json({ error: 'Daily share link limit reached.', limitReached: true }, 429);
+      }
     }
 
     let raw: unknown;

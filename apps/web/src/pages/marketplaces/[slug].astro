@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import MarketplaceLogo from '../../components/lift/MarketplaceLogo.tsx';
 import { getAllMarketplaceSkills, type MarketplaceSkill } from '@listlift/skills';
 
 export function getStaticPaths() {
@@ -14,15 +15,79 @@ interface Props {
 }
 
 const { skill } = Astro.props;
+const allSkills = getAllMarketplaceSkills();
+const otherSkills = allSkills.filter((s) => s.marketplace !== skill.marketplace);
 const fieldEntries = Object.entries(skill.fields).filter(([, rule]) => rule !== undefined);
+
+const titleLimitText = skill.fields.title.max
+  ? `${skill.fields.title.max} characters${skill.fields.title.recommended_max ? ` (recommended ≤ ${skill.fields.title.recommended_max} chars for mobile readability)` : ''}`
+  : 'channel-specific character limits';
+
+const mpFaqs = [
+  {
+    q: `What is the maximum product title limit on ${skill.display_name}?`,
+    a: `${skill.display_name} allows up to ${titleLimitText}. ListLift validates every generated title against this exact cap before you publish.`,
+  },
+  {
+    q: `How does ListLift help avoid suppressed listings on ${skill.display_name}?`,
+    a: `ListLift strips prohibited promotional claims, enforces verified field lengths across ${fieldEntries.length} ${skill.display_name} fields, and keeps material, sizing, and category specs grounded in your product photo.`,
+  },
+  {
+    q: `Can I auto-fill ${skill.display_name} product listings directly from my browser?`,
+    a: `Yes. Install the 8 KB ListLift Chrome/Edge Auto-Fill extension to populate matched ${skill.display_name} seller fields in one click inside your logged-in tab, with zero passwords stored and 1-click Undo.`,
+  },
+];
+
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: `${skill.display_name} Listing Rules, Character Limits and Auto-Fill Guide`,
+    description: `Check verified ${skill.display_name} title limits, field caps, and banned claim rules. Generate compliant listings from one photo and fill forms in 1 click.`,
+    dateModified: skill.last_verified,
+    inLanguage: 'en',
+    author: { '@type': 'Organization', name: 'ListLift', url: origin },
+    publisher: { '@type': 'Organization', name: 'ListLift', url: origin },
+    mainEntityOfPage: `${origin}/marketplaces/${skill.marketplace}`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Marketplaces', item: `${origin}/tools/` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: skill.display_name,
+        item: `${origin}/marketplaces/${skill.marketplace}`,
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: mpFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+const shortName = skill.display_name.replace(' / Lazada', '').replace(' Website', ' Store');
+const mpTitle = `${shortName} Listing Rules & Character Limits`;
+const mpDesc = `Verified ${shortName} title caps (${skill.fields.title.max ?? 140} chars), required field limits, and claim-safety rules. Generate and auto-fill listings free.`;
 ---
 
 <BaseLayout
-  title={`${skill.display_name} Listing Rules & Character Limits`}
-  description={`Verified ${skill.display_name} listing rules: title limits, tag counts, prohibited phrases, style notes, and free validation tools.`}
+  title={mpTitle}
+  description={mpDesc}
+  canonicalPath={`/marketplaces/${skill.marketplace}`}
+  jsonLd={jsonLd}
 >
-  <div class="container" style="padding-top: var(--space-8);">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="container page-bento-head">
+    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
       <a href="/">Home</a>
       <span>/</span>
       <a href="/tools/">Marketplaces</a>
@@ -30,56 +95,202 @@ const fieldEntries = Object.entries(skill.fields).filter(([, rule]) => rule !== 
       <span aria-current="page">{skill.display_name}</span>
     </nav>
 
-    <div style="display:flex; flex-wrap:wrap; align-items:center; gap: 12px; margin-bottom: var(--space-3);">
-      <h1 style="margin:0;">{skill.display_name} Listing Rules &amp; Limits</h1>
-      <span class="badge badge-neutral">Region: {skill.region}</span>
-      <span class="badge badge-pass">Verified: {skill.last_verified}</span>
-    </div>
-
-    <p class="muted" style="max-width: 70ch; margin-bottom: var(--space-6);">
-      {skill.style_notes}
-    </p>
-
-    <div class="card" style="margin-bottom: var(--space-6);">
-      <h2>Field Limits</h2>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Field</th>
-              <th>Required</th>
-              <th>Limit</th>
-              <th>Recommended</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              fieldEntries.map(([, rule]) => (
-                <tr>
-                  <td><strong>{rule!.label}</strong></td>
-                  <td>{rule!.required ? 'Yes' : 'Optional'}</td>
-                  <td class="mono">
-                    {rule!.count_max
-                      ? `${rule!.count_max} × ${rule!.each_max ?? '—'} chars`
-                      : rule!.max_bytes
-                        ? `${rule!.max_bytes} UTF-8 bytes`
-                        : `${rule!.max ?? '—'} chars`}
-                  </td>
-                  <td class="mono">{rule!.recommended_max ? `≤ ${rule!.recommended_max}` : '—'}</td>
-                  <td class="muted">{rule!.notes ?? '—'}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
+    <section class="page-bento-banner" style="margin-bottom: 20px;">
+      <div style="display: flex; flex-direction: column; gap: 8px; max-width: 44rem;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+          <MarketplaceLogo id={skill.marketplace} height={24} />
+          <span class="meta mono">{skill.region} · Verified {skill.last_verified}</span>
+        </div>
+        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">
+          {skill.display_name} listing rules and limits
+        </h1>
+        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
+          {skill.style_notes}
+        </p>
       </div>
-    </div>
+      <div class="page-bento-aside">
+        <a href={`/studio?m=${skill.marketplace}`} class="btn btn-primary btn-sm">Generate in Studio</a>
+        <a href="/autofill" class="btn btn-secondary btn-sm">Auto-Fill portal</a>
+      </div>
+    </section>
 
-    <div style="display:flex; flex-wrap:wrap; gap: var(--space-3);">
-      <a href="/tools/title-generator" class="btn btn-primary">Generate {skill.display_name} Titles</a>
-      <a href="/tools/character-counter" class="btn btn-secondary">Check {skill.display_name} Limits</a>
-      <a href="/tools/listing-score" class="btn btn-secondary">Score a {skill.display_name} Listing</a>
-    </div>
+    <!-- Field Limits Mobile-First Bento Grid -->
+    <section style="margin-bottom: 24px;">
+      <h2 style="font-size: 16px; margin: 0 0 12px;">Verified field limits</h2>
+      <div class="rule-bento-grid">
+        {
+          fieldEntries.map(([, rule]) => (
+            <div class="bento-tile" style="padding: 16px; gap: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <strong style="font-size: 14px;">{rule!.label}</strong>
+                <span class={`badge ${rule!.required ? 'badge-pass' : 'badge-neutral'}`}>
+                  {rule!.required ? 'Required' : 'Optional'}
+                </span>
+              </div>
+              <div class="mono" style="font-size: 18px; font-weight: 600; color: var(--text);">
+                {rule!.count_max
+                  ? `${rule!.count_max} × ${rule!.each_max ?? '—'} chars`
+                  : rule!.max_bytes
+                    ? `${rule!.max_bytes} UTF-8 bytes`
+                    : `${rule!.max ?? '—'} chars`}
+              </div>
+              {rule!.recommended_max && (
+                <div class="meta mono">Recommended: ≤ {rule!.recommended_max}</div>
+              )}
+              {rule!.notes && (
+                <p class="muted" style="margin: 0; font-size: 13px; line-height: 18px;">{rule!.notes}</p>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Ranking Formula, Keyword Placement, Image Shot List & Anti-Patterns -->
+    <section style="margin-bottom: 24px;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px;">
+        <h2 style="font-size: 16px; margin: 0;">How listings rank on {skill.display_name}</h2>
+        <span class="meta mono">{skill.algorithm.name} · Mobile fold: {skill.algorithm.mobile_fold_chars}c</span>
+      </div>
+      <div class="rule-bento-grid" style="margin-bottom: 12px;">
+        <div class="bento-tile" style="padding: 16px; gap: 8px;">
+          <span class="bento-kicker">Winning title formula</span>
+          <strong style="font-size: 14px; line-height: 1.35;">{skill.title_formula.pattern}</strong>
+          <p class="muted" style="margin: 0; font-size: 13px; line-height: 18px;">
+            {skill.title_formula.front_load_rule}
+          </p>
+          <div style="font-size: 12px; padding: 8px 10px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--border);">
+            <div class="mono" style="font-size: 11px; color: var(--success, #16a34a); margin-bottom: 2px;">GOOD EXAMPLE</div>
+            <div>{skill.title_formula.example_good}</div>
+          </div>
+          <div style="font-size: 12px; padding: 8px 10px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--border);">
+            <div class="mono" style="font-size: 11px; color: var(--danger, #dc2626); margin-bottom: 2px;">AVOID</div>
+            <div class="muted">{skill.title_formula.example_bad}</div>
+          </div>
+        </div>
+
+        <div class="bento-tile" style="padding: 16px; gap: 8px;">
+          <span class="bento-kicker">Keyword tier placement</span>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px;">
+            <div>
+              <strong>Primary:</strong> <span class="muted">{skill.keyword_strategy.primary_placement}</span>
+            </div>
+            <div>
+              <strong>Secondary:</strong> <span class="muted">{skill.keyword_strategy.secondary_placement}</span>
+            </div>
+            <div>
+              <strong>Long-tail:</strong> <span class="muted">{skill.keyword_strategy.long_tail_placement}</span>
+            </div>
+            <div style="padding-top: 6px; border-top: 1px solid var(--border);">
+              <strong>Repeat rule:</strong> <span class="muted">{skill.keyword_strategy.repeat_policy}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-tile" style="padding: 16px; gap: 8px;">
+          <span class="bento-kicker">High-converting shot list</span>
+          <ol style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px;">
+            {skill.image_plan.map((shot) => <li class="muted">{shot}</li>)}
+          </ol>
+        </div>
+      </div>
+
+      <div class="rule-bento-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        <div class="bento-tile" style="padding: 16px; gap: 8px;">
+          <span class="bento-kicker">Key filter attributes</span>
+          <div class="chip-group" style="display: flex; flex-wrap: wrap; gap: 6px;">
+            {skill.key_attributes.map((attr) => <span class="badge badge-neutral">{attr}</span>)}
+          </div>
+          <p class="muted" style="margin: 4px 0 0; font-size: 13px; line-height: 18px;">
+            <strong>Backend rule:</strong> {skill.backend_rules.format} ({skill.backend_rules.max_budget}).
+          </p>
+        </div>
+
+        <div class="bento-tile" style="padding: 16px; gap: 8px;">
+          <span class="bento-kicker">Anti-patterns to avoid</span>
+          <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px;">
+            {skill.anti_patterns.map((item) => <li class="muted">{item}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Action Tools Bento -->
+    <section class="bento-grid" style="margin-bottom: 28px;">
+      <a href="/tools/title-generator" class="bento-tile bento-tile-dark bento-span-4" style="text-decoration: none;">
+        <span class="bento-kicker">Title builder</span>
+        <strong style="font-size: 16px;">Generate {skill.display_name} titles</strong>
+        <span class="meta">5 rule-checked angles with mobile-fold checks →</span>
+      </a>
+      <a href="/tools/character-counter" class="bento-tile bento-span-4" style="text-decoration: none;">
+        <span class="bento-kicker">Live meter</span>
+        <strong style="font-size: 16px;">Check {skill.display_name} limits</strong>
+        <span class="muted" style="font-size: 13px;">Verify characters and UTF-8 bytes live →</span>
+      </a>
+      <a href="/tools/listing-score" class="bento-tile bento-span-4" style="text-decoration: none;">
+        <span class="bento-kicker">Policy linter</span>
+        <strong style="font-size: 16px;">Score {skill.display_name} drafts</strong>
+        <span class="muted" style="font-size: 13px;">Catch banned claims and missing fields →</span>
+      </a>
+    </section>
+
+    <!-- Verified AEO FAQ Section -->
+    <section style="margin-bottom: 28px;">
+      <h2 style="font-size: 16px; margin: 0 0 12px;">{skill.display_name} seller questions</h2>
+      <div class="ll-accordion">
+        {mpFaqs.map((faq, idx) => (
+          <details open={idx === 0}>
+            <summary>{faq.q}</summary>
+            <p class="acc-body">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <!-- Other Marketplaces Switcher -->
+    <section>
+      <h2 style="font-size: 16px; margin: 0 0 12px;">Other marketplace rule hubs</h2>
+      <div class="other-mp-grid">
+        {
+          otherSkills.map((s) => (
+            <a href={`/marketplaces/${s.marketplace}`} class="bento-tile" style="padding: 12px 14px; gap: 6px; text-decoration: none;" aria-label={`${s.display_name} rules`}>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <MarketplaceLogo id={s.marketplace} height={17} />
+                <span class="mono meta">{s.fields.title.max}c</span>
+              </div>
+              <span class="meta">{s.region}</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
   </div>
 </BaseLayout>
+
+<style>
+  .rule-bento-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  @media (min-width: 600px) {
+    .rule-bento-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 960px) {
+    .rule-bento-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .other-mp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (min-width: 680px) {
+    .other-mp-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

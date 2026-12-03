@@ -204,7 +204,7 @@ export default function HeroWorkbench() {
             {listing.title}
           </p>
           <div class="meter-track">
-            <div class="meter-fill" style={{ width: `${pct}%`, background: 'var(--success)' }} />
+            <div class="meter-fill" style={{ transform: `scaleX(${Math.min(1, pct / 100)})`, background: 'var(--success)' }} />
           </div>
         </div>
 

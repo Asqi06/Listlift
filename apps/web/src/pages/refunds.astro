@@ -25,15 +25,32 @@ const webPageSchema = {
       <a href="/">Home</a><span>/</span><span aria-current="page">Refund &amp; Cancellation Policy</span>
     </nav>
 
-    <header class="legal-header">
-      <span class="badge badge-pass">Last Updated: {lastUpdated}</span>
-      <h1>Refund &amp; Cancellation Policy</h1>
-      <p class="muted legal-intro">
-        We want trying ListLift to be risk-free. You can test our Listing Studio and free tools before subscribing, and paid subscriptions follow the clear cancellation and refund rules below.
-      </p>
-    </header>
+    <section class="page-bento-banner" style="margin-bottom: 16px;">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span class="bento-kicker">Last updated {lastUpdated}</span>
+        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">Refund and cancellation policy</h1>
+        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
+          Test Listing Studio and 16 free tools before subscribing. Paid plans carry clear cancellation and 7-day refund terms.
+        </p>
+      </div>
+    </section>
 
-    <div class="card legal-body">
+    <div class="bento-grid" style="margin-bottom: 20px;">
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">1-click cancellation</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">Cancel anytime before renewal; access continues through your paid period.</span>
+      </div>
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">7-day refund window</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">Eligible for first-time subscribers with fewer than 15 generations used.</span>
+      </div>
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">Score 85+ guarantee</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">Listings scoring below 85 on a paid run qualify for credit restoration.</span>
+      </div>
+    </div>
+
+    <div class="bento-tile legal-body">
       <section>
         <h2>1. Subscription Cancellation (Cancel Anytime)</h2>
         <p>
@@ -70,7 +87,7 @@ const webPageSchema = {
       <section>
         <h2>4. How to Request a Refund</h2>
         <ol>
-          <li>Email <a href="mailto:[support@yourdomain.com]">[support@yourdomain.com]</a> (or use our <a href="/contact">Contact page</a>) with the subject line <code>Refund Request</code>.</li>
+          <li>Email <a href="mailto:support@listlift.com">support@listlift.com</a> (or use our <a href="/contact">Contact page</a>) with the subject line <code>Refund Request</code>.</li>
           <li>Include the email address used at checkout, your order/invoice ID, and a brief note on what went wrong.</li>
           <li><strong>Response time:</strong> Our team reviews and replies within <strong>24 to 48 business hours</strong>.</li>
           <li><strong>Processing time:</strong> Approved refunds are issued immediately through our payment processor (Paddle, Lemon Squeezy, Stripe, or Razorpay) and typically appear on your statement within <strong>5 to 10 business days</strong> depending on your bank.</li>
@@ -80,8 +97,8 @@ const webPageSchema = {
       <section>
         <h2>5. Billing Questions</h2>
         <p>
-          Operated by <strong>[Your Company Legal Name, City, Country]</strong>.<br />
-          Billing Support: <a href="mailto:[support@yourdomain.com]">[support@yourdomain.com]</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a>
+          Operated by <strong>ListLift</strong>.<br />
+          Billing Support: <a href="mailto:support@listlift.com">support@listlift.com</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a>
         </p>
       </section>
     </div>

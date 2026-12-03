@@ -1,7 +1,13 @@
-import { requireMarketplaceSkill } from '@listlift/skills';
+import { buildMultiMarketplacePromptBlock, requireMarketplaceSkill } from '@listlift/skills';
 import { scoreListing } from './scorer.js';
 import {
+  buildOptimizationPlan,
+  enforceMarketplaceListingFormat,
+} from './ranking-rules.js';
+import {
+  buildAbTitlePack,
   generateStudioListings,
+  SUPPORTED_LANGUAGES,
   type MarketplaceListingOutput,
   type StudioGenerateRequest,
   type StudioGenerateResult,
@@ -197,6 +203,13 @@ interface RawAiMarketplaceCopy {
   seoTitle?: string;
   metaDescription?: string;
   attributes?: Array<{ key: string; value: string }>;
+  primaryLever?: 'visibility' | 'conversion' | 'both';
+  diagnosis?: string;
+  keywordTiers?: {
+    primary?: string[];
+    secondary?: string[];
+    longTail?: string[];
+  };
 }
 
 export interface SimilarProductInsight {
@@ -216,27 +229,21 @@ interface RawAiRoot {
 }
 
 /**
- * Compact, single-call batched prompt:
- * 1. Inspects image FIRST as ground truth.
- * 2. Compares any user text against the image and flags mismatches.
- * 3. Uses live web research (when enabled on Gemini) to find real competitor keywords & price bands.
- * 4. Fills ALL required listing fields concisely under strict token caps.
+ * Marketplace-native, single-call batched prompt powered by @listlift/skills
+ * and the Marketplace Listing Optimizer (Relevance + Conversion) framework:
+ * 1. Inspects image FIRST as ground truth and catches text mismatches.
+ * 2. Applies each marketplace's exact algorithm rules, title formula, mobile fold,
+ *    keyword tier placement (Primary -> Title, Secondary -> Bullets/Attributes,
+ *    Long-tail -> Backend/Tags with ZERO wasteful repeats), bullet format,
+ *    description structure, and anti-patterns.
+ * 3. Produces clean, claim-safe, human-written copy designed to rank and convert.
  */
 function buildBatchedPrompt(
   req: StudioGenerateRequest,
   hasImage: boolean,
-  hasWebSearch: boolean,
+  _hasWebSearch: boolean,
 ): string {
-  const rulesBlock = req.marketplaces
-    .map((id) => {
-      const s = requireMarketplaceSkill(id);
-      const tMax = s.fields.title.max ?? 140;
-      const bMax = s.fields.bullets?.count_max ?? 5;
-      const tagCnt = s.fields.tags?.count_max ?? 10;
-      const tagLen = s.fields.tags?.each_max ?? 20;
-      return `${id}: title<=${tMax}c, ${bMax} bullets, ${tagCnt} tags(<=${tagLen}c), banned:[${s.banned_patterns.slice(0, 5).join(',')}]`;
-    })
-    .join('\n');
+  const rulesBlock = buildMultiMarketplacePromptBlock(req.marketplaces);
 
   const facts: string[] = [];
   if (req.productName && req.productName !== 'Uploaded Product') {
@@ -252,24 +259,33 @@ function buildBatchedPrompt(
 
   return [
     `Return ONLY valid JSON (no markdown, no prose) with this exact structure:`,
-    `{"imageAnalysis":"1-sentence visual description of the product in the image","imageTextMismatch":"string or null if user text matches image","competitorPriceBand":{"min":0,"median":0,"max":0,"currency":"USD"},"keywordGaps":["term1","term2"],"similarProducts":[{"title":"Comparable top-selling product title","marketplace":"${req.marketplaces[0] ?? 'amazon'}","price":"$19.99","takeaways":["keyword or angle borrowed","formatting pattern"]}],"listings":{"<marketplace>":{"title":"","alternateTitles":["",""],"shortDescription":"","longDescription":"","bullets":[""],"tags":[""],"searchTerms":"","seoTitle":"","metaDescription":"","attributes":[{"key":"","value":""}]}}}`,
+    `{"imageAnalysis":"1-sentence visual description of the product in the image","imageTextMismatch":"string or null if user text matches image","competitorPriceBand":{"min":0,"median":0,"max":0,"currency":"USD"},"keywordGaps":["term1","term2"],"similarProducts":[{"title":"Comparable top-selling product title","marketplace":"${req.marketplaces[0] ?? 'amazon'}","price":"$19.99","takeaways":["keyword or angle borrowed","formatting pattern"]}],"listings":{"<marketplace>":{"title":"","alternateTitles":["",""],"shortDescription":"","longDescription":"","bullets":[""],"tags":[""],"searchTerms":"","seoTitle":"","metaDescription":"","attributes":[{"key":"","value":""}],"primaryLever":"visibility|conversion|both","diagnosis":"1-sentence visibility vs conversion priority for this channel","keywordTiers":{"primary":["",""],"secondary":["",""],"longTail":["",""]}}}}`,
     ``,
-    `CRITICAL INSTRUCTIONS:`,
+    `CORE MARKETPLACE RANKING & CONVERSION RULES (APPLY TO EVERY CHANNEL):`,
     hasImage
       ? `1. IMAGE IS PRIMARY SOURCE OF TRUTH. Inspect the attached photo first (exact product type, color, visible finish/material, pattern, shape, style).`
-      : `1. Base all facts strictly on the user input.`,
+      : `1. Base all facts strictly on the user input. Infer category, buyer, and search terms cleanly without inventing certifications, purity stamps (24K/925), medical claims, or fake metrics.`,
     hasImage
       ? `2. COMPARE user text against the image. If user text names a DIFFERENT product than what is in the image, set "imageTextMismatch" explaining the conflict and generate ALL listing fields based on the IMAGE, NOT the conflicting text.`
       : `2. Set "imageTextMismatch": null.`,
-    `3. WRITE LIKE A REAL HUMAN TOP SELLER, NOT AN AI. Hard copy rules:`,
+    `3. RANKING = RELEVANCE + CONVERSION. Write each marketplace NATIVELY using its exact specification below — NEVER copy-paste the same title, bullet length, or tone across different marketplaces (e.g. eBay must be <=80c factual specs, Walmart <=75c title & <=80c bullets, Amazon <=150c Title Case + 5 benefit-led bullets + comma-free <=250B backend with ZERO title-word repeats, Etsy front-loaded buyer phrase + 13 distinct multi-word tags <=20c + rich first 160c description, Flipkart/Meesho simple Indian shopper language + pack/material/care clarity, Shopify/Custom clean <=70c H1 + <=60c SEO Title + <=155c Meta Desc).`,
+    `4. KEYWORD PLACEMENT ARCHITECTURE (ZERO WASTE):`,
+    `   - Primary keywords -> Front-load inside each marketplace's mobile-fold character window in natural readable order (NEVER unreadable keyword soup).`,
+    `   - Secondary keywords -> Weave naturally into benefit-led bullets and structured filter attributes.`,
+    `   - Long-tail / synonyms / occasions / regional terms -> Place in Backend Search Terms or Tags. On Amazon/Flipkart, NEVER repeat words already used in the Title inside Backend Search Terms.`,
+    `5. BENEFIT-LED COPY, HUMAN TOP-SELLER VOICE (ZERO AI SLOP):`,
+    `   - Bullets MUST lead with a tangible buyer benefit backed by concrete physical proof/spec — NEVER a dry spec dump.`,
     `   - NEVER use em dashes (—) or double hyphens (--). Use commas, periods, or colons.`,
     `   - STRICTLY BAN AI buzzwords: "elevate", "seamless", "timeless elegance", "crafted with precision", "unparalleled", "game-changer", "must-have", "effortlessly", "sleek design", "upgrade your", "delve", "boasts", "stunning", "ultimate", "revolutionary", "cutting-edge", "unlock", "empower".`,
-    `   - NEVER use "It's not just X, it's Y" or robotic Title Case on bullet sentences. Write bullets in natural sentence case.`,
-    `4. REAL BUYER SEO & RELATABLE WORDS: Front-load the exact words shoppers actually type into search bars (product type + shape/pattern + color/finish + style/occasion + recipient). Write concrete, practical bullets & descriptions covering what buyers ask before clicking Buy (look, feel/weight, everyday use, gifting occasion, simple care) using natural long-tail keywords with zero keyword stuffing.`,
-    `5. In "similarProducts", include 3 realistic comparable listings in this exact product category on ${req.marketplaces.join('/')} and explain in "takeaways" what real buyer search keywords, angles, and price positioning were drawn from them. Populate realistic global USD "competitorPriceBand" (min/median/max) and high-intent "keywordGaps".`,
-    `6. Fill EVERY field completely (title, 2 alternateTitles, shortDescription, longDescription <=110 words, all bullets, all tags, searchTerms, seoTitle<=60c, metaDescription<=160c, attributes). NEVER invent unverified certifications, purity stamps (e.g. 24K/925), or medical claims.`,
-    `Tone: ${req.tone} | Language: ${req.language}`,
-    `MARKETPLACE LIMITS:\n${rulesBlock}`,
+    `   - NEVER use "It's not just X, it's Y", ALL CAPS shouting, promotional symbols (!, *, ~), or marketplace-banned phrases.`,
+    `6. COMPETITIVE BENCHMARK & ATTRIBUTES: In "similarProducts", include 3 realistic comparable listings in this exact category on ${req.marketplaces.join('/')} with concrete keyword/format takeaways, realistic "competitorPriceBand", and high-intent "keywordGaps". Fill ALL Required Filter Attributes for each marketplace inside "attributes" so buyers find the product via sidebar filters.`,
+    `7. COMPLETE EVERY FIELD strictly inside every character/byte limit (title, 2 distinct alternateTitles, shortDescription, longDescription <=140 words following the channel's first-160-char rule, exact bullet count, exact tag count, deduplicated searchTerms, seoTitle<=60c, metaDescription<=155c, attributes, primaryLever, diagnosis, keywordTiers).`,
+    ``,
+    `Tone: ${req.tone} | Target Output Language: ${SUPPORTED_LANGUAGES.find((l) => l.code === req.language)?.label ?? req.language} (write all copy naturally for local marketplace shoppers in this language)`,
+    ``,
+    `PER-MARKETPLACE RANKING SPECIFICATIONS (OBEY EVERY LIMIT & FORMULA STRICTLY):`,
+    rulesBlock,
+    ``,
     facts.length > 0 ? `USER INPUT:\n${facts.join('\n')}` : `USER INPUT: None — identify everything directly from the attached product photo.`,
   ].join('\n');
 }
@@ -313,7 +329,7 @@ async function callProviderBatched(
     );
   }
 
-  const maxTokens = Math.min(2600, Math.max(1200, marketplaceCount * 800));
+  const maxTokens = Math.min(4096, Math.max(1500, marketplaceCount * 1050));
   const img = config.imageDataUrl ? parseDataUrl(config.imageDataUrl) : null;
   // Google Search Grounding is NOT available on Gemini Free Tier ($14/1k on paid tier) — ALWAYS OFF in strictFree mode!
   const useWebSearch = !strictFree && config.provider === 'gemini' && config.enableWebResearch === true;
@@ -686,25 +702,53 @@ export async function generateStudioListingsWithAi(
   const mapObj = (root.listings ?? {}) as Record<string, RawAiMarketplaceCopy | undefined>;
 
   const enrichedListings: MarketplaceListingOutput[] = baseline.listings.map((baseItem) => {
+    const mpId = baseItem.marketplace as StudioGenerateRequest['marketplaces'][number];
+    const skill = requireMarketplaceSkill(mpId);
     const ai = mapObj[baseItem.marketplace] ?? {};
-    const title = (ai.title || baseItem.title).trim();
-    const alternateTitles =
-      Array.isArray(ai.alternateTitles) && ai.alternateTitles.length > 0
-        ? ai.alternateTitles.map((s) => String(s).trim()).filter(Boolean).slice(0, 2)
-        : baseItem.alternateTitles;
-    const shortDescription = (ai.shortDescription || baseItem.shortDescription).trim();
-    const longDescription = (ai.longDescription || baseItem.longDescription).trim();
-    const bullets =
-      Array.isArray(ai.bullets) && ai.bullets.length > 0
-        ? ai.bullets.map((s) => String(s).trim()).filter(Boolean)
-        : baseItem.bullets;
-    const tags =
-      Array.isArray(ai.tags) && ai.tags.length > 0
-        ? ai.tags.map((s) => String(s).trim()).filter(Boolean)
-        : baseItem.tags;
-    const searchTerms = (ai.searchTerms || baseItem.searchTerms).trim();
-    const seoTitle = (ai.seoTitle || baseItem.seoMeta.seoTitle).trim();
-    const metaDescription = (ai.metaDescription || baseItem.seoMeta.metaDescription).trim();
+
+    const enforced = enforceMarketplaceListingFormat(
+      {
+        title: String(ai.title || baseItem.title),
+        alternateTitles: Array.isArray(ai.alternateTitles)
+          ? ai.alternateTitles.map((s) => String(s).trim()).filter(Boolean)
+          : baseItem.alternateTitles,
+        shortDescription: String(ai.shortDescription || baseItem.shortDescription),
+        longDescription: String(ai.longDescription || baseItem.longDescription),
+        bullets: Array.isArray(ai.bullets)
+          ? ai.bullets.map((s) => String(s).trim()).filter(Boolean)
+          : baseItem.bullets,
+        tags: Array.isArray(ai.tags)
+          ? ai.tags.map((s) => String(s).trim()).filter(Boolean)
+          : baseItem.tags,
+        searchTerms: String(ai.searchTerms || baseItem.searchTerms),
+        seoTitle: String(ai.seoTitle || baseItem.seoMeta.seoTitle),
+        metaDescription: String(ai.metaDescription || baseItem.seoMeta.metaDescription),
+      },
+      {
+        title: baseItem.title,
+        alternateTitles: baseItem.alternateTitles,
+        shortDescription: baseItem.shortDescription,
+        longDescription: baseItem.longDescription,
+        bullets: baseItem.bullets,
+        tags: baseItem.tags,
+        searchTerms: baseItem.searchTerms,
+        seoTitle: baseItem.seoMeta.seoTitle,
+        metaDescription: baseItem.seoMeta.metaDescription,
+      },
+      skill,
+    );
+
+    const {
+      title,
+      alternateTitles,
+      shortDescription,
+      longDescription,
+      bullets,
+      tags,
+      searchTerms,
+      seoTitle,
+      metaDescription,
+    } = enforced;
 
     const attributes =
       Array.isArray(ai.attributes) && ai.attributes.length > 0
@@ -718,7 +762,7 @@ export async function generateStudioListingsWithAi(
         : baseItem.attributes;
 
     const score = scoreListing({
-      marketplace: baseItem.marketplace as StudioGenerateRequest['marketplaces'][number],
+      marketplace: mpId,
       title,
       description: longDescription,
       bullets,
@@ -728,6 +772,28 @@ export async function generateStudioListingsWithAi(
       meta_description: metaDescription,
       target_keywords: req.keywords,
     });
+
+    const optimizationPlan = buildOptimizationPlan(
+      skill,
+      {
+        title,
+        description: longDescription,
+        bullets,
+        tags,
+        searchTerms,
+        seoTitle,
+        metaDescription,
+      },
+      req.keywords,
+      {
+        primaryLever:
+          ai.primaryLever === 'visibility' || ai.primaryLever === 'conversion' || ai.primaryLever === 'both'
+            ? ai.primaryLever
+            : undefined,
+        diagnosis: typeof ai.diagnosis === 'string' ? ai.diagnosis : undefined,
+        keywordTiers: ai.keywordTiers,
+      },
+    );
 
     const formattedCopyAll = [
       `=== ${baseItem.marketplaceName.toUpperCase()} LISTING (SKU: ${baseItem.sku}) ===`,
@@ -740,15 +806,18 @@ export async function generateStudioListingsWithAi(
       `DESCRIPTION:\n${longDescription}`,
       '',
       `TAGS:\n${tags.join(', ')}`,
+      ...(searchTerms ? ['', `BACKEND SEARCH TERMS:\n${searchTerms}`] : []),
       '',
       `SEO TITLE: ${seoTitle}`,
       `SEO META: ${metaDescription}`,
     ].join('\n');
 
+    const skillMax = skill.fields.title.max ?? 200;
     return {
       ...baseItem,
       title,
       alternateTitles,
+      abTitles: buildAbTitlePack([title, ...alternateTitles], skillMax),
       shortDescription,
       longDescription,
       bullets,
@@ -757,6 +826,7 @@ export async function generateStudioListingsWithAi(
       attributes,
       seoMeta: { seoTitle, metaDescription },
       score,
+      optimizationPlan,
       formattedCopyAll,
     };
   });

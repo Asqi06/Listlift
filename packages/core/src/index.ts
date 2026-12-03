@@ -11,3 +11,6 @@ export * from './autofill.js';
 export * from './field-mapper.js';
 export * from './marketplace-fields.js';
 export * from './ai-provider.js';
+export * from './ranking-rules.js';
+export * from './cross-list.js';
+export * from './doctor.js';

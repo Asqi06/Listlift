@@ -16,7 +16,9 @@ export type ListLiftEventName =
   | 'checkout_start'
   | 'subscribe'
   | 'day2_return'
-  | 'referral_sent';
+  | 'referral_sent'
+  | 'pipeline_preview_switch'
+  | 'pipeline_replay_click';
 
 export interface TrackedEvent {
   event: ListLiftEventName;

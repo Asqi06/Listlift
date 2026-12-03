@@ -14,8 +14,8 @@ const LAYOUTS: Record<
   { label: string; subtitle: string; fields: FieldDescriptor[] }
 > = {
   custom: {
-    label: 'Custom External Website',
-    subtitle: 'Non-standard field names (fld_prod_heading, item_code_ref, brief_intro) + ignored password/search inputs',
+    label: 'Custom external store',
+    subtitle: 'Non-standard field names (fld_prod_heading, item_code_ref, brief_intro) with password inputs safely ignored',
     fields: [
       { id: 'f_title', tagName: 'input', inputType: 'text', name: 'fld_prod_heading', labelText: 'Item Heading / Product Name' },
       { id: 'f_sku', tagName: 'input', inputType: 'text', name: 'item_code_ref', placeholder: 'Enter Seller SKU or Style Code' },
@@ -27,8 +27,8 @@ const LAYOUTS: Record<
     ],
   },
   flipkart: {
-    label: 'Flipkart / Meesho Portal',
-    subtitle: 'Indian seller dashboard fields (Product Title, Seller SKU ID, Key Highlights, Search Keywords)',
+    label: 'Flipkart and Meesho portal',
+    subtitle: 'Seller dashboard fields (Product Title, Seller SKU ID, Key Highlights, Search Keywords)',
     fields: [
       { id: 'f_title', tagName: 'input', inputType: 'text', name: 'product_title', labelText: 'Product Title' },
       { id: 'f_sku', tagName: 'input', inputType: 'text', name: 'seller_sku_id', labelText: 'Seller SKU ID' },
@@ -38,7 +38,7 @@ const LAYOUTS: Record<
     ],
   },
   shopify: {
-    label: 'Shopify / WooCommerce',
+    label: 'Shopify and WooCommerce',
     subtitle: 'Storefront product editor with Title, SKU, Description, Product Tags, and Search Engine SEO fields',
     fields: [
       { id: 'f_title', tagName: 'input', inputType: 'text', name: 'title', labelText: 'Product Title' },
@@ -89,7 +89,7 @@ export default function AutoFillSandbox() {
 
     for (let i = 0; i < discovered.length; i++) {
       const m = discovered[i]!;
-      await new Promise((r) => setTimeout(r, 75));
+      await new Promise((r) => setTimeout(r, 70));
       setValues((prev) => ({ ...prev, [m.fieldId]: m.value }));
       setMatches((prev) => [...prev, m]);
     }
@@ -115,17 +115,17 @@ export default function AutoFillSandbox() {
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button type="button" class="btn btn-primary btn-sm" onClick={runUniversalFill}>
-            Run Semantic Auto-Fill
+            Run semantic Auto-Fill
           </button>
           {matches.length > 0 && (
             <button type="button" class="btn btn-secondary btn-sm" onClick={() => { setValues({}); setMatches([]); }}>
-              Undo All
+              Undo all
             </button>
           )}
         </div>
       </div>
 
-      <p class="muted" style={{ margin: 0, fontSize: '0.84rem' }}>{layout.subtitle}</p>
+      <p class="meta" style={{ margin: 0 }}>{layout.subtitle}</p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
         {layout.fields.map((f) => {
@@ -140,15 +140,15 @@ export default function AutoFillSandbox() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <label for={`sb-${f.id}`}>
                   {f.labelText ?? f.placeholder ?? f.name}{' '}
-                  <span class="mono muted" style={{ fontSize: '0.72rem' }}>({f.name})</span>
+                  <span class="mono meta">({f.name})</span>
                 </label>
                 {m && (
-                  <span class="badge badge-pass">
+                  <span class="badge badge-pass mono">
                     {m.slot} · {Math.round(m.confidence * 100)}%
                   </span>
                 )}
                 {isIgnored && matches.length > 0 && (
-                  <span class="badge badge-neutral">Safely ignored</span>
+                  <span class="badge badge-neutral">Safely skipped</span>
                 )}
               </div>
               {f.tagName === 'textarea' ? (
@@ -159,7 +159,7 @@ export default function AutoFillSandbox() {
                   style={borderStyle}
                   value={values[f.id] ?? ''}
                   onInput={(e) => setValues((p) => ({ ...p, [f.id]: (e.target as HTMLTextAreaElement).value }))}
-                  placeholder={f.placeholder ?? `Empty ${f.name} field...`}
+                  placeholder={f.placeholder ?? `Empty ${f.name} field`}
                 />
               ) : (
                 <input
@@ -169,7 +169,7 @@ export default function AutoFillSandbox() {
                   style={borderStyle}
                   value={values[f.id] ?? ''}
                   onInput={(e) => setValues((p) => ({ ...p, [f.id]: (e.target as HTMLInputElement).value }))}
-                  placeholder={f.placeholder ?? `Empty ${f.name} field...`}
+                  placeholder={f.placeholder ?? `Empty ${f.name} field`}
                 />
               )}
             </div>
@@ -178,11 +178,27 @@ export default function AutoFillSandbox() {
       </div>
 
       {matches.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', padding: '12px 14px', borderRadius: '10px', background: 'var(--success-soft)', color: 'var(--primary-text)', fontSize: '0.86rem', fontWeight: 600 }}>
-          <span>
-            Auto-discovered &amp; filled {matches.length} fields semantically — sensitive fields skipped. Review &amp; Publish!
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            padding: '12px 16px',
+            borderRadius: '8px',
+            background: 'var(--primary-soft)',
+            border: '1px solid var(--border)',
+            fontSize: '13px',
+          }}
+        >
+          <span style={{ color: 'var(--primary-text)', fontWeight: 500 }}>
+            Mapped and filled {matches.length} fields semantically — sensitive fields skipped.
           </span>
-          <a href="/studio" class="btn btn-primary btn-sm">Generate &amp; Sync Yours</a>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <a href="/studio" class="btn btn-secondary btn-sm">Try in Studio</a>
+            <a href="/pricing" class="btn btn-primary btn-sm">See all 9 portals in Pro</a>
+          </div>
         </div>
       )}
     </div>

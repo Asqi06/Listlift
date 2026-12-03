@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
+import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { generateTitleOptions, type TitleGenerateResult } from '@listlift/core';
 import QuickPhotoBar, { type UploadedPhoto } from './QuickPhotoBar';
 import ListingLoadingCard from './ListingLoadingCard';
@@ -137,9 +138,11 @@ export default function TitleGenerator({ compact = false }: Props) {
               type="button"
               class="chip"
               aria-pressed={s.marketplace === marketplace}
+              aria-label={s.display_name}
+              title={s.display_name}
               onClick={() => setMarketplace(s.marketplace)}
             >
-              {s.display_name}
+              <MarketplaceLogo id={s.marketplace} height={18} />
             </button>
           ))}
         </div>

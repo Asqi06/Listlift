@@ -2,8 +2,8 @@
   "marketplace": "amazon",
   "display_name": "Amazon",
   "region": "Global / India",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "needs_official_verify",
   "source_docs": [
     "https://sellercentral.amazon.com/help/hub/reference/external/GYTR6SYGFA5E3EQC"
@@ -15,7 +15,7 @@
       "max": 200,
       "recommended_max": 150,
       "required": true,
-      "notes": "Varies by category (many categories cap at 200 chars); avoid promotional phrases and ALL CAPS."
+      "notes": "Varies by category (many categories cap at 200 chars, mobile truncates around 75-80 chars); avoid promotional phrases, ALL CAPS, and symbols like ! or *."
     },
     "bullets": {
       "label": "Bullet Points",
@@ -23,20 +23,20 @@
       "each_max": 500,
       "recommended_max": 250,
       "required": true,
-      "notes": "Up to 5 benefit-led bullets; start each with a concise feature phrase."
+      "notes": "5 benefit-led bullets; lead each with a short scannable feature/benefit phrase followed by concrete proof, spec, and secondary keywords."
     },
     "description": {
       "label": "Product Description",
       "min": 150,
       "max": 2000,
       "required": true,
-      "notes": "Clear, scannable copy; no HTML scripts or external URLs."
+      "notes": "Clear, scannable plain copy (or A+ module blueprint); no HTML scripts, external URLs, or promotional price claims."
     },
     "search_terms": {
       "label": "Backend Search Terms",
       "max_bytes": 250,
       "required": false,
-      "notes": "Byte-counted limit (UTF-8 <= 250 bytes); space-separated, no commas or brand names."
+      "notes": "Strict UTF-8 <= 250 bytes; lowercase space-separated unique words, NO commas, NO brand names, NO ASINs, and ZERO repeats of words already in the title."
     }
   },
   "banned_patterns": [
@@ -48,8 +48,114 @@
     "sale",
     "discount",
     "miracle cure",
-    "fda approved"
+    "fda approved",
+    "hot item",
+    "buy now"
   ],
-  "style_notes": "Title Case, numerals for numbers, Brand + Model + Key Feature + Material + Size + Quantity. Never use promotional text or symbols like ! or *.",
-  "export_template": "amazon_flatfile_v1"
+  "style_notes": "Title Case, numerals for numbers (e.g. 2-Pack, 500ml), Brand + Product Type + Key Feature + Material + Size + Quantity. Never use promotional text, ALL CAPS titles, or symbols like !, *, or $.",
+  "export_template": "amazon_flatfile_v1",
+  "algorithm": {
+    "name": "Amazon A9 + COSMO / Rufus Semantic Intent",
+    "ranking_signals": [
+      "Exact & phrase keyword relevance in first 80 chars of Title",
+      "Click-through rate (main image + readable mobile title + price/rating)",
+      "Unit Session Percentage / Conversion Rate (benefit bullets + A+ trust + reviews)",
+      "COSMO/Rufus buyer-intent signals (explicit material, dimensions, use-case, audience)",
+      "Unique non-duplicated backend search terms within 250 UTF-8 bytes"
+    ],
+    "mobile_fold_chars": 80
+  },
+  "title_formula": {
+    "pattern": "Brand + Primary Product Keyword + Key Feature/Benefit + Material/Finish + Color + Size/Pack Count",
+    "separator": "comma or hyphen (, / -)",
+    "casing": "Title Case (lowercase prepositions/conjunctions; use numerals like 2, 500ml)",
+    "front_load_rule": "Place Brand + primary product type + core distinguishing spec inside the first 80 characters so mobile search cards show the full value before truncation.",
+    "example_good": "PeakSip Insulated Stainless Steel Water Bottle, 750ml Double-Wall Vacuum Flask, Leakproof Sport Cap, Matte Black",
+    "example_bad": "BEST SELLER!!! Insulated Bottle Water Bottle Flask Gym Bottle Travel Bottle FREE SHIPPING 100% GUARANTEED"
+  },
+  "keyword_strategy": {
+    "primary_placement": "First 80 characters of Product Title in natural buyer search order",
+    "secondary_placement": "Across the 5 Bullet Points (1-2 natural secondary phrases per bullet) and structured catalog attributes",
+    "long_tail_placement": "Backend Search Terms (synonyms, use-cases, regional spellings, gift intents) and A+ alt text",
+    "repeat_policy": "NEVER repeat words from the Title inside Backend Search Terms; Amazon indexes the union of fields, so repeats waste the strict 250-byte budget."
+  },
+  "bullets_format": {
+    "style": "Benefit-led scannable bullets (not a raw spec dump)",
+    "ideal_count": 5,
+    "lead_in_pattern": "Short Benefit Lead-In: Practical buyer outcome backed by concrete spec, material, or dimension (150-240 chars each).",
+    "rules": [
+      "Bullet 1: Core primary benefit & hero differentiator answering why this beats alternatives",
+      "Bullet 2: Material, build quality, and tactile feel (grounded in real specs for Rufus/COSMO)",
+      "Bullet 3: Exact size, capacity, compatibility, or pack contents to prevent returns",
+      "Bullet 4: Everyday use-cases, buyer persona, or gifting occasion",
+      "Bullet 5: Simple care, maintenance, and quality assurance (no banned guarantee claims)"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "Opening 2-sentence buyer problem-solution hook with primary keyword",
+      "Practical everyday use-case and tactile experience paragraph",
+      "Clean specification summary (material, dimensions, weight, what is in the box)",
+      "Care instructions and straightforward sizing/fit reminder"
+    ],
+    "first_160_rule": "Lead with the primary product type, key material, and core benefit clearly for mobile readers and Rufus Q&A extraction.",
+    "rich_modules": [
+      "Module 1: Full-width hero banner showing product in use with 1 core promise",
+      "Module 2: 3-column feature callouts (material, build detail, practical benefit)",
+      "Module 3: Dimension & what's-in-the-box visual breakdown",
+      "Module 4: Comparison chart across your sizes, packs, or variants to keep shoppers in-brand"
+    ]
+  },
+  "backend_rules": {
+    "format": "Lowercase single-space-separated unique words",
+    "max_budget": "250 UTF-8 bytes (hard ceiling — exceeding 250B can drop the entire field from indexing)",
+    "dedupe_against_title": true,
+    "forbid_commas": true,
+    "rules": [
+      "No commas, semicolons, quotes, or filler stop-words",
+      "Do not repeat any word already present in Title",
+      "Include synonyms, alternate names, use-case nouns, and regional buyer spellings",
+      "Never include competitor brand names, ASINs, or subjective claims like 'best' or 'cheap'"
+    ]
+  },
+  "key_attributes": [
+    "Brand",
+    "Material",
+    "Color / Finish",
+    "Item Dimensions / Capacity",
+    "Net Quantity / Pack Count",
+    "Target Audience / Use Case",
+    "Special Feature",
+    "Care Instructions"
+  ],
+  "image_plan": [
+    "Slot 1 (Main): Pure white background (RGB 255,255,255), product fills >=85% of frame, crisp lighting, zero text/badges",
+    "Slot 2 (Key Benefits Infographic): 3-4 clean callouts highlighting primary differentiators and specs",
+    "Slot 3 (Scale & Dimensions): Exact measurements in inches/cm plus a familiar hand or object reference",
+    "Slot 4 (Material & Close-Up Detail): Macro shot of texture, finish, stitching, clasp, or seal",
+    "Slot 5 (Lifestyle In-Use): Target buyer using the product in its real everyday setting",
+    "Slot 6 (What's In The Box / Pack Contents): Everything included plus packaging or gift-readiness",
+    "Slot 7 (Comparison or Care Guide): Quick visual comparison or simple care steps to reduce returns"
+  ],
+  "conversion_levers": [
+    "Match main image crop and angle to top category winners while standing out cleanly on white",
+    "Use clippable green coupon badge or competitive price positioning within the category median band",
+    "Answer top 3 buyer objections (size, material feel, compatibility) inside bullets and image 2-3",
+    "Fill every Seller Central backend attribute so product appears in left-hand refinement filters",
+    "Add A+ Content modules with alt-text keywords to lift conversion and cross-sell variants"
+  ],
+  "anti_patterns": [
+    "Never stuff the title with repetitive synonym soup — Amazon discounts unreadable keyword-stuffed titles",
+    "Never repeat title words inside the 250-byte Backend Search Terms field",
+    "Never include commas, brand names, or promotional phrases ('Free Shipping', 'Best Seller', '100% Guaranteed')",
+    "Never write vague spec-dump bullets without explaining the real buyer benefit",
+    "Never invent unverified certifications (FDA, 24K, 925 sterling, medical cures)"
+  ],
+  "quality_checklist": [
+    "Title <=150 chars ideal (<=200 hard max) with primary keyword + spec inside first 80 chars",
+    "All 5 bullets are benefit-led, natural sentence case, and cover material, size, use-case, and care",
+    "Backend search terms are <=250 UTF-8 bytes, comma-free, and contain zero words from the title",
+    "Zero banned promotional words, ALL CAPS shouting, or unverified claims",
+    "All key filter attributes (Material, Color, Size/Pack, Use Case) are explicitly stated"
+  ]
 }

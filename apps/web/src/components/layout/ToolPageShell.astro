@@ -1,0 +1,267 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PRODUCT_COUNTS } from '../../data/catalog';
+
+interface RelatedLink {
+  href: string;
+  tag: string;
+  title: string;
+  desc: string;
+}
+
+interface StepItem {
+  title: string;
+  hint: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  breadcrumb: string;
+  kicker?: string;
+  heading: string;
+  lead: string;
+  freeSummary?: string;
+  proSummary?: string;
+  steps?: StepItem[];
+  noteHeading?: string;
+  noteBody?: string;
+  related?: RelatedLink[];
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  jsonLd,
+  breadcrumb,
+  heading,
+  lead,
+  steps = [
+    { title: 'Enter or upload your data', hint: 'Runs locally in your browser with instant output.' },
+    { title: 'Pick marketplace or rule set', hint: 'Presets enforce exact channel limits and fee defaults.' },
+    { title: 'Copy or export results', hint: 'Use directly in your seller portal or Listing Studio.' },
+  ],
+  noteHeading,
+  noteBody,
+  related = [
+    { href: '/studio', tag: 'Photo → 9 channels', title: 'Listing Studio', desc: 'Generate full listings from one product photo.' },
+    { href: '/cross-list', tag: 'Up to 500 SKUs', title: 'Cross-List CSV Converter', desc: 'Convert catalogs across 9 marketplaces.' },
+    { href: '/autofill', tag: '8 KB extension', title: '1-Click Auto-Fill', desc: 'Fill seller portal fields directly in your browser.' },
+  ],
+} = Astro.props;
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+const resolvedCanonical = canonicalPath ?? Astro.url.pathname.replace(/\/+$/, '');
+const toolUrl = `${origin}${resolvedCanonical}`;
+const autoToolSchemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: heading,
+    description,
+    url: toolUrl,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Any (Web Browser)',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Free Tools', item: `${origin}/tools/` },
+      { '@type': 'ListItem', position: 3, name: breadcrumb, item: toolUrl },
+    ],
+  },
+];
+const mergedJsonLd = jsonLd
+  ? [...autoToolSchemas, ...(Array.isArray(jsonLd) ? jsonLd : [jsonLd])]
+  : autoToolSchemas;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={resolvedCanonical}
+  jsonLd={mergedJsonLd}
+  minimalFooter={true}
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span>/</span>
+      <a href="/tools/">Free tools</a>
+      <span>/</span>
+      <span aria-current="page">{breadcrumb}</span>
+    </nav>
+
+    <header class="operate-head">
+      <div>
+        <h1>{heading}</h1>
+        <p class="operate-lead">{lead}</p>
+      </div>
+      <div class="operate-head-meta">
+        <span>Free · No signup</span>
+        <details class="tool-steps-hint">
+          <summary>How to use</summary>
+          <ol>
+            {steps.map((s) => (
+              <li>
+                <strong>{s.title}:</strong> {s.hint}
+              </li>
+            ))}
+          </ol>
+        </details>
+        <a href="/tools/" class="btn btn-secondary btn-sm">
+          All {PRODUCT_COUNTS.freeBrowserTools} tools
+        </a>
+      </div>
+    </header>
+
+    <slot />
+
+    {noteHeading && noteBody && (
+      <details class="tool-note-disclosure">
+        <summary>
+          <span>{noteHeading}</span>
+          <span class="meta">Read note +</span>
+        </summary>
+        <p class="muted tool-note-body">{noteBody}</p>
+      </details>
+    )}
+
+    <section class="tool-next-strip">
+      <div class="tool-next-head">
+        <h2>Related tools</h2>
+        <a href="/tools/" class="meta">Browse all {PRODUCT_COUNTS.freeBrowserTools} →</a>
+      </div>
+      <div class="tool-next-list">
+        {related.map((item) => (
+          <a href={item.href} class="tool-next-row">
+            <div>
+              <strong>{item.title}</strong>
+              <span class="meta">{item.desc}</span>
+            </div>
+            <span class="meta" aria-hidden="true">→</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .tool-steps-hint {
+    position: relative;
+  }
+  .tool-steps-hint summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--elevated);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .tool-steps-hint summary::-webkit-details-marker {
+    display: none;
+  }
+  .tool-steps-hint[open] ol {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 30;
+    width: min(320px, 86vw);
+    margin: 0;
+    padding: 16px 18px 16px 32px;
+    border-radius: var(--radius-md);
+    background: var(--elevated);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tool-note-disclosure {
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .tool-note-disclosure > summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .tool-note-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .tool-note-body {
+    margin: 0 0 18px;
+    max-width: 68ch;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .tool-next-strip {
+    margin-top: 32px;
+  }
+  .tool-next-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .tool-next-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .tool-next-list {
+    border-top: 1px solid var(--border);
+  }
+  .tool-next-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .tool-next-row > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  @media (min-width: 768px) {
+    .tool-next-row > div {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 14px;
+    }
+  }
+  .tool-next-row strong {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .tool-next-row:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

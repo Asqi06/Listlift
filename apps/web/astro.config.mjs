@@ -32,16 +32,28 @@ function loadEnvVars() {
     'OMNIROUTE_API_KEY',
     'OMNIROUTE_VISION_MODEL',
     'OMNIROUTE_TEXT_MODEL',
+    'OMNIROUTE_IMAGE_MODEL',
     'GEMINI_API_KEY',
     'OPENROUTER_API_KEY',
+    'OPENROUTER_IMAGE_MODEL',
     'GROQ_API_KEY',
     'GEMINI_MODELS',
     'OPENROUTER_MODELS',
     'GROQ_MODELS',
     'TURNSTILE_SECRET_KEY',
+    'RAZORPAY_KEY_ID',
+    'RAZORPAY_KEY_SECRET',
+    'RAZORPAY_WEBHOOK_SECRET',
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
+    'RESEND_API_KEY',
+    'EMAIL_FROM',
     'APP_ENV',
   ]) {
     if (process.env[key]) vars[key] = process.env[key];
+  }
+  if (!vars.APP_ENV) {
+    vars.APP_ENV = 'development';
   }
   return vars;
 }
@@ -90,14 +102,37 @@ function devHonoApiPlugin() {
   };
 }
 
+const resolvedSiteOrigin = (
+  process.env.SITE_URL ||
+  process.env.PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : '') ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
+  'https://listlift-web.techmax1245-a47.workers.dev'
+).replace(/\/+$/, '');
+
 export default defineConfig({
-  site: 'https://listlift.com',
+  site: resolvedSiteOrigin,
   output: 'static',
+  devToolbar: {
+    enabled: false,
+  },
   integrations: [preact()],
   build: {
     inlineStylesheets: 'auto',
   },
   vite: {
     plugins: [devHonoApiPlugin()],
+    build: {
+      target: 'es2022',
+    },
+    optimizeDeps: {
+      esbuildOptions: {
+        target: 'es2022',
+      },
+    },
   },
+  // Enable View Transitions for page transitions
+  viewTransitions: true,
 });

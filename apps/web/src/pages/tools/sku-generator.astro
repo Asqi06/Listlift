@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
 import SkuGenerator from '../../components/tools/SkuGenerator.tsx';
 
 const jsonLd = {
@@ -12,25 +12,20 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout
+<ToolPageShell
   title="Free SKU Generator (Batch + Duplicate Check)"
   description="Create clean, consistent product SKUs with brand prefix, category, color, size, duplicate detection, and instant CSV copy."
   jsonLd={jsonLd}
+  breadcrumb="SKU Generator"
+  kicker="Variant matrix · duplicate check · CSV export"
+  heading="Batch SKU generator"
+  lead="Generate readable, structured Stock Keeping Units across color and size variants, catch duplicates automatically, and export clean CSV."
+  freeSummary="Free batch SKU builder and CSV export without signup"
+  related={[
+    { href: '/tools/barcode-generator', tag: 'SVG print', title: 'EAN-13 Barcode Labels', desc: 'Turn your generated SKUs into scannable print labels.' },
+    { href: '/cross-list', tag: 'Up to 500 SKUs', title: 'Cross-List CSV Converter', desc: 'Map SKU sheets across Shopify, Amazon, and Flipkart.' },
+    { href: '/studio', tag: 'Photo → 9 channels', title: 'Listing Studio', desc: 'Auto-generate SKUs alongside full product copy.' },
+  ]}
 >
-  <div class="container" style="padding-top: var(--space-8);">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span>/</span>
-      <a href="/tools/">Tools</a>
-      <span>/</span>
-      <span aria-current="page">SKU Generator</span>
-    </nav>
-
-    <h1>SKU Generator</h1>
-    <p class="muted" style="max-width: 66ch; margin-bottom: var(--space-6);">
-      Generate readable, consistent Stock Keeping Units (SKUs) across product variants, catch duplicates automatically, and copy clean CSV output.
-    </p>
-
-    <SkuGenerator client:load />
-  </div>
-</BaseLayout>
+  <SkuGenerator client:load />
+</ToolPageShell>

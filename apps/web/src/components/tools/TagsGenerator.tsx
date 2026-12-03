@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
+import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { generateTagsAndKeywords, utf8ByteLength, type TagsGenerateResult } from '@listlift/core';
 import QuickPhotoBar, { type UploadedPhoto } from './QuickPhotoBar';
 import ListingLoadingCard from './ListingLoadingCard';
@@ -110,8 +111,16 @@ export default function TagsGenerator() {
       <form onSubmit={runGenerate} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div class="chip-group">
           {SKILLS.map((s) => (
-            <button key={s.marketplace} type="button" class="chip" aria-pressed={s.marketplace === marketplace} onClick={() => setMarketplace(s.marketplace)}>
-              {s.display_name}
+            <button
+              key={s.marketplace}
+              type="button"
+              class="chip"
+              aria-pressed={s.marketplace === marketplace}
+              aria-label={s.display_name}
+              title={s.display_name}
+              onClick={() => setMarketplace(s.marketplace)}
+            >
+              <MarketplaceLogo id={s.marketplace} height={18} />
             </button>
           ))}
         </div>

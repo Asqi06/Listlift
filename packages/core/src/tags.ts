@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { requireMarketplaceSkill } from '@listlift/skills';
 import { MarketplaceIdSchema } from './schemas.js';
 import { charLength, utf8ByteLength } from './validator.js';
+import { enforceBackendSearchTerms, trimAtWordBoundary } from './ranking-rules.js';
 
 export const TagsGenerateRequestSchema = z.object({
   marketplace: MarketplaceIdSchema,
@@ -10,6 +11,8 @@ export const TagsGenerateRequestSchema = z.object({
   material: z.string().trim().max(80).optional().default(''),
   audienceOrUseCase: z.string().trim().max(80).optional().default(''),
   seedKeywords: z.array(z.string().trim().min(1).max(60)).max(20).optional().default([]),
+  /** Optional title to deduplicate against for backend search terms (Amazon/Flipkart zero-repeat rule). */
+  excludeTitle: z.string().trim().max(260).optional(),
 });
 
 export type TagsGenerateRequest = z.infer<typeof TagsGenerateRequestSchema>;
@@ -42,8 +45,8 @@ function cleanPhrase(raw: string): string {
 
 export function generateTagsAndKeywords(req: TagsGenerateRequest): TagsGenerateResult {
   const skill = requireMarketplaceSkill(req.marketplace);
-  const countMax = skill.fields.tags?.count_max ?? 13;
-  const eachMax = skill.fields.tags?.each_max ?? 20;
+  const countMax = skill.fields.tags?.count_max ?? skill.fields.search_terms?.count_max ?? 13;
+  const eachMax = skill.fields.tags?.each_max ?? skill.fields.search_terms?.each_max ?? 20;
   const maxBytes = skill.fields.search_terms?.max_bytes;
 
   const baseName = cleanPhrase(req.productName);
@@ -62,15 +65,18 @@ export function generateTagsAndKeywords(req: TagsGenerateRequest): TagsGenerateR
     material && category ? `${material} ${category}` : '',
     ...words.slice(0, 4).map((w) => (w !== noun ? `${w} ${noun}` : '')),
     `${noun} gift`,
-    `handmade ${noun}`,
     `daily use ${noun}`,
+    `everyday ${noun}`,
     `modern ${noun}`,
-    `eco ${noun}`,
     `minimalist ${noun}`,
     `gift for her`,
     `gift for him`,
+    `housewarming gift`,
     `home essential`,
-    `custom ${noun}`,
+    `birthday gift`,
+    `travel ${noun}`,
+    `office ${noun}`,
+    `festive ${noun}`,
     `${noun} set`,
     `${noun} pack`,
     category,
@@ -83,18 +89,8 @@ export function generateTagsAndKeywords(req: TagsGenerateRequest): TagsGenerateR
 
   for (const raw of candidates) {
     if (tags.length >= countMax) break;
-    let phrase = raw;
-    if (charLength(phrase) > eachMax) {
-      // Trim at word boundary if possible
-      const parts = phrase.split(' ');
-      let built = '';
-      for (const p of parts) {
-        const next = built ? `${built} ${p}` : p;
-        if (charLength(next) <= eachMax) built = next;
-      }
-      phrase = built || Array.from(phrase).slice(0, eachMax).join('').trim();
-    }
-    if (!phrase || seen.has(phrase)) continue;
+    const phrase = trimAtWordBoundary(raw, eachMax);
+    if (!phrase || phrase.length < 2 || seen.has(phrase)) continue;
     seen.add(phrase);
     const len = charLength(phrase);
     tags.push({
@@ -105,20 +101,18 @@ export function generateTagsAndKeywords(req: TagsGenerateRequest): TagsGenerateR
     });
   }
 
-  // Build deduplicated space-separated backend search terms within maxBytes (default 250B)
-  const byteCap = maxBytes ?? 250;
-  const termWords = new Set<string>();
-  let backendSearchTerms = '';
-  for (const t of tags) {
-    for (const w of t.tag.split(' ')) {
-      if (!w || termWords.has(w)) continue;
-      const next = backendSearchTerms ? `${backendSearchTerms} ${w}` : w;
-      if (utf8ByteLength(next) <= byteCap) {
-        termWords.add(w);
-        backendSearchTerms = next;
-      }
-    }
-  }
+  // Build backend search terms strictly obeying marketplace dedupe & byte/comma rules
+  const supplementalBackend = [
+    ...tags.map((t) => t.tag),
+    'birthday', 'anniversary', 'housewarming', 'office', 'travel', 'organizer',
+    'festive', 'present', 'essential', 'compact', 'reusable', 'portable',
+  ];
+  const backendSearchTerms = enforceBackendSearchTerms(
+    req.seedKeywords.join(' '),
+    req.excludeTitle || req.productName,
+    skill,
+    supplementalBackend,
+  );
 
   return {
     marketplace: skill.marketplace,

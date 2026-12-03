@@ -20,14 +20,21 @@ export interface TitleGenerateResult {
   lastVerified: string;
   limit: number;
   recommendedMax?: number;
+  mobileFoldChars: number;
+  titleFormula: string;
   styleNotes: string;
   options: TitleOption[];
 }
 
 function fitToLimit(parts: string[], maxLen: number, separator: string): string {
-  const cleanParts = parts.map((p) => p.trim()).filter(Boolean);
+  const cleanParts = parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .filter((part, idx, arr) => arr.findIndex((x) => x.toLowerCase() === part.toLowerCase()) === idx);
   let result = '';
   for (const part of cleanParts) {
+    // Skip part if its full text is already contained inside result
+    if (result && result.toLowerCase().includes(part.toLowerCase())) continue;
     const candidate = result ? `${result}${separator}${part}` : part;
     if (charLength(candidate) <= maxLen) {
       result = candidate;
@@ -36,7 +43,7 @@ function fitToLimit(parts: string[], maxLen: number, separator: string): string 
   if (!result && cleanParts[0]) {
     result = Array.from(cleanParts[0]).slice(0, maxLen).join('').trim();
   }
-  return result;
+  return result.replace(/[\s,|:/-]+$/g, '').trim();
 }
 
 function toTitleCase(input: string): string {
@@ -45,11 +52,92 @@ function toTitleCase(input: string): string {
     .trim()
     .split(/\s+/)
     .map((word, idx) => {
+      if (/^\d+(ml|oz|cm|mm|kg|g|l|pc|pcs|pk|w|v)$/i.test(word)) return word.toLowerCase();
       const lower = word.toLowerCase();
       if (idx > 0 && minor.has(lower)) return lower;
       return lower.charAt(0).toUpperCase() + lower.slice(1);
     })
     .join(' ');
+}
+
+function buildNativePrimaryCandidate(
+  marketplace: string,
+  f: { brand: string; name: string; material: string; size: string; useCase: string; kw1: string; kw2: string },
+): { rawParts: string[]; sep: string; capOverride?: number } {
+  switch (marketplace) {
+    case 'amazon':
+      return {
+        rawParts: [
+          [f.brand, f.name].filter(Boolean).join(' '),
+          f.material,
+          f.kw1,
+          f.size,
+          f.useCase ? `for ${f.useCase}` : '',
+        ],
+        sep: ', ',
+        capOverride: 150,
+      };
+    case 'etsy':
+      return {
+        rawParts: [
+          f.name,
+          f.material,
+          f.size,
+          f.kw1,
+          f.useCase ? `${f.useCase} Gift` : '',
+        ],
+        sep: ', ',
+        capOverride: 120,
+      };
+    case 'ebay':
+      return {
+        rawParts: [f.brand, f.name, f.material, f.size, f.kw1, f.kw2],
+        sep: ' ',
+        capOverride: 78,
+      };
+    case 'walmart':
+      return {
+        rawParts: [f.brand, f.material, f.name, f.size],
+        sep: ', ',
+        capOverride: 75,
+      };
+    case 'flipkart':
+      return {
+        rawParts: [
+          [f.brand, f.name].filter(Boolean).join(' '),
+          f.material,
+          f.kw1,
+          f.size ? `(${f.size})` : '',
+        ],
+        sep: ' ',
+        capOverride: 120,
+      };
+    case 'meesho':
+      return {
+        rawParts: [
+          f.material,
+          f.name,
+          f.useCase ? `for ${f.useCase}` : '',
+          f.size ? `(${f.size})` : '',
+        ],
+        sep: ' ',
+        capOverride: 100,
+      };
+    case 'shopee':
+      return {
+        rawParts: [f.brand, f.name, f.material, f.size, f.kw1],
+        sep: ' ',
+        capOverride: 100,
+      };
+    case 'shopify':
+    case 'custom':
+    default:
+      return {
+        rawParts: [f.name, f.material, f.size],
+        sep: ', ',
+        capOverride: 70,
+      };
+  }
 }
 
 export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateResult {
@@ -69,52 +157,67 @@ export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateRe
   const kw2 = kws[1] ?? '';
   const kw3 = kws[2] ?? '';
 
-  const candidates: Array<{ id: string; angle: string; rawParts: string[]; sep: string }> = [
+  const nativePrimary = buildNativePrimaryCandidate(skill.marketplace, {
+    brand,
+    name,
+    material,
+    size,
+    useCase,
+    kw1,
+    kw2,
+  });
+
+  const candidates: Array<{ id: string; angle: string; rawParts: string[]; sep: string; cap?: number }> = [
     {
-      id: 'primary-frontload',
-      angle: 'Keyword Front-Loaded',
-      rawParts: [name, kw1, material, size, useCase ? `for ${useCase}` : '', brand],
-      sep: ' - ',
+      id: 'marketplace-native',
+      angle: `${skill.display_name} Native Formula`,
+      rawParts: nativePrimary.rawParts,
+      sep: nativePrimary.sep,
+      cap: Math.min(maxLen, nativePrimary.capOverride ?? preferredLen),
     },
     {
       id: 'brand-spec',
       angle: 'Brand + Spec Formula',
       rawParts: [brand, name, material, size, kw1, kw2],
       sep: ' ',
+      cap: Math.min(maxLen, preferredLen),
     },
     {
       id: 'benefit-usecase',
       angle: 'Use-Case & Buyer Intent',
       rawParts: [
         useCase ? `${name} for ${useCase}` : name,
-        material ? `${material} Edition` : '',
+        material,
         size,
         kw1,
         kw2,
         kw3,
       ],
-      sep: ' | ',
+      sep: ', ',
+      cap: Math.min(maxLen, preferredLen),
     },
     {
       id: 'compact-mobile',
-      angle: 'Compact Mobile-First',
-      rawParts: [brand, material, name, size, kw1],
+      angle: `Mobile-Fold (≤${skill.algorithm.mobile_fold_chars}c)`,
+      rawParts: [brand, name, material, size, kw1],
       sep: ' ',
+      cap: Math.min(maxLen, Math.max(skill.algorithm.mobile_fold_chars, 55)),
     },
     {
       id: 'search-surface',
       angle: 'Max Search Coverage',
       rawParts: [name, kw1, kw2, material, useCase, size, kw3, brand],
       sep: ', ',
+      cap: maxLen,
     },
   ];
 
   const seen = new Set<string>();
-  const options: TitleOption[] = candidates.map((c, idx) => {
-    const targetCap = idx === 3 ? Math.min(preferredLen, 75) : maxLen;
+  const options: TitleOption[] = candidates.map((c) => {
+    const targetCap = Math.min(maxLen, c.cap ?? maxLen);
     let title = fitToLimit(c.rawParts, targetCap, c.sep);
     if (seen.has(title.toLowerCase()) && kws.length > 0) {
-      title = fitToLimit([...c.rawParts.slice().reverse()], targetCap, ' - ');
+      title = fitToLimit([name, kw1, material, size, kw2, brand], targetCap, ' - ');
     }
     seen.add(title.toLowerCase());
 
@@ -147,6 +250,8 @@ export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateRe
     lastVerified: skill.last_verified,
     limit: maxLen,
     recommendedMax: titleRule.recommended_max,
+    mobileFoldChars: skill.algorithm.mobile_fold_chars,
+    titleFormula: skill.title_formula.pattern,
     styleNotes: skill.style_notes,
     options,
   };

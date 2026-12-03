@@ -17,24 +17,27 @@ export default function LimitMeter({ used, limit, label = 'free Studio runs' }: 
         class="card"
         style={{
           borderColor: 'var(--primary)',
-          background: 'var(--subtle)',
+          background: 'var(--surface)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '12px',
-          padding: '12px 14px',
+          padding: '12px 16px',
         }}
       >
-        <div style={{ fontSize: '0.86rem' }}>
-          <strong>Aaj ke free runs ho gaye (0/{limit} left)</strong> · Resets at 00:00 UTC. You can still copy your generated listing below, or unlock unlimited runs with Pro ($7.50/mo).
+        <div style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text)' }}>
+          <strong style={{ fontWeight: 500 }}>Daily free runs reached (0/{limit} left).</strong>{' '}
+          <span class="muted">
+            Resets at 00:00 UTC. You can still copy your output below, or switch to Pro Annual ($7.50/mo) for 300 listings/mo across all 8 channels.
+          </span>
         </div>
         <a
-          href="/pricing"
+          href="/contact?plan=pro&billing=annual"
           class="btn btn-primary btn-sm"
           onClick={() => trackEvent('upgrade_click', { source: 'limit_meter_soft_paywall' })}
         >
-          Upgrade to Pro
+          Start Pro Annual
         </a>
       </div>
     );
@@ -45,15 +48,15 @@ export default function LimitMeter({ used, limit, label = 'free Studio runs' }: 
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '10px',
-        padding: '6px 12px',
-        borderRadius: '999px',
-        border: '1px solid var(--border-strong)',
-        background: 'var(--subtle)',
-        fontSize: '0.78rem',
+        gap: '12px',
+        padding: '8px 12px',
+        borderRadius: '8px',
+        border: '1px solid var(--border)',
+        background: 'var(--surface)',
+        fontSize: '12px',
       }}
     >
-      <span class="mono" style={{ fontWeight: 700, color: remaining === 1 ? 'var(--warning)' : 'var(--text)' }}>
+      <span class="mono" style={{ fontWeight: 500, color: remaining === 1 ? 'var(--warning)' : 'var(--text)' }}>
         {remaining}/{limit}
       </span>
       <span class="muted">{label} left</span>
@@ -61,9 +64,9 @@ export default function LimitMeter({ used, limit, label = 'free Studio runs' }: 
         aria-hidden="true"
         style={{
           width: '48px',
-          height: '6px',
-          borderRadius: '999px',
-          background: 'var(--border)',
+          height: '4px',
+          borderRadius: '4px',
+          background: 'var(--subtle)',
           overflow: 'hidden',
           display: 'inline-block',
         }}
@@ -71,14 +74,25 @@ export default function LimitMeter({ used, limit, label = 'free Studio runs' }: 
         <span
           style={{
             display: 'block',
+            width: '100%',
             height: '100%',
-            width: `${pct}%`,
-            borderRadius: '999px',
+            borderRadius: '4px',
             background: remaining === 1 ? 'var(--warning)' : 'var(--primary)',
-            transition: 'width 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transformOrigin: 'left center',
+            transform: `scaleX(${pct / 100})`,
+            transition: 'transform 200ms var(--ease-out)',
           }}
         />
       </span>
+      {remaining === 1 && (
+        <a
+          href="/pricing"
+          style={{ color: 'var(--primary-text)', fontWeight: 500 }}
+          onClick={() => trackEvent('upgrade_click', { source: 'limit_meter_last_run' })}
+        >
+          Go Pro
+        </a>
+      )}
     </div>
   );
 }

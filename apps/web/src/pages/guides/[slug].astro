@@ -15,47 +15,84 @@ interface Props {
 
 const { guide } = Astro.props;
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Article',
-  headline: guide.title,
-  description: guide.description,
-  dateModified: guide.updatedAt,
-  author: { '@type': 'Organization', name: 'ListLift' },
-};
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+const seoGuideTitle = guide.title.length > 48 ? `${guide.title.slice(0, 47).trim().replace(/[,:;-]+$/, '')}` : guide.title;
+const seoGuideDesc = guide.description.length > 158 ? `${guide.description.slice(0, 155).trim()}...` : guide.description;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: guide.title,
+    description: guide.description,
+    datePublished: guide.updatedAt,
+    dateModified: guide.updatedAt,
+    inLanguage: 'en',
+    image: `${origin}/images/card-studio.webp`,
+    mainEntityOfPage: `${origin}/guides/${guide.slug}`,
+    author: { '@type': 'Organization', name: 'ListLift', url: origin },
+    publisher: {
+      '@type': 'Organization',
+      name: 'ListLift',
+      url: origin,
+      logo: { '@type': 'ImageObject', url: `${origin}/favicon.svg` },
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Guides', item: `${origin}/guides/` },
+      { '@type': 'ListItem', position: 3, name: guide.title, item: `${origin}/guides/${guide.slug}` },
+    ],
+  },
+];
 ---
 
-<BaseLayout title={guide.title} description={guide.description} jsonLd={jsonLd}>
-  <article class="container" style="padding-top: var(--space-8); max-width: 780px;">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+<BaseLayout
+  title={seoGuideTitle}
+  description={seoGuideDesc}
+  canonicalPath={`/guides/${guide.slug}`}
+  jsonLd={jsonLd}
+>
+  <article class="container page-bento-head" style="max-width: 860px;">
+    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span><a href="/guides/">Guides</a><span>/</span><span aria-current="page">{guide.category}</span>
     </nav>
 
-    <div style="display:flex; gap:10px; align-items:center; margin-bottom: var(--space-3);">
-      <span class="badge badge-neutral">{guide.category}</span>
-      <span class="muted mono" style="font-size:0.8rem;">{guide.readTime} · Updated {guide.updatedAt}</span>
-    </div>
+    <section class="page-bento-banner" style="margin-bottom: 20px;">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span class="bento-kicker">{guide.category} · {guide.readTime} · Updated {guide.updatedAt}</span>
+        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.12;">
+          {guide.title}
+        </h1>
+        <p class="muted" style="margin: 0; font-size: 14.5px; line-height: 22px;">
+          {guide.description}
+        </p>
+      </div>
+    </section>
 
-    <h1>{guide.title}</h1>
-    <p class="muted" style="font-size:1.08rem; margin-bottom: var(--space-8);">{guide.description}</p>
-
-    <div style="display:flex; flex-direction:column; gap: var(--space-6);">
+    <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
       {
-        guide.sections.map((s) => (
-          <section class="card">
-            <h2 style="font-size:1.25rem; margin-bottom: var(--space-2);">{s.heading}</h2>
-            <p class="muted" style="margin:0;">{s.body}</p>
+        guide.sections.map((s, idx) => (
+          <section class="bento-tile">
+            <div style="display: flex; align-items: baseline; gap: 10px;">
+              <span class="mono meta">{String(idx + 1).padStart(2, '0')}</span>
+              <h2 style="font-size: 18px; line-height: 1.25; margin: 0;">{s.heading}</h2>
+            </div>
+            <p class="muted" style="margin: 0; font-size: 14.5px; line-height: 22px;">{s.body}</p>
           </section>
         ))
       }
     </div>
 
-    <div class="card-elevated" style="margin-top: var(--space-8); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap: 16px;">
+    <div class="bento-tile bento-tile-dark" style="flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
       <div>
-        <strong>Put this guide into practice right now</strong>
-        <p class="muted" style="margin: 4px 0 0; font-size:0.9rem;">Free, no signup required.</p>
+        <strong style="font-size: 16px; display: block;">Put this playbook into practice now</strong>
+        <span style="font-size: 13.5px; color: rgba(247,248,250,0.72);">Free to run with zero signup required.</span>
       </div>
-      <a href={guide.relatedToolHref} class="btn btn-primary">{guide.relatedToolLabel} →</a>
+      <a href={guide.relatedToolHref} class="btn btn-primary btn-sm">{guide.relatedToolLabel} →</a>
     </div>
   </article>
 </BaseLayout>

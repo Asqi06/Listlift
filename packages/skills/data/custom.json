@@ -2,8 +2,8 @@
   "marketplace": "custom",
   "display_name": "Custom Website",
   "region": "Global",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "verified",
   "source_docs": [
     "https://developers.google.com/search/docs/appearance/title-link",
@@ -16,21 +16,21 @@
       "max": 120,
       "recommended_max": 70,
       "required": true,
-      "notes": "Front-load primary buyer keyword + key spec; keep under 70 chars for clean Google & mobile display."
+      "notes": "Front-load primary buyer keyword + key spec; keep under 70 chars for clean Google Shopping, collection grid, and mobile display."
     },
     "description": {
       "label": "Product Description",
       "min": 120,
       "max": 4000,
       "required": true,
-      "notes": "Natural, human-readable product copy answering buyer questions (fit, material, use-case, care) with Schema-ready clarity."
+      "notes": "Natural, human-readable product copy answering buyer questions (fit, material, use-case, care) with Schema.org Product-ready clarity."
     },
     "bullets": {
       "label": "Key Highlights",
       "count_max": 5,
       "each_max": 180,
       "required": false,
-      "notes": "3–5 concrete, scannable highlights above the fold."
+      "notes": "3-5 concrete, scannable highlights above the fold."
     },
     "tags": {
       "label": "Collection Tags / Keywords",
@@ -44,14 +44,14 @@
       "max": 60,
       "recommended_max": 60,
       "required": true,
-      "notes": "Keep ≤60 chars so Google Search does not truncate your title link."
+      "notes": "Keep <=60 chars so Google Search does not truncate your title link."
     },
     "meta_description": {
       "label": "SEO Meta Description",
       "min": 70,
       "max": 155,
       "required": true,
-      "notes": "70–155 chars summarizing the product and primary benefit to lift search click-through rate."
+      "notes": "70-155 chars summarizing the product and primary benefit to lift Google Search click-through rate."
     }
   },
   "banned_patterns": [
@@ -61,6 +61,102 @@
     "best in the world",
     "FDA approved"
   ],
-  "style_notes": "Built for WooCommerce, Magento, BigCommerce, Webflow, Wix, Squarespace, and custom D2C stores. Prioritizes Google Organic Search & Google Shopping clarity, clean URL handles, ≤60c SEO titles, and ≤155c meta descriptions.",
-  "export_template": "custom_d2c_csv"
+  "style_notes": "Built for WooCommerce, Magento, BigCommerce, Webflow, Wix, Squarespace, and custom D2C stores. Prioritizes Google Organic Search, Google Shopping, and AI Overview clarity: clean H1 (<=70c), URL slug, <=60c SEO title, <=155c meta description, and Schema-ready specs.",
+  "export_template": "custom_d2c_csv",
+  "algorithm": {
+    "name": "Google Organic Search + Google Merchant Center + AI Overviews",
+    "ranking_signals": [
+      "Exact intent match across SEO Meta Title (<=60c), Product H1 (<=70c), and clean URL slug",
+      "Compelling Meta Description (120-155c) maximizing organic search CTR",
+      "Structured Schema.org Product facts (Brand, Material, Size, Color, SKU, Availability, Care) for Google Shopping & AI Search",
+      "Helpful, unique non-duplicate product copy answering pre-purchase buyer questions",
+      "Fast-loading optimized images with descriptive Alt Text"
+    ],
+    "mobile_fold_chars": 60
+  },
+  "title_formula": {
+    "pattern": "Primary Product Keyword + Key Material/Spec + Size/Variant (Brand optional at start or in SEO Title)",
+    "separator": "single space or clean hyphen",
+    "casing": "Clean Title Case (human-readable, zero keyword stuffing)",
+    "front_load_rule": "Front-load the primary buyer search term and defining spec inside 60-70 characters so both your page H1 and Google Shopping title read cleanly.",
+    "example_good": "Insulated Stainless Steel Water Bottle 750ml, Matte Black",
+    "example_bad": "Best Insulated Water Bottle Stainless Steel Flask Thermos Gym Travel Bottle Cheap Free Shipping"
+  },
+  "keyword_strategy": {
+    "primary_placement": "SEO Meta Title (<=60c), Product H1 (<=70c), clean URL slug, and opening sentence",
+    "secondary_placement": "3-5 Above-the-Fold Highlights, Meta Description (<=155c), and Image Alt Text",
+    "long_tail_placement": "Detailed Description, Use-Case/FAQ answers, and structured Collection/Filter Tags",
+    "repeat_policy": "Write naturally for real buyers and semantic search; never stuff repeated keywords into H1, URL, or meta tags."
+  },
+  "bullets_format": {
+    "style": "Scannable above-the-fold highlights pairing benefit with concrete specification",
+    "ideal_count": 5,
+    "lead_in_pattern": "Key Benefit: Specific material, dimension, or functional proof (<=160 chars each).",
+    "rules": [
+      "Answer the top 5 buyer questions before they scroll (benefit, material, dimensions, use-case, care)",
+      "Keep phrasing crisp, concrete, and authentic to a D2C brand",
+      "Use consistent metric/imperial units for your target market"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "Concise 2-sentence above-the-fold overview with primary keyword and buyer benefit",
+      "3-5 scannable Key Highlights",
+      "Schema-ready Specifications (Material, Color/Finish, Dimensions/Capacity, Pack Contents, Care)",
+      "Use-case & FAQ reassurance answering fit, gifting, or maintenance questions"
+    ],
+    "first_160_rule": "Include the product name, main material, and core buyer value in the opening 155 characters for rich snippet extraction.",
+    "rich_modules": [
+      "JSON-LD Product + FAQPage Structured Data block",
+      "Tabbed Specs, Dimensions & Care Drawer"
+    ]
+  },
+  "backend_rules": {
+    "format": "SEO Meta Title (<=60c) + Meta Description (<=155c) + Clean URL Slug + Image Alt Text + Filter Tags",
+    "max_budget": "SEO Title <=60c | Meta Desc 70-155c | Up to 10 clean tags (<=30c each)",
+    "dedupe_against_title": false,
+    "forbid_commas": false,
+    "rules": [
+      "Keep SEO Meta Title strictly <=60 characters (format: Primary Product Keyword | Brand)",
+      "Keep Meta Description strictly 70-155 characters with clear benefit and subtle action cue",
+      "Keep URL slug short, lowercase, hyphenated, and free of stop-words",
+      "Provide descriptive, natural Image Alt Text for Google Images & accessibility"
+    ]
+  },
+  "key_attributes": [
+    "Brand",
+    "Category / Product Type",
+    "Material",
+    "Color / Finish",
+    "Dimensions / Size / Capacity",
+    "SKU / GTIN",
+    "URL Slug",
+    "SEO Title & Meta Description"
+  ],
+  "image_plan": [
+    "Image 1 (Hero): High-res crisp product photo (WebP/AVIF) matching storefront aspect ratio with clean Alt Text",
+    "Image 2 (Lifestyle / Context): Real-world use showing scale and buyer aspiration",
+    "Image 3 (Close-Up Material Detail): Macro shot building quality trust",
+    "Image 4 (Dimensions / Spec Graphic): Clear visual measurements reducing pre-sale friction",
+    "Image 5 (Packaging / What's Included): Flat-lay of full order contents"
+  ],
+  "conversion_levers": [
+    "Nail the <=60c SEO Title and <=155c Meta Description to earn free high-intent organic search clicks",
+    "Expose concrete specs (material, size, pack contents, care) clearly so both shoppers and AI search engines cite you accurately",
+    "Keep H1 clean and scannable above the fold alongside 3-5 concrete highlights and trust cues",
+    "Add JSON-LD Product Schema + clean Google Merchant Center attributes to unlock free Google Shopping listings"
+  ],
+  "anti_patterns": [
+    "Never exceed 60 chars on SEO Title or 155 chars on Meta Description",
+    "Never copy manufacturer boilerplate descriptions verbatim (duplicate content hurts Google rankings)",
+    "Never stuff keywords into the H1 or URL handle",
+    "Never use generic AI clichés ('elevate', 'seamless', 'timeless elegance') or unverified claims"
+  ],
+  "quality_checklist": [
+    "H1 Product Title is clean and <=70 chars ideal (<=120c max)",
+    "SEO Meta Title is <=60 chars and Meta Description is 70-155 chars",
+    "Description is unique, buyer-friendly, and includes structured specs + care",
+    "Clean URL handle, descriptive Alt Text, and up to 10 structured filter tags are included",
+    "Zero banned claims or keyword stuffing"
+  ]
 }

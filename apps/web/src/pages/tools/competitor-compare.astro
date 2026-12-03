@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
 import CompetitorCompare from '../../components/tools/CompetitorCompare.tsx';
 
 const jsonLd = {
@@ -12,19 +12,20 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout
+<ToolPageShell
   title="Competitor Listing Compare & Keyword Gap Matrix"
   description="Compare 2–10 competitor listings side by side to uncover price bands (min/median/max), title patterns, and missing keyword gaps."
   jsonLd={jsonLd}
+  breadcrumb="Competitor Compare"
+  kicker="2 to 10 listings · price bands and keyword gaps"
+  heading="Competitor compare matrix"
+  lead="Paste 2 to 10 listings to inspect title lengths, price bands (min, median, max), and high-frequency buyer keywords missing from your own draft."
+  freeSummary="Free 2–10 listing comparison matrix without signup"
+  related={[
+    { href: '/doctor', tag: 'Audit + heal', title: 'Listing Doctor', desc: 'Audit and rewrite your listing to 90+ with 1-click Auto-Fill.' },
+    { href: '/tools/profit-calculator', tag: '6 currencies', title: 'Global Profit Calculator', desc: 'Verify net margin inside the competitor price band.' },
+    { href: '/tools/tags-generator', tag: '250B UTF-8', title: 'Tags & Keywords', desc: 'Pack newly found buyer terms into backend search fields.' },
+  ]}
 >
-  <div class="container" style="padding-top: var(--space-8);">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><a href="/tools/">Tools</a><span>/</span><span aria-current="page">Competitor Compare</span>
-    </nav>
-    <h1>Competitor Compare</h1>
-    <p class="muted" style="max-width: 66ch; margin-bottom: var(--space-6);">
-      Paste 2 to 10 competitor listings to see their title lengths, price band (min/median/max), and high-frequency keywords missing from your own listing.
-    </p>
-    <CompetitorCompare client:load />
-  </div>
-</BaseLayout>
+  <CompetitorCompare client:load />
+</ToolPageShell>

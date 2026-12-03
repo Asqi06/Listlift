@@ -1,97 +1,150 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import SmartCommandBar from '../components/lift/SmartCommandBar.tsx';
-import HeroScoreCard from '../components/lift/HeroScoreCard.tsx';
-import RoiCalculator from '../components/funnel/RoiCalculator.tsx';
-import PricingSection from '../components/funnel/PricingSection.tsx';
-import { getAllMarketplaceSkills } from '@listlift/skills';
+import LuminousBentoGrid from '../components/funnel/LuminousBentoGrid.tsx';
+import SimplePricingPlans from '../components/apple/SimplePricingPlans.tsx';
+import { MARKETPLACE_RULES_SUMMARY, PRODUCT_COUNTS } from '../data/catalog';
 
-const skills = getAllMarketplaceSkills();
+const heroLogos = [
+  { id: 'flipkart', name: 'Flipkart', lightSrc: '/logos/flipkart-clean.svg', darkSrc: '/logos/flipkart-dark.svg', h: 30 },
+  { id: 'amazon', name: 'Amazon', lightSrc: '/logos/amazon.svg', darkSrc: '/logos/amazon-dark.svg', h: 26 },
+  { id: 'meesho', name: 'Meesho', lightSrc: '/logos/meesho-clean.svg', darkSrc: '/logos/meesho-dark.svg', h: 30 },
+  { id: 'shopify', name: 'Shopify', lightSrc: '/logos/shopify.svg', darkSrc: '/logos/shopify-dark.svg', h: 28 },
+  { id: 'etsy', name: 'Etsy', lightSrc: '/logos/etsy.svg', darkSrc: '/logos/etsy.svg', h: 24 },
+  { id: 'ebay', name: 'eBay', lightSrc: '/logos/ebay.svg', darkSrc: '/logos/ebay.svg', h: 26 },
+  { id: 'walmart', name: 'Walmart', lightSrc: '/logos/walmart.svg', darkSrc: '/logos/walmart-dark.svg', h: 25 },
+  { id: 'shopee', name: 'Shopee', lightSrc: '/logos/shopee.svg', darkSrc: '/logos/shopee.svg', h: 28 },
+];
 
-const standaloneTools = [
+const audiences = [
   {
-    href: '/tools/title-generator',
-    name: 'Title Generator + Limit Checker',
-    desc: 'Generate 5 rule-checked title angles with live character meters and keyword coverage.',
-    meta: '5 variants / run',
+    step: 'For solo & local sellers',
+    title: 'Launch fresh stock from phone photos',
+    body: 'Upload a quick product photo and get clean English or regional-language titles, bullet points, and HSN/GST details tailored for Flipkart, Meesho, and Amazon.in.',
+    meta: '14-day free trial · 3 generations/day',
+    href: '/studio',
+    cta: 'Open Listing Studio',
   },
   {
-    href: '/tools/description-generator',
-    name: 'Description + Bullets Generator',
-    desc: 'Turn product specs into short hooks, scannable bullets, and full descriptions in 3 tones.',
-    meta: 'Claim-safe',
+    step: 'For D2C & export brands',
+    title: 'Publish across India and global stores together',
+    body: 'Generate channel-accurate listings for Shopify, Amazon, Etsy, eBay, Walmart, and Shopee across 9 languages while keeping material and sizing facts locked.',
+    meta: 'All 9 marketplaces · 9 languages',
+    href: '/pricing',
+    cta: 'See subscription plans',
   },
   {
-    href: '/tools/tags-generator',
-    name: 'Tags & Keywords Generator',
-    desc: 'Fill all 13 Etsy tag slots (≤20 chars) and deduplicated 250-byte Amazon search terms.',
-    meta: '13 slots + UTF-8',
-  },
-  {
-    href: '/tools/sku-generator',
-    name: 'SKU Generator (Batch + CSV)',
-    desc: 'Build clean, uppercase SKUs across variants with automatic duplicate detection.',
-    meta: 'Duplicate check',
-  },
-  {
-    href: '/tools/listing-score',
-    name: 'Listing Score (0–100 Linter)',
-    desc: 'Audit existing copy for over-limit fields, repeated words, and risky promotional claims.',
-    meta: '0–100 score',
-  },
-  {
-    href: '/tools/competitor-compare',
-    name: 'Competitor Compare Matrix',
-    desc: 'Compare 2–10 listings side by side for price band (min/median/max) and keyword gaps.',
-    meta: 'Price band',
-  },
-  {
-    href: '/tools/character-counter',
-    name: 'Character & UTF-8 Byte Counter',
-    desc: 'Verify exact character and UTF-8 byte caps across all 8 launch marketplaces.',
-    meta: '8 marketplaces',
+    step: 'For catalog agencies & VAs',
+    title: 'Convert multi-channel spreadsheets cleanly',
+    body: 'Turn Shopify, Amazon, or Flipkart exports into upload-ready sheets for up to 500 SKUs, audit live client URLs with Listing Doctor, and fill portals cleanly.',
+    meta: '500-SKU Cross-List CSV · Team seats',
+    href: '/cross-list',
+    cta: 'Open Cross-List CSV',
   },
 ];
 
 const faqs = [
   {
-    q: 'Do I need an account to test ListLift?',
-    a: 'No. Listing Studio and all 7 standalone tools work immediately without signup. Create an account or upgrade only when you want higher daily limits, Bulk CSV, or saved brand voices.',
+    q: 'How does the 14-day free trial work?',
+    a: 'Start right away with 3 product listing generations per day for 14 days, 1-click Auto-Fill, and all 12 browser seller tools with no credit card required.',
   },
   {
-    q: 'Does ListLift guarantee #1 ranking on Amazon or Etsy?',
-    a: 'No tool can guarantee marketplace rank because rank also depends on sales velocity, reviews, pricing, and conversion. ListLift saves hours of manual writing, fills unused search slots, and catches rule violations before upload.',
+    q: 'Which marketplaces and product categories are supported?',
+    a: 'ListLift covers 9 channels: Flipkart, Meesho, Amazon, Shopify, Etsy, eBay, Walmart, Shopee, and Custom Stores across apparel, home and kitchen, electronics accessories, beauty, jewellery, handmade goods, footwear, and everyday retail.',
   },
   {
-    q: 'How does ListLift stop AI from inventing fake specs?',
-    a: 'Your hard facts (material, dimensions, pack count) stay locked. Every factual claim is audited against your input or cited competitor evidence, and anything unverified is flagged amber before you copy.',
+    q: 'Does the Auto-Fill extension ever see my seller password or bank details?',
+    a: 'No. The 8 KB extension runs strictly on the active tab only when you click it. It never asks for credentials, automatically skips password, OTP, and payment fields, and includes 1-click Undo.',
   },
   {
-    q: 'Which countries and marketplaces does ListLift support?',
-    a: 'ListLift is built for global sellers across the US, UK, Europe, Canada, Australia, India, and Southeast Asia — with dedicated field rules for Amazon, Etsy, eBay, Shopify, Walmart, Flipkart, Meesho, and Shopee/Lazada, plus a Universal Auto-Fill Chrome/Edge Extension that works on any custom online store.',
+    q: 'What happens to the product photos I upload?',
+    a: 'Photos are resized locally in your browser before upload and deleted immediately after your listing copy is generated. We never retain or train public models on your images.',
+  },
+  {
+    q: 'Are the paid subscription prices final?',
+    a: 'The monthly tiers shown below are preliminary mock plans while final pricing is being locked in. During your 14-day free trial you get 3 generations a day free.',
   },
 ];
+
+const featuredGuides = [
+  {
+    href: '/guides/amazon-utf8-byte-limits-backend-search-terms',
+    tag: 'Amazon SEO',
+    title: 'Amazon 250-Byte UTF-8 Backend Search Terms Guide',
+  },
+  {
+    href: '/guides/flipkart-meesho-india-seller-listing-guide',
+    tag: 'India Sellers',
+    title: 'Flipkart & Meesho Listing Rules and HSN/GST Guide',
+  },
+  {
+    href: '/guides/etsy-13-tags-and-title-playbook',
+    tag: 'Etsy SEO',
+    title: 'Etsy 13-Tag and 140-Character Title Playbook',
+  },
+  {
+    href: '/guides/ai-shopping-rufus-cosmo-aeo-product-listings',
+    tag: 'AI Search (AEO)',
+    title: 'Writing Listings for Amazon Rufus, COSMO & AI Shopping',
+  },
+];
+
+const quickTools = [
+  { href: '/tools/profit-calculator', label: 'Profit & GST/VAT Calculator' },
+  { href: '/tools/image-checker', label: '1600px Image Resizer' },
+  { href: '/tools/hsn-gst-calculator', label: 'HSN Code & GST Finder' },
+  { href: '/tools/listing-score', label: '0-100 Listing Score Linter' },
+  { href: '/tools/barcode-generator', label: 'EAN-13 Barcode Generator' },
+  { href: '/tools/character-counter', label: 'UTF-8 Byte & Char Counter' },
+];
+
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
 
 const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'ListLift — Photo-to-Listing Studio & Universal Auto-Fill Extension',
+    name: 'ListLift: Product Listing Generator and 1-Click Auto-Fill',
     applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Web, Chrome, Edge',
-    url: 'https://listlift.com',
+    operatingSystem: 'Web, Chrome, Edge, Brave, Arc',
+    url: `${origin}/`,
     description:
-      'Turn 1 product photo into keyword-rich, claim-safe ecommerce listings across 8 global marketplaces and auto-fill any seller portal or custom store in 1 click using the ListLift Chrome/Edge Extension.',
-    featureList: [
-      'Photo-first visual inspection that ignores meaningless filenames and flags photo-vs-text mismatches',
-      'Universal 1-click Auto-Fill Chrome/Edge Extension for Amazon, Etsy, eBay, Shopify, Walmart, Flipkart, Meesho, Shopee, and custom D2C admin panels',
-      'Marketplace-specific seller portal fields with live character and UTF-8 byte enforcement',
-      'Similar products benchmark and claim-safety audit',
-    ],
-    offers: [
-      { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
-      { '@type': 'Offer', name: 'Pro', price: '7.50', priceCurrency: 'USD' },
-      { '@type': 'Offer', name: 'Business', price: '24.00', priceCurrency: 'USD' },
+      'Turn one product photo into rule-checked listings for Flipkart, Meesho, Amazon, Shopify, Etsy, eBay, Walmart, Shopee, and custom stores. 14-day free trial with 3 generations per day.',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      description: '14-day free trial with 3 generations per day',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: 'How to turn one product photo into listings for nine marketplaces',
+    description:
+      'Generate rule-checked titles, bullets, UTF-8 search terms, and HSN/GST pricing from a product photo and fill your seller portal in one click.',
+    totalTime: 'PT1M',
+    step: [
+      {
+        '@type': 'HowToStep',
+        position: 1,
+        name: 'Upload a product photo',
+        text: 'Drop a photo from your phone or desktop in Listing Studio and optionally lock in brand, price, or material notes.',
+        url: `${origin}/studio`,
+      },
+      {
+        '@type': 'HowToStep',
+        position: 2,
+        name: 'Review rule-checked copy',
+        text: 'Check channel-specific titles, UTF-8 search bytes, buyer bullets, Etsy tags, and HSN/GST pricing across up to 9 marketplaces in 9 languages.',
+        url: `${origin}/studio`,
+      },
+      {
+        '@type': 'HowToStep',
+        position: 3,
+        name: 'Fill your portal in one click',
+        text: 'Open your logged-in seller portal and click the 8 KB ListLift Auto-Fill extension to populate matched fields safely with 1-click Undo.',
+        url: `${origin}/autofill`,
+      },
     ],
   },
   {
@@ -107,457 +160,1682 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title="ListLift: Photo-to-Listing Studio & 1-Click Seller Auto-Fill Extension"
-  description="Turn 1 product photo into keyword-rich, rule-checked listings for Amazon, Etsy, eBay, Shopify, Walmart, Flipkart, Meesho, and Shopee, then auto-fill any seller portal in 1 click."
+  title="Free Product Listing Generator from Photo | ListLift"
+  description="Turn one product photo into rule-checked listings for Flipkart, Meesho, Amazon, Shopify, Etsy, and 4 more portals. Free 14-day trial with 1-click Auto-Fill."
+  canonicalPath="/"
   jsonLd={jsonLd}
 >
-  <!-- LIFT Signature Dark-Ink Hero Stage (#0B0D12 + Electric Lime #B8FF3B + Subtle Grain) -->
-  <section class="hero-band lift-ink-hero">
-    <div class="container hero-lift-grid">
-      <div class="hero-lift-main">
-        <h1 class="lift-h1" data-hero-stagger>
-          Drop 1 photo. Watch your listing <span class="lift-accent-word">lift.</span>
-        </h1>
-        <p class="lift-lead" data-hero-stagger>
-          Turn a single product photo into search-ready titles, bullets, tags, and exact portal fields across 9 global marketplaces &amp; Custom Stores. Then click once in the Chrome/Edge Extension to auto-fill your seller dashboard.
-        </p>
-
-        <div data-hero-stagger>
-          <SmartCommandBar client:load />
-        </div>
-      </div>
-
-      <div class="hero-lift-proof" data-hero-stagger>
-        <HeroScoreCard client:load />
-      </div>
+  <!-- ======================================================================
+       STAGE 1: LUMINOUS CENTERED HERO (Soft Crescent Gradient Glow + Ribbon)
+       ====================================================================== -->
+  <section class="hm-hero">
+    <!-- Multi-layer soft curved crescent gradient glow (GPU transform drift) -->
+    <div class="hm-hero-aura" aria-hidden="true">
+      <div class="hm-aura-top" />
+      <div class="hm-aura-crescent" />
+      <div class="hm-aura-orb-left" />
+      <div class="hm-aura-orb-right" />
     </div>
-  </section>
 
-  <!-- Why ListLift Exists + Real Seller Payoff (Zero Clutter, Zero Fake Comparison Tables) -->
-  <section class="band band-ruled" data-reveal>
-    <div class="container">
-      <div class="band-head">
-        <h2>Why we built ListLift, and what it saves you every month</h2>
-        <p class="muted">
-          Listing one product across multiple marketplaces normally takes 25 minutes of rewriting titles, checking byte limits, and pasting fields one by one. ListLift cuts that workflow to 2 minutes from a single photo.
-        </p>
+    <div class="container hm-hero-center">
+      <div class="hm-trial-kicker" data-hero-in>
+        <span class="hm-dot" aria-hidden="true"></span>
+        <span>14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day free &middot; No card needed</span>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
-        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
-          <h3 style="margin:0;font-size:1.05rem;">What you get that copy-only tools skip</h3>
-          <ul style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:0.9rem;color:var(--text-muted);">
-            <li><strong>1-Click Auto-Fill Extension:</strong> fills Title, SKU, Bullets, Description, Tags, Search Terms, and SEO Meta inside any marketplace portal or custom store admin.</li>
-            <li><strong>Photo-first grounding:</strong> inspects your actual product image, ignores random filenames, and flags conflicts before you publish.</li>
-            <li><strong>Exact portal fields:</strong> outputs the specific fields each marketplace requires (Amazon 250-byte terms, Etsy 13 tags, eBay 80-char titles, Flipkart catalog fields, Shopify handles).</li>
-          </ul>
-        </div>
+      <h1 class="hm-hero-title">
+        <span class="ll-mask"><span class="ll-mask-inner" data-hero-mask>One product photo.</span></span>
+        <span class="ll-mask">
+          <span class="ll-mask-inner" data-hero-mask>
+            Listings for <em class="ll-accent-em">nine</em> marketplaces.
+          </span>
+        </span>
+      </h1>
 
-        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
-          <h3 style="margin:0;font-size:1.05rem;">How sellers get the most out of it</h3>
-          <ol style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:0.9rem;color:var(--text-muted);">
-            <li>Drop 1 product photo in Listing Studio and pick your target marketplaces.</li>
-            <li>Review the Similar Products Benchmark and Claim-Safety flags so nothing triggers suppression.</li>
-            <li>Click <strong>Send to Auto-Fill Agent</strong> and fill your live seller dashboard in 1 click.</li>
-          </ol>
-        </div>
+      <p class="hm-hero-sub" data-hero-in>
+        Upload one phone photo to generate rule-checked titles, buyer bullets, UTF-8 search bytes, and HSN/GST pricing for Flipkart, Meesho, Amazon, Shopify, and 5 more portals, then fill your seller form in one click.
+      </p>
 
-        <div class="card-elevated" style="display:flex;flex-direction:column;gap:8px;border-color:var(--accent);">
-          <h3 style="margin:0;font-size:1.05rem;">Is Pro ($7.50/mo) worth paying for?</h3>
-          <p style="margin:4px 0 0;font-size:0.9rem;color:var(--text-muted);">
-            At 20 new products a month, manual writing and portal pasting takes roughly <strong>8 hours</strong>. With Listing Studio and Auto-Fill, reviewing those same 20 listings takes about <strong>40 minutes</strong>.
-          </p>
-          <p style="margin:4px 0 0;font-size:0.9rem;">
-            That works out to <strong>$0.38 per product</strong> (about $1 per hour saved). One extra order covers the whole month.
-          </p>
-        </div>
+      <div class="hm-hero-actions" data-hero-in>
+        <a href="/studio" class="btn-glow-pill">
+          <span>Start 14-day free trial</span>
+          <span class="btn-disc" aria-hidden="true">
+            <svg class="arrow-out" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+            <svg class="arrow-in" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </span>
+        </a>
+        <a href="#how-it-works" class="btn btn-secondary btn-lg hm-hero-sec-btn">See how it works</a>
       </div>
-    </div>
-  </section>
 
-  <!-- Interactive Seller ROI & AOV Calculator -->
-  <section id="roi" class="band band-ruled" data-reveal>
-    <div class="container">
-      <div class="band-head">
-        <h2>See what your catalog saves every month</h2>
-        <p class="muted">
-          Move the sliders to match your store or agency volume. ListLift pays for itself on your very first batch.
-        </p>
-      </div>
-      <RoiCalculator client:visible />
-    </div>
-  </section>
-
-  <!-- Ruled Tool Directory (Flagship + Architectural 2-Column List — zero copy-paste cards) -->
-  <section class="band band-ruled" data-reveal>
-    <div class="container">
-      <div class="band-head-row">
+      <dl class="hm-hero-facts" data-hero-in>
         <div>
-          <h2>One rules engine, eight public tools</h2>
-          <p class="muted">Start with any single utility free without signup, or run the full workflow in Listing Studio.</p>
+          <dt>Trial access</dt>
+          <dd class="mono">14 days &middot; 3 runs/day</dd>
         </div>
-        <a href="/tools/" class="btn btn-secondary btn-sm">View tools hub</a>
+        <div>
+          <dt>Auto-Fill safety</dt>
+          <dd class="mono">8 KB &middot; 0 passwords</dd>
+        </div>
+        <div>
+          <dt>Browser tools</dt>
+          <dd class="mono">{PRODUCT_COUNTS.freeBrowserTools} free utilities</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- Transparent Uniform Real Marketplace Logos Strip -->
+    <div class="hm-ribbon-wrap" data-hero-in aria-label="Supported marketplaces">
+      <div class="hm-ribbon-track">
+        {[...heroLogos, ...heroLogos, ...heroLogos].map((mp) => (
+          <a href={`/marketplaces/${mp.id}`} class="hm-logo-link" title={mp.name} aria-label={`${mp.name} listing rules`}>
+            {mp.lightSrc === mp.darkSrc ? (
+              <img
+                src={mp.lightSrc}
+                alt={mp.name}
+                height={mp.h}
+                loading="eager"
+                decoding="async"
+                class="hm-logo-img"
+                style={`height: ${mp.h}px;`}
+              />
+            ) : (
+              <>
+                <img
+                  src={mp.lightSrc}
+                  alt={mp.name}
+                  height={mp.h}
+                  loading="eager"
+                  decoding="async"
+                  class="hm-logo-img hm-logo-for-light"
+                  style={`height: ${mp.h}px;`}
+                />
+                <img
+                  src={mp.darkSrc}
+                  alt=""
+                  aria-hidden="true"
+                  height={mp.h}
+                  loading="eager"
+                  decoding="async"
+                  class="hm-logo-img hm-logo-for-dark"
+                  style={`height: ${mp.h}px;`}
+                />
+              </>
+            )}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 2: SCROLL-SCRUBBED NARRATIVE STATEMENT
+       ====================================================================== -->
+  <section class="hm-scrub-band">
+    <div class="container">
+      <p class="hm-scrub-copy" data-scrub-text>
+        Stop rewriting the same product nine times across cramped seller dashboards. Drop one clear photo and ListLift writes compliant titles, specs, tags, and pricing ready to fill with a single click.
+      </p>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 3: 3-STEP GRAPHIC WORKFLOW CARDS (With Animated Node Diagram)
+       ====================================================================== -->
+  <section class="hm-band" id="how-it-works">
+    <div class="container">
+      <div class="hm-band-head hm-head-center" data-reveal>
+        <span class="hm-kicker">How it works</span>
+        <h2>
+          From phone photo to live seller form in <em class="ll-accent-em is-emerald">three steps.</em>
+        </h2>
+        <p>No prompt writing, no manual byte counting, and no copy-pasting across seven browser tabs.</p>
       </div>
 
-      <a href="/studio" class="flagship-row">
-        <div>
-          <h3>Listing Studio</h3>
-          <p class="muted">
-            Upload a photo (resized locally to ≤1024px WebP), lock hard facts, and generate complete listings across all 8 marketplaces with an 8-step timeline, score gauge, evidence panel, CSV/JSON export, and read-only client share links.
-          </p>
+      <div class="hm-steps-wrap">
+        <div class="hm-steps-track" aria-hidden="true">
+          <div class="hm-steps-track-fill" data-step-progress></div>
         </div>
-        <span class="btn btn-primary">Launch Studio</span>
-      </a>
 
-      <ul class="tool-ledger">
-        {
-          standaloneTools.map((tool) => (
-            <li>
-              <a href={tool.href} class="tool-row">
-                <div class="tool-row-main">
-                  <strong>{tool.name}</strong>
-                  <span class="muted">{tool.desc}</span>
-                </div>
-                <div class="tool-row-end">
-                  <span class="badge badge-neutral">{tool.meta}</span>
-                  <svg class="row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M5 12h14m-6-6 6 6-6 6" />
+        <div class="hm-wf-grid" data-stagger>
+          <!-- STEP 01 -->
+          <article class="hm-wf-card ll-glow-card">
+            <div class="hm-wf-visual hm-wf-v1" aria-hidden="true">
+              <div class="hm-wf-glow-1" />
+              <div class="hm-wf-dropzone">
+                <div class="hm-wf-frame">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                    <circle cx="9" cy="9" r="2" />
+                    <path d="m21 15-4.5-4.5a2 2 0 0 0-2.8 0L6 18" />
                   </svg>
                 </div>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
+                <span class="hm-wf-chip mono">product-photo.jpg &middot; 420 KB</span>
+                <span class="hm-wf-pill-ok">Deleted right after run</span>
+              </div>
+            </div>
+            <div class="hm-wf-panel hm-wf-p1">
+              <span class="hm-wf-num mono">01</span>
+              <h3>Upload a product photo</h3>
+              <p>Drop a photo from your phone or desktop. Add optional brand, price, or material notes if you want them locked in.</p>
+            </div>
+          </article>
 
-  <!-- Supported Marketplace Rules Strip -->
-  <section class="band band-ruled" data-reveal>
-    <div class="container">
-      <div class="band-head-row">
-        <div>
-          <h2>Versioned rules for 8 global marketplaces</h2>
-          <p class="muted">Every character limit, UTF-8 byte cap, and banned phrase lives in a human-verified rule file.</p>
+          <!-- STEP 02: Grizzly-inspired Animated Node Workflow SVG -->
+          <article class="hm-wf-card ll-glow-card">
+            <div class="hm-wf-visual hm-wf-v2" aria-hidden="true">
+              <div class="hm-wf-glow-2" />
+              <svg class="hm-wf-nodes-svg" viewBox="0 0 320 190" fill="none">
+                <path class="hm-wf-wire" d="M 38 96 C 90 96, 95 48, 152 48" />
+                <path class="hm-wf-wire" d="M 38 96 C 95 96, 102 142, 152 142" />
+                <path class="hm-wf-wire" d="M 186 48 C 232 48, 236 96, 282 96" />
+                <path class="hm-wf-wire" d="M 186 142 C 232 142, 236 96, 282 96" />
+                <circle r="3.5" fill="#f0a442">
+                  <animateMotion dur="3.4s" repeatCount="indefinite" path="M 38 96 C 90 96, 95 48, 152 48" />
+                </circle>
+                <circle r="3.5" fill="#4cb983">
+                  <animateMotion dur="3.8s" repeatCount="indefinite" path="M 38 96 C 95 96, 102 142, 152 142" />
+                </circle>
+                <circle r="3.5" fill="#e0613e">
+                  <animateMotion dur="3.4s" begin="1.1s" repeatCount="indefinite" path="M 186 48 C 232 48, 236 96, 282 96" />
+                </circle>
+                <circle cx="38" cy="96" r="5" fill="#f8f6f1" />
+                <circle cx="282" cy="96" r="5" fill="#4cb983" />
+              </svg>
+              <div class="hm-wf-node-badges">
+                <span class="hm-node-tag hm-nt-top mono">Title &middot; 250B UTF-8</span>
+                <span class="hm-node-tag hm-nt-mid">Workflow 01</span>
+                <span class="hm-node-tag hm-nt-bot mono">HSN &middot; GST &middot; 0 claims</span>
+              </div>
+            </div>
+            <div class="hm-wf-panel hm-wf-p2">
+              <span class="hm-wf-num mono">02</span>
+              <h3>Review rule-checked copy</h3>
+              <p>ListLift drafts titles inside each portal&apos;s exact character and byte cap, clear bullets, Etsy tags, and HSN/GST pricing in 9 languages.</p>
+            </div>
+          </article>
+
+          <!-- STEP 03 -->
+          <article class="hm-wf-card ll-glow-card">
+            <div class="hm-wf-visual hm-wf-v3" aria-hidden="true">
+              <div class="hm-wf-glow-3" />
+              <div class="hm-wf-browser">
+                <div class="hm-wf-bbar">
+                  <span /><span /><span />
+                  <span class="hm-wf-url mono">seller.flipkart.com/add</span>
+                </div>
+                <div class="hm-wf-fields">
+                  <div class="hm-wf-field is-filled"><span>Title</span><em class="mono">Filled</em></div>
+                  <div class="hm-wf-field is-filled"><span>Bullets</span><em class="mono">Filled</em></div>
+                  <div class="hm-wf-field is-skip"><span>Password / OTP</span><em class="mono">Skipped</em></div>
+                </div>
+                <div class="hm-wf-ext-pill">8 KB Auto-Fill &middot; 1-Click Undo</div>
+              </div>
+            </div>
+            <div class="hm-wf-panel hm-wf-p3">
+              <span class="hm-wf-num mono">03</span>
+              <h3>Fill your portal in one click</h3>
+              <p>Open your logged-in seller page and click the 8 KB Chrome/Edge extension. Matched inputs fill instantly and Undo restores everything.</p>
+            </div>
+          </article>
         </div>
-        <a href="/guides/" class="btn btn-ghost btn-sm">Read seller guides</a>
-      </div>
-
-      <div class="chip-group">
-        {
-          skills.map((s) => (
-            <a href={`/marketplaces/${s.marketplace}`} class="chip" style="text-decoration:none;">
-              <span>{s.display_name}</span>
-              <span class="mono muted" style="font-size:0.75rem;">≤{s.fields.title.max}</span>
-            </a>
-          ))
-        }
       </div>
     </div>
   </section>
 
-  <!-- High-AOV Pricing Section directly on Home -->
-  <section id="pricing" class="band band-ruled" data-reveal>
+  <!-- ======================================================================
+       STAGE 4: GRIZZLY-INSPIRED 5-CARD LUMINOUS GRAPHIC BENTO SHOWCASE
+       ====================================================================== -->
+  <section class="hm-showcase-band" id="capabilities">
+    <div class="hm-showcase-glow" aria-hidden="true" />
     <div class="container">
-      <div class="band-head">
-        <h2>Pricing built for real seller margins</h2>
-        <p class="muted">
-          Try Listing Studio and all 7 tools free without an account. Switch to annual billing for two months free — available worldwide.
-        </p>
+      <div class="hm-band-head hm-head-center hm-showcase-head" data-reveal>
+        <span class="hm-kicker hm-kicker-light">What&apos;s inside ListLift</span>
+        <h2>
+          Built for how <em class="ll-accent-em is-amber">marketplaces</em> actually work.
+        </h2>
+        <p>Every limit, category spec, claim check, and browser utility working together in one focused workspace.</p>
       </div>
-      <PricingSection client:visible />
+
+      <LuminousBentoGrid client:visible />
     </div>
   </section>
 
-  <!-- Focused FAQ -->
-  <section class="band band-ruled" data-reveal>
-    <div class="container faq-container">
-      <h2>Common questions</h2>
-      <div class="faq-ledger">
-        {
-          faqs.map((item) => (
-            <details class="faq-row">
-              <summary>
-                <span>{item.q}</span>
-                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </summary>
-              <p class="muted">{item.a}</p>
+  <!-- ======================================================================
+       STAGE 5: MARKETPLACE RULES DIRECTORY (Direct Channel Links)
+       ====================================================================== -->
+  <section class="hm-band hm-band-tinted" id="marketplaces">
+    <div class="container">
+      <div class="hm-band-head" data-reveal>
+        <span class="hm-kicker">Where it works</span>
+        <h2>Explore verified rules for all {PRODUCT_COUNTS.marketplaces} marketplaces.</h2>
+        <p>Click any marketplace to inspect its exact title cap, backend search byte budget, and 1-click Auto-Fill fields.</p>
+      </div>
+
+      <div class="hm-mp-grid" data-stagger>
+        {MARKETPLACE_RULES_SUMMARY.map((mp) => (
+          <a href={`/marketplaces/${mp.id}`} class="hm-mp-card ll-glow-card">
+            <div class="hm-mp-top">
+              <strong>{mp.name}</strong>
+              <span class="mono">{mp.titleCap}</span>
+            </div>
+            <p>{mp.fills}</p>
+            <span class="hm-mp-portal">{mp.portalPath} &rarr;</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 6: WHO USES LISTLIFT (3 Seller Lanes)
+       ====================================================================== -->
+  <section class="hm-band" id="who-it-is-for">
+    <div class="container">
+      <div class="hm-band-head" data-reveal>
+        <span class="hm-kicker">Who uses ListLift</span>
+        <h2>Shaped around how your store actually lists inventory.</h2>
+        <p>Start with a single SKU from your desk or convert 500-row client sheets without learning a complicated dashboard.</p>
+      </div>
+
+      <div class="hm-audience-grid" data-stagger>
+        {audiences.map((a) => (
+          <article class="hm-audience-card ll-glow-card">
+            <span class="hm-aud-eyebrow">{a.step}</span>
+            <h3>{a.title}</h3>
+            <p>{a.body}</p>
+            <div class="hm-aud-foot">
+              <span class="mono meta">{a.meta}</span>
+              <a href={a.href} class="hm-inline-link">{a.cta} &rarr;</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 7: TRANSPARENT PRICING (14-Day Free Trial + Mock Paid Plans)
+       ====================================================================== -->
+  <section class="hm-band hm-band-tinted" id="pricing">
+    <div class="container">
+      <div class="hm-band-head hm-head-center" data-reveal>
+        <span class="hm-kicker">Pricing</span>
+        <h2>
+          Try it <em class="ll-accent-em">free for 14 days</em> before paying a rupee.
+        </h2>
+        <p>Free users get {PRODUCT_COUNTS.freeDailyRuns} generations a day for 14 days with no card required. Pick a plan only when your volume grows.</p>
+      </div>
+
+      <div data-reveal>
+        <SimplePricingPlans client:visible />
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 8: SELLER PLAYBOOKS, FREE TOOLS & HONEST FAQ (Internal SEO Hub)
+       ====================================================================== -->
+  <section class="hm-band" id="faq">
+    <div class="container">
+      <div class="hm-seo-hub" data-reveal>
+        <div class="hm-seo-hub-head">
+          <div>
+            <span class="hm-kicker">Free seller utilities &amp; field guides</span>
+            <h2>Practical references and browser tools you can use today.</h2>
+          </div>
+          <div class="hm-seo-hub-links">
+            <a href="/tools/" class="hm-inline-link">All 12 free tools &rarr;</a>
+            <a href="/guides/" class="hm-inline-link">All seller guides &rarr;</a>
+          </div>
+        </div>
+
+        <div class="hm-quick-tools">
+          {quickTools.map((t) => (
+            <a href={t.href} class="chip">{t.label}</a>
+          ))}
+        </div>
+
+        <div class="hm-guides-row" data-stagger>
+          {featuredGuides.map((g) => (
+            <a href={g.href} class="hm-guide-mini ll-glow-card">
+              <span class="mono">{g.tag}</span>
+              <strong>{g.title}</strong>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div class="ll-rule" style="margin: 56px 0;" data-draw-rule></div>
+
+      <div class="hm-faq-grid">
+        <div class="hm-faq-left" data-reveal>
+          <span class="hm-kicker">Questions</span>
+          <h2>Straight answers before you start.</h2>
+          <p>No password harvesting, no permanent photo storage, and no credit card required to test ListLift on your own products.</p>
+
+          <div class="hm-trust-ledger">
+            <div>
+              <span>Free trial</span>
+              <strong class="mono">14 days &middot; 3 runs/day</strong>
+            </div>
+            <div>
+              <span>Uploaded photos</span>
+              <strong class="mono">Deleted right after run</strong>
+            </div>
+            <div>
+              <span>Extension size</span>
+              <strong class="mono">8 KB &middot; Active tab only</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="ll-accordion" data-reveal>
+          {faqs.map((faq, idx) => (
+            <details open={idx === 0}>
+              <summary>{faq.q}</summary>
+              <p class="acc-body">{faq.a}</p>
             </details>
-          ))
-        }
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 9: FULL-BLEED LUMINOUS AURORA CTA CLOSER (Grizzly-Inspired)
+       ====================================================================== -->
+  <section class="hm-aurora-closer" data-reveal>
+    <div class="hm-aurora-canvas" aria-hidden="true">
+      <span class="hm-blob hm-blob-1" />
+      <span class="hm-blob hm-blob-2" />
+      <span class="hm-blob hm-blob-3" />
+    </div>
+    <div class="container hm-aurora-inner">
+      <span class="hm-aurora-kicker">Ready when your next shipment arrives</span>
+      <h2>
+        Ready to list <em class="ll-accent-em">faster?</em>
+      </h2>
+      <p>
+        Test ListLift on one real product photo in under a minute. 14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day &middot; {PRODUCT_COUNTS.freeBrowserTools} free seller tools.
+      </p>
+      <div class="hm-aurora-actions">
+        <a href="/studio" class="btn-glow-pill">
+          <span>Start 14-day free trial</span>
+          <span class="btn-disc" aria-hidden="true">
+            <svg class="arrow-out" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+            <svg class="arrow-in" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </span>
+        </a>
+        <a href="/autofill" class="btn hm-aurora-sec">Install 8 KB Auto-Fill</a>
       </div>
     </div>
   </section>
 </BaseLayout>
 
-<style>
-  .lift-ink-hero {
+<style is:global>
+  /* === HERO WITH SOFT CURVED CRESCENT GRADIENT GLOW === */
+  .hm-hero {
     position: relative;
-    background: #0B0D12;
-    color: #F5F7FA;
-    padding: clamp(36px, 5vw, 68px) 0 clamp(44px, 6vw, 76px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     overflow: hidden;
+    padding: 56px 0 42px;
   }
-  .lift-ink-hero::before {
-    content: '';
+  @media (min-width: 960px) {
+    .hm-hero { padding: 84px 0 56px; }
+  }
+
+  .hm-hero-aura {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.04;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.75) 1px, transparent 0);
-    background-size: 20px 20px;
+    overflow: hidden;
+    z-index: 0;
   }
-  .hero-lift-grid {
+  .hm-aura-top {
+    position: absolute;
+    top: -160px;
+    left: 50%;
+    width: min(1040px, 120vw);
+    height: 460px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse 55% 58% at 50% 34%, var(--glow-emerald), transparent 72%);
+    filter: blur(58px);
+    opacity: 0.55;
+  }
+  /* Signature soft luminous curved crescent sweeping across lower hero */
+  .hm-aura-crescent {
+    position: absolute;
+    left: 50%;
+    bottom: -240px;
+    width: min(1420px, 145vw);
+    height: 520px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 68% 58% at 50% 62%, var(--bg) 52%, transparent 74%),
+      radial-gradient(ellipse 84% 72% at 50% 82%, var(--glow-amber) 0%, var(--glow-primary) 42%, transparent 74%);
+    filter: blur(42px);
+    opacity: 0.92;
+    animation: llAuraBreath 12s ease-in-out infinite alternate;
+  }
+  .hm-aura-orb-left {
+    position: absolute;
+    left: -120px;
+    bottom: 60px;
+    width: 460px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow-amber), transparent 68%);
+    filter: blur(66px);
+    opacity: 0.65;
+    animation: llDriftA 14s ease-in-out infinite alternate;
+  }
+  .hm-aura-orb-right {
+    position: absolute;
+    right: -120px;
+    bottom: 80px;
+    width: 460px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow-primary), transparent 68%);
+    filter: blur(66px);
+    opacity: 0.65;
+    animation: llDriftB 16s ease-in-out infinite alternate;
+  }
+
+  @keyframes llAuraBreath {
+    from { transform: translateX(-50%) scale(0.98); opacity: 0.84; }
+    to { transform: translateX(-50%) scale(1.03); opacity: 1; }
+  }
+  @keyframes llDriftA {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(34px, -24px, 0); }
+  }
+  @keyframes llDriftB {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-32px, -20px, 0); }
+  }
+
+  .hm-hero-center {
     position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
-    gap: clamp(24px, 4vw, 48px);
-    align-items: center;
-  }
-  .hero-lift-main {
+    z-index: 2;
+    max-width: 840px;
+    text-align: center;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-  }
-  .lift-h1 {
-    margin: 0;
-    font-family: var(--font-heading);
-    font-size: clamp(2.35rem, 5.2vw, 4.1rem);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
-    color: #F5F7FA;
-  }
-  .lift-accent-word {
-    color: #B8FF3B;
-  }
-  .lift-lead {
-    margin: 0;
-    max-width: 58ch;
-    font-size: 1.02rem;
-    line-height: 1.6;
-    color: #9BA3B4;
-  }
-  @media (max-width: 960px) {
-    .hero-lift-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-  .hero-band {
-    padding: var(--space-12) 0 var(--space-16);
-  }
-  .hero-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-10);
     align-items: center;
   }
-  @media (min-width: 980px) {
-    .hero-grid {
-      grid-template-columns: 1fr 1.12fr;
-      gap: var(--space-12);
-    }
+
+  .hm-trial-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 15px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--elevated) 84%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-strong);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
   }
-  .hero-copy h1 {
-    font-size: clamp(2.4rem, 4.8vw, 3.6rem);
-    line-height: 1.06;
-    margin-bottom: var(--space-5);
+  .hm-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--success);
+    box-shadow: 0 0 10px var(--success);
   }
-  .hero-copy h1 .serif-accent {
-    font-size: 1.08em;
-    color: var(--primary-text);
+
+  .hm-hero-title {
+    margin: 0 0 22px;
+    font-size: clamp(2.8rem, 6.2vw, 5.1rem);
+    line-height: 1.04;
+    letter-spacing: -0.032em;
   }
-  .hero-lead {
-    font-size: 1.0625rem;
-    color: var(--muted);
-    max-width: 54ch;
-    margin: 0 0 var(--space-6);
+
+  .hm-hero-sub {
+    margin: 0 0 32px;
+    max-width: 56ch;
+    font-size: clamp(16px, 1.4vw, 18.5px);
+    line-height: 1.58;
+    color: var(--text-secondary);
   }
-  .hero-actions {
+
+  .hm-hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: var(--space-8);
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 38px;
   }
-  .hero-facts {
+  .hm-hero-sec-btn {
+    border-radius: 9999px;
+    min-height: 48px;
+    padding: 0 22px;
+    background: color-mix(in srgb, var(--elevated) 78%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .hm-hero-facts {
+    margin: 0;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    max-width: 640px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-4);
-    margin: 0;
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--border);
+    gap: 16px;
+    text-align: center;
   }
-  .hero-facts dt {
-    font-size: 0.78rem;
+  .hm-hero-facts dt {
+    font-size: 12px;
     color: var(--muted);
-    margin-bottom: 2px;
+    margin-bottom: 4px;
   }
-  .hero-facts dd {
+  .hm-hero-facts dd {
     margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
-
-  .band {
-    padding: var(--space-16) 0;
-  }
-  .band-ruled {
-    border-top: 1px solid var(--border);
-  }
-  .band-head {
-    max-width: 64ch;
-    margin-bottom: var(--space-8);
-  }
-  .band-head h2,
-  .band-head-row h2 {
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
-    margin-bottom: var(--space-2);
-  }
-  .band-head p,
-  .band-head-row p {
-    margin: 0;
-  }
-  .band-head-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: var(--space-4);
-    margin-bottom: var(--space-8);
-  }
-
-  .compare-table .row-highlight td {
-    background: var(--primary-soft);
-  }
-
-  .flagship-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-5);
-    padding: var(--space-6);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
+    font-size: 13.5px;
+    font-weight: 500;
     color: var(--text);
-    text-decoration: none;
-    margin-bottom: var(--space-6);
-    transition: border-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out);
-  }
-  .flagship-row:hover {
-    text-decoration: none;
-    border-color: var(--primary);
-    box-shadow: var(--shadow-md);
-  }
-  .flagship-row h3 {
-    font-size: 1.35rem;
-    margin-bottom: 6px;
-  }
-  .flagship-row p {
-    margin: 0;
-    max-width: 68ch;
-    font-size: 0.94rem;
   }
 
-  .tool-ledger {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--border);
-    display: grid;
-    grid-template-columns: 1fr;
+  /* Transparent Uniform Real Marketplace Logos Strip */
+  .hm-ribbon-wrap {
+    position: relative;
+    z-index: 2;
+    margin-top: 56px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   }
-  @media (min-width: 820px) {
-    .tool-ledger {
-      grid-template-columns: 1fr 1fr;
-      column-gap: var(--space-8);
+  .hm-ribbon-track {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    padding: 10px 0;
+    animation: llLogoMarquee 36s linear infinite;
+  }
+  .hm-ribbon-wrap:hover .hm-ribbon-track {
+    animation-play-state: paused;
+  }
+  .hm-logo-link {
+    width: 148px;
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    opacity: 0.86;
+    transition: opacity 200ms var(--ease-standard), transform 200ms var(--ease-standard);
+  }
+  .hm-logo-img {
+    width: auto;
+    max-width: 120px;
+    object-fit: contain;
+    display: block;
+  }
+  .hm-logo-for-dark { display: none; }
+  [data-theme='dark'] .hm-logo-for-light { display: none; }
+  [data-theme='dark'] .hm-logo-for-dark { display: block; }
+  @media (hover: hover) and (pointer: fine) {
+    .hm-logo-link:hover {
+      opacity: 1;
+      transform: translateY(-2px);
     }
   }
-  .tool-ledger li {
-    border-bottom: 1px solid var(--border);
+
+  @keyframes llLogoMarquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-33.3333%); }
   }
-  .tool-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-5) 6px;
-    color: var(--text);
-    text-decoration: none;
-    transition: background-color 150ms ease;
+  @keyframes llMarqueeLeft {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
   }
-  .tool-row:hover {
-    text-decoration: none;
-    background: var(--subtle);
-  }
-  .tool-row-main {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .tool-row-main strong {
-    font-size: 0.98rem;
-  }
-  .tool-row-main span {
-    font-size: 0.86rem;
-    line-height: 1.45;
-  }
-  .tool-row-end {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-  .row-arrow {
-    color: var(--muted);
-    transition: transform 180ms var(--ease-out), color 150ms ease;
-  }
-  .tool-row:hover .row-arrow {
-    transform: translateX(3px);
-    color: var(--text);
+  @keyframes llMarqueeRight {
+    from { transform: translateX(-50%); }
+    to { transform: translateX(0); }
   }
 
-  .faq-container {
-    max-width: 820px;
+  /* === SMOOTH TYPEWRITER FADING NARRATIVE STRIP === */
+  .hm-scrub-band {
+    padding: 84px 0 48px;
   }
-  .faq-container h2 {
-    font-size: clamp(1.5rem, 2.8vw, 2rem);
-    margin-bottom: var(--space-6);
+  @media (min-width: 960px) {
+    .hm-scrub-band { padding: 116px 0 64px; }
   }
-  .faq-ledger {
+  .hm-scrub-copy {
+    margin: 0 auto;
+    max-width: 26ch;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3.5vw, 2.85rem);
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .ll-tw-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .ll-tw-char {
+    display: inline-block;
+  }
+
+  /* === SHARED BANDS === */
+  .hm-band {
+    padding: 72px 0;
+  }
+  @media (min-width: 960px) {
+    .hm-band { padding: 100px 0; }
+  }
+  .hm-band-tinted {
+    background: var(--surface);
     border-top: 1px solid var(--border);
-  }
-  .faq-row {
     border-bottom: 1px solid var(--border);
-    padding: var(--space-5) 0;
   }
-  .faq-row summary {
+
+  .hm-band-head {
+    max-width: 660px;
+    margin-bottom: 40px;
+  }
+  .hm-head-center {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+  .hm-kicker {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-text);
+    margin-bottom: 10px;
+  }
+  .hm-band-head h2 {
+    margin: 0 0 12px;
+    font-size: clamp(1.9rem, 3.6vw, 2.95rem);
+    line-height: 1.1;
+  }
+  .hm-band-head p {
+    margin: 0;
+    font-size: 16.5px;
+    line-height: 1.56;
+    color: var(--text-secondary);
+  }
+
+  /* === STAGE 3: 3-STEP GRAPHIC WORKFLOW CARDS === */
+  .hm-steps-wrap { position: relative; }
+  .hm-steps-track {
+    display: none;
+    height: 2px;
+    background: var(--border);
+    margin-bottom: 24px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  @media (min-width: 860px) {
+    .hm-steps-track { display: block; }
+  }
+  .hm-steps-track-fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--emerald), var(--amber), var(--primary));
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+
+  .hm-wf-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  @media (min-width: 860px) {
+    .hm-wf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .hm-wf-card {
+    border-radius: 22px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .hm-wf-visual {
+    position: relative;
+    height: 210px;
+    background: #141513;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .hm-wf-glow-1,
+  .hm-wf-glow-2,
+  .hm-wf-glow-3 {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .hm-wf-glow-1 {
+    background: radial-gradient(circle at 50% 25%, rgba(224, 97, 62, 0.34), transparent 68%);
+  }
+  .hm-wf-glow-2 {
+    background:
+      radial-gradient(circle at 26% 24%, rgba(240, 164, 66, 0.28), transparent 60%),
+      radial-gradient(circle at 78% 78%, rgba(76, 185, 131, 0.28), transparent 60%);
+  }
+  .hm-wf-glow-3 {
+    background: radial-gradient(circle at 50% 80%, rgba(76, 185, 131, 0.34), transparent 68%);
+  }
+
+  .hm-wf-dropzone {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 240px;
+    padding: 18px 16px;
+    border-radius: 14px;
+    border: 1px dashed rgba(244, 241, 234, 0.24);
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #f4f1ea;
+  }
+  .hm-wf-frame {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(224, 97, 62, 0.18);
+    border: 1px solid rgba(224, 97, 62, 0.42);
+    color: #f08365;
+    display: grid;
+    place-items: center;
+  }
+  .hm-wf-chip { font-size: 11px; color: rgba(244, 241, 234, 0.78); }
+  .hm-wf-pill-ok {
+    padding: 3px 9px;
+    border-radius: 9999px;
+    background: rgba(76, 185, 131, 0.16);
+    border: 1px solid rgba(76, 185, 131, 0.34);
+    color: #7ee2b0;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* Step 02 Animated Node Diagram */
+  .hm-wf-nodes-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hm-wf-wire {
+    stroke: rgba(244, 241, 234, 0.24);
+    stroke-width: 1.5;
+  }
+  .hm-wf-node-badges {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+  }
+  .hm-node-tag {
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: rgba(20, 21, 19, 0.84);
+    border: 1px solid rgba(244, 241, 234, 0.16);
+    color: #f4f1ea;
+    font-size: 11px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+  .hm-nt-mid {
+    background: linear-gradient(135deg, rgba(224, 97, 62, 0.9), rgba(240, 164, 66, 0.85));
+    border-color: rgba(255, 255, 255, 0.26);
+    color: #141311;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+
+  /* Step 03 Browser Mini Visual */
+  .hm-wf-browser {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 256px;
+    border-radius: 12px;
+    background: rgba(24, 25, 22, 0.9);
+    border: 1px solid rgba(244, 241, 234, 0.14);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hm-wf-bbar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hm-wf-bbar > span:not(.hm-wf-url) {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: rgba(244, 241, 234, 0.24);
+  }
+  .hm-wf-url {
+    margin-left: 6px;
+    font-size: 10px;
+    color: rgba(244, 241, 234, 0.56);
+  }
+  .hm-wf-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .hm-wf-field {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
-    cursor: pointer;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    color: rgba(244, 241, 234, 0.88);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .hm-wf-field.is-filled em { color: #7ee2b0; font-style: normal; font-size: 10.5px; }
+  .hm-wf-field.is-skip { opacity: 0.65; }
+  .hm-wf-field.is-skip em { color: #f4b258; font-style: normal; font-size: 10.5px; }
+  .hm-wf-ext-pill {
+    align-self: center;
+    margin-top: 2px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: rgba(76, 185, 131, 0.18);
+    border: 1px solid rgba(76, 185, 131, 0.36);
+    color: #9bf0c5;
+    font-size: 10.5px;
     font-weight: 600;
-    font-size: 1rem;
-    list-style: none;
   }
-  .faq-row summary::-webkit-details-marker {
-    display: none;
+
+  /* Bottom Soft Gradient Frosted Panel inside each Step Card */
+  .hm-wf-panel {
+    flex: 1;
+    padding: 24px 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
   }
-  .faq-chevron {
+  .hm-wf-p1 {
+    background: linear-gradient(155deg, color-mix(in srgb, var(--primary) 12%, var(--elevated)), var(--elevated) 72%);
+  }
+  .hm-wf-p2 {
+    background: linear-gradient(155deg, color-mix(in srgb, var(--amber) 14%, var(--elevated)), var(--elevated) 72%);
+  }
+  .hm-wf-p3 {
+    background: linear-gradient(155deg, color-mix(in srgb, var(--emerald) 14%, var(--elevated)), var(--elevated) 72%);
+  }
+  .hm-wf-num {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary-text);
+  }
+  .hm-wf-panel h3 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .hm-wf-panel p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.56;
+    color: var(--text-secondary);
+  }
+
+  /* === STAGE 4: DARK OBSIDIAN LUMINOUS BENTO SHOWCASE === */
+  .hm-showcase-band {
+    position: relative;
+    overflow: hidden;
+    padding: 96px 0 112px;
+    background: #0d0f0d;
+    color: #f4f1ea;
+    border-top: 1px solid rgba(244, 241, 234, 0.08);
+    border-bottom: 1px solid rgba(244, 241, 234, 0.08);
+  }
+  .hm-showcase-glow {
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1160px, 120vw);
+    height: 440px;
+    background:
+      radial-gradient(ellipse 52% 62% at 32% 28%, rgba(224, 97, 62, 0.24), transparent 72%),
+      radial-gradient(ellipse 52% 62% at 68% 28%, rgba(76, 185, 131, 0.24), transparent 72%);
+    filter: blur(60px);
+    pointer-events: none;
+  }
+  .hm-showcase-head { position: relative; z-index: 2; margin-bottom: 48px; }
+  .hm-showcase-head h2 { color: #f8f6f1; }
+  .hm-showcase-head p { color: rgba(244, 241, 234, 0.72); }
+  .hm-kicker-light { color: #f08365; }
+
+  /* 5-Card Bento Grid Styles (LuminousBentoGrid.tsx) */
+  .lb-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .lb-span-6,
+  .lb-span-4 { grid-column: span 12; }
+  @media (min-width: 900px) {
+    .lb-span-6 { grid-column: span 6; }
+    .lb-span-4 { grid-column: span 4; }
+  }
+
+  .lb-card {
+    border-radius: 22px;
+    background: linear-gradient(180deg, #151815 0%, #101210 100%);
+    border: 1px solid rgba(244, 241, 234, 0.1);
+    box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.72);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color 220ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lb-card:hover {
+      border-color: rgba(244, 241, 234, 0.22);
+    }
+  }
+  .lb-visual {
+    position: relative;
+    height: 230px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lb-spotlight {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .lb-spot-warm {
+    background:
+      radial-gradient(ellipse 64% 68% at 50% 8%, rgba(240, 164, 66, 0.34), transparent 70%),
+      radial-gradient(ellipse 46% 52% at 50% 42%, rgba(224, 97, 62, 0.22), transparent 72%);
+  }
+  .lb-spot-emerald {
+    background: radial-gradient(ellipse 68% 66% at 50% 14%, rgba(76, 185, 131, 0.32), transparent 72%);
+  }
+
+  .lb-copy {
+    padding: 0 26px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lb-copy h3 {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #f8f6f1;
+  }
+  .lb-copy p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.56;
+    color: rgba(244, 241, 234, 0.68);
+  }
+
+  /* Card 1: Fanned 9x Cards */
+  .lb-fan-row {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+  }
+  .lb-fan-tile {
+    width: 90px;
+    height: 110px;
+    margin: 0 -10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: rgba(24, 28, 24, 0.88);
+    border: 1px solid rgba(244, 241, 234, 0.14);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 320ms var(--ease-out), border-color 220ms var(--ease-out);
+  }
+  .lb-fan-tile.is-center {
+    width: 112px;
+    height: 132px;
+    margin: 0 -2px;
+    z-index: 3;
+    background: linear-gradient(180deg, rgba(32, 34, 28, 0.96), rgba(18, 20, 17, 0.98));
+    border-color: rgba(240, 164, 66, 0.48);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65), 0 0 28px rgba(240, 164, 66, 0.18);
+  }
+  .lb-fan-0 { transform: translateY(10px) rotate(-6deg); opacity: 0.72; }
+  .lb-fan-1 { transform: translateY(4px) rotate(-3deg); z-index: 2; opacity: 0.9; }
+  .lb-fan-3 { transform: translateY(4px) rotate(3deg); z-index: 2; opacity: 0.9; }
+  .lb-fan-4 { transform: translateY(10px) rotate(6deg); opacity: 0.72; }
+  @media (hover: hover) and (pointer: fine) {
+    .lb-card:hover .lb-fan-0 { transform: translate(-10px, 8px) rotate(-9deg); }
+    .lb-card:hover .lb-fan-1 { transform: translate(-5px, 2px) rotate(-4deg); }
+    .lb-card:hover .lb-fan-tile.is-center { transform: translateY(-4px) scale(1.04); }
+    .lb-card:hover .lb-fan-3 { transform: translate(5px, 2px) rotate(4deg); }
+    .lb-card:hover .lb-fan-4 { transform: translate(10px, 8px) rotate(9deg); }
+  }
+  .lb-fan-dots { display: flex; gap: 3px; }
+  .lb-fan-dots span { width: 4px; height: 4px; border-radius: 9999px; background: rgba(244, 241, 234, 0.34); }
+  .lb-fan-hero-num {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 46px;
+    line-height: 1;
+    color: #f4b258;
+    text-align: center;
+    text-shadow: 0 0 24px rgba(240, 164, 66, 0.4);
+  }
+  .lb-fan-bars { display: flex; flex-direction: column; gap: 5px; }
+  .lb-bar-a { height: 22px; border-radius: 5px; background: linear-gradient(135deg, rgba(76, 185, 131, 0.36), rgba(240, 164, 66, 0.14)); }
+  .lb-bar-b { height: 8px; width: 70%; border-radius: 4px; background: rgba(244, 241, 234, 0.14); }
+  .lb-fan-foot {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: rgba(244, 241, 234, 0.68);
+  }
+
+  /* Card 2: Dual Marquee + Glass Pill */
+  .lb-marquee-stage {
+    flex-direction: column;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .lb-mq-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .lb-mq-track {
+    display: flex;
+    gap: 12px;
+    width: max-content;
+  }
+  .lb-mq-left { animation: llMarqueeLeft 28s linear infinite; }
+  .lb-mq-right { animation: llMarqueeRight 32s linear infinite; }
+  .lb-card:hover .lb-mq-track { animation-play-state: paused; }
+  .lb-mq-tile {
+    width: 176px;
+    padding: 14px 15px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(244, 241, 234, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     flex-shrink: 0;
-    color: var(--muted);
-    transition: transform 200ms var(--ease-out);
   }
-  .faq-row[open] .faq-chevron {
-    transform: rotate(180deg);
+  .lb-mq-tile strong { font-size: 13px; color: rgba(244, 241, 234, 0.92); }
+  .lb-mq-tile span { font-size: 10.5px; color: rgba(244, 241, 234, 0.56); }
+  .lb-glass-pill {
+    position: absolute;
+    z-index: 3;
+    padding: 12px 22px;
+    border-radius: 14px;
+    background: rgba(20, 24, 20, 0.72);
+    backdrop-filter: blur(18px) saturate(1.25);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25);
+    border: 1px solid rgba(244, 241, 234, 0.22);
+    color: #f8f6f1;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
   }
-  .faq-row p {
-    margin: var(--space-3) 0 0;
-    max-width: 68ch;
+
+  /* Card 3: Concentric Orbital Verification */
+  .lb-ring {
+    position: absolute;
+    border-radius: 9999px;
+    border: 1px solid rgba(244, 241, 234, 0.08);
+  }
+  .lb-r1 { width: 120px; height: 120px; }
+  .lb-r2 { width: 190px; height: 190px; }
+  .lb-r3 { width: 266px; height: 266px; }
+  .lb-orbit-pill {
+    position: absolute;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: rgba(28, 32, 28, 0.88);
+    border: 1px solid rgba(244, 241, 234, 0.14);
+    font-size: 10.5px;
+    color: rgba(244, 241, 234, 0.84);
+    animation: llFloatY 4.5s ease-in-out infinite alternate;
+  }
+  .lb-op-1 { top: 20px; right: 24px; }
+  .lb-op-2 { bottom: 18px; left: 26px; animation-delay: -2s; }
+  .lb-sat {
+    position: absolute;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: #f8f6f1;
+    background: #1b221c;
+    border: 1.5px solid rgba(76, 185, 131, 0.65);
+    box-shadow: 0 0 18px rgba(76, 185, 131, 0.34);
+    animation: llFloatY 5s ease-in-out infinite alternate;
+  }
+  .lb-sat-1 { top: 30px; left: 32px; }
+  .lb-sat-2 { bottom: 26px; right: 32px; border-color: rgba(240, 164, 66, 0.7); box-shadow: 0 0 18px rgba(240, 164, 66, 0.32); animation-delay: -1.6s; }
+  .lb-sat-3 { top: 82px; right: 16px; border-color: rgba(224, 97, 62, 0.7); box-shadow: 0 0 18px rgba(224, 97, 62, 0.32); animation-delay: -3s; }
+  @keyframes llFloatY {
+    from { transform: translateY(-4px); }
+    to { transform: translateY(4px); }
+  }
+  .lb-check-card {
+    position: relative;
+    z-index: 3;
+    width: 214px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #f8f6f1;
+    color: #161614;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.52);
+  }
+  .lb-check-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #1e6b47;
+  }
+  .lb-check-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: #1e6b47;
+  }
+  .lb-check-card p {
+    margin: 0 0 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #3f3e39;
+  }
+  .lb-check-meta {
+    font-size: 10px;
+    font-weight: 600;
+    color: #161614;
+  }
+
+  /* Card 4: Vertical 4-Step Pipeline + Glowing Spline */
+  .lb-spline-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .lb-beacon-ring {
+    transform-origin: 338px 36px;
+    animation: llBeacon 2.4s ease-in-out infinite;
+  }
+  @keyframes llBeacon {
+    0%, 100% { opacity: 0.18; transform: scale(0.9); }
+    50% { opacity: 0.48; transform: scale(1.28); }
+  }
+  .lb-node-stack {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .lb-node {
+    min-width: 158px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: rgba(244, 241, 234, 0.9);
+    background: rgba(18, 24, 19, 0.86);
+    border: 1px solid rgba(244, 241, 234, 0.14);
+    backdrop-filter: blur(8px);
+  }
+  .lb-node.is-end {
+    border-color: rgba(224, 97, 62, 0.52);
+    color: #f7b08e;
+    box-shadow: 0 0 22px rgba(224, 97, 62, 0.22);
+  }
+  .lb-node-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(244, 241, 234, 0.65);
+  }
+
+  /* Card 5: Interactive Backlit Suite List */
+  .lb-suite-stage { padding: 12px 18px; }
+  .lb-suite-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .lb-suite-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6.5px 11px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(244, 241, 234, 0.08);
+    color: rgba(244, 241, 234, 0.64);
+    text-decoration: none;
+    transition: background 220ms var(--ease-out), border-color 220ms var(--ease-out), color 220ms var(--ease-out), transform 220ms var(--ease-out);
+  }
+  .lb-suite-row.is-active {
+    background: linear-gradient(90deg, rgba(224, 97, 62, 0.24) 0%, rgba(240, 164, 66, 0.12) 60%, rgba(76, 185, 131, 0.1) 100%);
+    border-color: rgba(240, 164, 66, 0.42);
+    color: #f8f6f1;
+    transform: translateX(3px);
+    box-shadow: 0 8px 24px -10px rgba(224, 97, 62, 0.45);
+  }
+  .lb-suite-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: rgba(244, 241, 234, 0.06);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .lb-suite-row.is-active .lb-suite-ico {
+    background: rgba(224, 97, 62, 0.25);
+    color: #f7b08e;
+  }
+  .lb-suite-name { font-size: 13px; font-weight: 600; flex: 1; }
+  .lb-suite-tag { font-size: 10.5px; opacity: 0.72; }
+  .lb-suite-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: transparent;
+    transition: background 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .lb-suite-row.is-active .lb-suite-dot {
+    background: #f0a442;
+    box-shadow: 0 0 10px #f0a442;
+  }
+
+  /* === MARKETPLACE DIRECTORY === */
+  .hm-mp-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 640px) {
+    .hm-mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 980px) {
+    .hm-mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .hm-mp-card {
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-decoration: none;
+    transition: border-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hm-mp-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+  }
+  .hm-mp-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hm-mp-top strong { font-size: 16px; font-weight: 600; color: var(--text); }
+  .hm-mp-top span { font-size: 12px; color: var(--primary-text); }
+  .hm-mp-card p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); flex: 1; }
+  .hm-mp-portal { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+
+  /* === WHO IT IS FOR === */
+  .hm-audience-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  @media (min-width: 860px) {
+    .hm-audience-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .hm-audience-card {
+    padding: 28px;
+    border-radius: 18px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .hm-aud-eyebrow {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary-text);
+  }
+  .hm-audience-card h3 { margin: 0; font-size: 22px; line-height: 1.22; }
+  .hm-audience-card p { margin: 0; font-size: 14.5px; line-height: 1.58; color: var(--text-secondary); flex: 1; }
+  .hm-aud-foot {
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hm-inline-link {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-text);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hm-inline-link:hover { color: var(--primary); text-decoration: underline; }
+  }
+
+  /* === INTERNAL SEO HUB (TOOLS & GUIDES) === */
+  .hm-seo-hub {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hm-seo-hub-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .hm-seo-hub-head h2 {
+    margin: 0;
+    font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+    line-height: 1.15;
+  }
+  .hm-seo-hub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+  .hm-quick-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hm-quick-tools a.chip {
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 160ms var(--ease-standard), color 160ms var(--ease-standard);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hm-quick-tools a.chip:hover {
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+  }
+  .hm-guides-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 720px) {
+    .hm-guides-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1020px) {
+    .hm-guides-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .hm-guide-mini {
+    padding: 18px;
+    border-radius: 14px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-decoration: none;
+    transition: border-color 180ms var(--ease-standard), transform 180ms var(--ease-standard);
+  }
+  .hm-guide-mini span {
+    font-size: 11.5px;
+    color: var(--primary-text);
+  }
+  .hm-guide-mini strong {
+    font-size: 14.5px;
+    line-height: 1.4;
+    color: var(--text);
+    font-weight: 600;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hm-guide-mini:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+  }
+
+  /* === FAQ === */
+  .hm-faq-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .hm-faq-grid {
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 56px;
+    }
+  }
+  .hm-faq-left h2 { margin: 0 0 12px; font-size: clamp(1.85rem, 3.2vw, 2.5rem); }
+  .hm-faq-left p { margin: 0 0 24px; font-size: 15.5px; line-height: 1.58; color: var(--text-secondary); }
+  .hm-trust-ledger {
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .hm-trust-ledger > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+  }
+  .hm-trust-ledger span { color: var(--muted); }
+  .hm-trust-ledger strong { font-weight: 500; color: var(--text); }
+
+  /* === STAGE 9: FULL-BLEED LUMINOUS AURORA CTA CLOSER === */
+  .hm-aurora-closer {
+    position: relative;
+    overflow: hidden;
+    padding: 96px 0;
+    margin-bottom: -80px;
+    background: #f5ece0;
+    color: #161614;
+    border-top: 1px solid var(--border);
+  }
+  [data-theme='dark'] .hm-aurora-closer {
+    background: #171512;
+    color: #f8f6f1;
+  }
+  .hm-aurora-canvas {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .hm-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(74px);
+    opacity: 0.85;
+  }
+  .hm-blob-1 {
+    width: 620px;
+    height: 460px;
+    top: -120px;
+    left: -80px;
+    background: radial-gradient(circle, rgba(244, 178, 88, 0.72), transparent 70%);
+    animation: llDriftA 13s ease-in-out infinite alternate;
+  }
+  .hm-blob-2 {
+    width: 640px;
+    height: 480px;
+    bottom: -140px;
+    right: -60px;
+    background: radial-gradient(circle, rgba(224, 97, 62, 0.56), transparent 70%);
+    animation: llDriftB 15s ease-in-out infinite alternate;
+  }
+  .hm-blob-3 {
+    width: 520px;
+    height: 380px;
+    top: 12%;
+    left: 44%;
+    background: radial-gradient(circle, rgba(102, 212, 152, 0.44), transparent 72%);
+    animation: llDriftA 17s ease-in-out infinite alternate-reverse;
+  }
+  [data-theme='dark'] .hm-blob {
+    opacity: 0.42;
+  }
+  .hm-aurora-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 680px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .hm-aurora-kicker {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-text);
+  }
+  .hm-aurora-inner h2 {
+    margin: 0;
+    font-size: clamp(2.4rem, 5vw, 4.1rem);
+    line-height: 1.05;
+    color: inherit;
+  }
+  .hm-aurora-inner p {
+    margin: 0 0 8px;
+    font-size: 16.5px;
+    line-height: 1.56;
+    color: color-mix(in srgb, currentColor 74%, transparent);
+    max-width: 52ch;
+  }
+  .hm-aurora-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+  }
+  .hm-aurora-sec {
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(22, 22, 20, 0.16);
+    color: #161614;
+  }
+  [data-theme='dark'] .hm-aurora-sec {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(248, 246, 241, 0.22);
+    color: #f8f6f1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hm-aura-crescent,
+    .hm-aura-orb-left,
+    .hm-aura-orb-right,
+    .hm-ribbon-track,
+    .lb-mq-left,
+    .lb-mq-right,
+    .lb-orbit-pill,
+    .lb-sat,
+    .lb-beacon-ring,
+    .hm-blob-1,
+    .hm-blob-2,
+    .hm-blob-3 {
+      animation: none !important;
+    }
   }
 </style>

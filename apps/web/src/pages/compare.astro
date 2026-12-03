@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRODUCT_COUNTS } from '../data/catalog';
+
+const principles = [
+  {
+    title: 'Built for real marketplace rules',
+    body: `Instead of generic copy you still have to trim by hand, ListLift formats titles, bullets, and search terms directly for ${PRODUCT_COUNTS.marketplaces} portals, including Flipkart 200-char, Meesho 150-char, Amazon 250-byte UTF-8, and Etsy 13×20-char tags.`,
+  },
+  {
+    title: 'Fills your seller form in one click',
+    body: `Most listing tools stop at copy-paste. Our ${PRODUCT_COUNTS.extensionSizeKb} KB Chrome/Edge Auto-Fill extension fills matched inputs directly inside your logged-in portal tab without storing passwords or touching payment fields.`,
+  },
+  {
+    title: 'India-first and global together',
+    body: `HSN & GST slabs, Indian marketplaces (Flipkart, Meesho, Amazon.in), and global channels (Shopify, Etsy, eBay, Walmart, Shopee) live in one workspace across ${PRODUCT_COUNTS.languages} languages.`,
+  },
+  {
+    title: '14-day free trial before you decide',
+    body: `Test ${PRODUCT_COUNTS.freeDailyRuns} generations a day for 14 days alongside all ${PRODUCT_COUNTS.freeBrowserTools} browser seller utilities with no credit card required.`,
+  },
+];
+---
+
+<BaseLayout
+  title="Why Sellers Choose ListLift for 9 Marketplaces"
+  description="Compare how ListLift handles exact limits for 9 marketplaces, 1-click Auto-Fill with zero passwords, 12 free tools, and a 14-day free trial."
+  canonicalPath="/compare"
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span aria-current="page">Why ListLift</span>
+    </nav>
+
+    <header class="ap-page-head" data-hero-in>
+      <span class="chip">Why ListLift</span>
+      <h1>Less rewriting. Faster publishing.</h1>
+      <p>
+        ListLift focuses on the parts of listing that actually slow sellers down: exact portal limits, clean buyer facts, and getting copy into your seller form without manual typing.
+      </p>
+    </header>
+
+    <div class="ap-inc-grid" data-stagger>
+      {principles.map((p) => (
+        <article class="ll-surface ap-inc-item">
+          <h3>{p.title}</h3>
+          <p>{p.body}</p>
+        </article>
+      ))}
+    </div>
+
+    <div class="ll-surface cmp-cta" data-reveal>
+      <div>
+        <h2>Test it on one of your own photos.</h2>
+        <p class="muted">14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations per day &middot; No card required.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <a href="/studio" class="btn btn-primary">Start 14-day free trial</a>
+        <a href="/pricing" class="btn btn-secondary">See plans</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .cmp-cta {
+    margin-top: 48px;
+    padding: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .cmp-cta h2 { margin: 0 0 6px; font-size: 26px; }
+  .cmp-cta p { margin: 0; font-size: 15px; }
+</style>

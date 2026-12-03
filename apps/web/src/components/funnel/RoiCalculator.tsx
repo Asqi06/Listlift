@@ -1,76 +1,100 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import {
+  PRODUCT_COUNTS,
+  formatMoney,
+  recommendPlanForVolume,
+  type CurrencyCode,
+} from '../../data/catalog';
+import { isIndiaGeo, trackEvent } from '../../lib/analytics';
+
+const PRESETS = [
+  { label: 'Solo seller', skus: 25, channels: 2 },
+  { label: 'Growing brand', skus: 80, channels: 4 },
+  { label: 'Agency or VA', skus: 220, channels: 6 },
+] as const;
 
 export default function RoiCalculator() {
   const [skus, setSkus] = useState(60);
   const [channels, setChannels] = useState(3);
-  const [currency, setCurrency] = useState<'USD' | 'INR'>('USD');
+  const [currency, setCurrency] = useState<CurrencyCode>('INR');
+
+  useEffect(() => {
+    if (!isIndiaGeo()) setCurrency('USD');
+  }, []);
 
   const totalVariants = skus * channels;
-  // PRD Section 3 honest math: 25 min manual vs 5 min review-only = 20 min saved per listing
-  const hoursSaved = Math.round((totalVariants * 20) / 60);
-  const hourlyRate = currency === 'USD' ? 12 : 400;
+  const manualHours = Math.round((totalVariants * PRODUCT_COUNTS.manualMinutesPerListing) / 60);
+  const listliftHours = Math.max(
+    1,
+    Math.round((totalVariants * PRODUCT_COUNTS.listliftMinutesPerListing) / 60),
+  );
+  const hoursSaved = Math.max(1, manualHours - listliftHours);
+  const hourlyRate = currency === 'USD' ? 15 : 400;
   const labourSaved = hoursSaved * hourlyRate;
 
-  const recommendedTier = totalVariants > 280 || channels >= 4 ? 'Business' : 'Pro';
-  const planCost =
-    recommendedTier === 'Business'
-      ? currency === 'USD'
-        ? 19.9
-        : 799
-      : currency === 'USD'
-        ? 7.5
-        : 249;
+  const plan = recommendPlanForVolume(totalVariants);
+  const priceObj = currency === 'INR' ? plan.priceInr : plan.priceUsd;
+  const planMonthlyCost = priceObj.annual;
+  const annualSavings = formatMoney(priceObj.annualSavings, currency);
+  const costPerListing = planMonthlyCost / Math.max(1, totalVariants);
+  const listliftBarPct = Math.max(
+    8,
+    Math.round((listliftHours / Math.max(1, manualHours)) * 100),
+  );
 
-  const fmt = (val: number) =>
-    currency === 'USD'
-      ? `$${val.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-      : `₹${val.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-
-  const fmtPlan = (val: number) =>
-    currency === 'USD' ? `$${val.toFixed(2).replace(/\.00$/, '')}` : `₹${val}`;
+  const fmtUnit = (val: number) =>
+    currency === 'USD' ? `$${val.toFixed(3)}` : `₹${val.toFixed(2)}`;
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-        gap: '24px',
-        alignItems: 'stretch',
-      }}
-    >
-      {/* Left: Tactile Sliders */}
-      <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong style={{ fontSize: '1rem' }}>Estimate your monthly savings</strong>
-          <div style={{ display: 'flex', gap: '4px', padding: '3px', borderRadius: '8px', background: 'var(--subtle)' }}>
-            {(['USD', 'INR'] as const).map((c) => (
+    <div class="roi-grid" id="roi-calculator">
+      {/* Left: Inputs */}
+      <div class="card roi-panel">
+        <div class="roi-head">
+          <h3>Your monthly catalog volume</h3>
+          <div class="ll-segmented" role="group" aria-label="Calculator currency">
+            <span
+              class="ll-segmented-thumb"
+              data-pos={currency === 'INR' ? '0' : '1'}
+              aria-hidden="true"
+            />
+            {(['INR', 'USD'] as const).map((c) => (
               <button
                 key={c}
                 type="button"
+                class="ll-segmented-btn"
                 onClick={() => setCurrency(c)}
                 aria-pressed={currency === c}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  background: currency === c ? 'var(--surface)' : 'transparent',
-                  color: currency === c ? 'var(--text)' : 'var(--muted)',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  boxShadow: currency === c ? 'var(--shadow-sm)' : 'none',
-                }}
               >
-                {c === 'USD' ? 'USD ($)' : 'INR (₹)'}
+                {c}
               </button>
             ))}
           </div>
         </div>
 
+        <div class="chip-group" role="group" aria-label="Seller presets">
+          {PRESETS.map((preset) => {
+            const active = skus === preset.skus && channels === preset.channels;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                class="chip"
+                aria-pressed={active}
+                onClick={() => {
+                  setSkus(preset.skus);
+                  setChannels(preset.channels);
+                }}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div class="field">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <label for="roi-skus">New or refreshed SKUs per month</label>
-            <span class="mono" style={{ fontWeight: 700, fontSize: '1rem' }}>{skus} SKUs</span>
+          <div class="roi-slider-top">
+            <label for="roi-skus">New or updated SKUs per month</label>
+            <span class="mono">{skus} SKUs</span>
           </div>
           <input
             id="roi-skus"
@@ -80,106 +104,232 @@ export default function RoiCalculator() {
             step={10}
             value={skus}
             onInput={(e) => setSkus(Number((e.target as HTMLInputElement).value))}
-            style={{ width: '100%', accentColor: 'var(--primary)', cursor: 'pointer' }}
+            style={{ width: '100%', cursor: 'pointer' }}
           />
-          <div class="muted mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-            <span>10 SKUs</span>
-            <span>200 SKUs</span>
-            <span>400 SKUs</span>
+          <div class="meta mono roi-slider-scale">
+            <span>10</span>
+            <span>200</span>
+            <span>400</span>
           </div>
         </div>
 
         <div class="field">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <div class="roi-slider-top">
             <label for="roi-channels">Marketplaces you sell on</label>
-            <span class="mono" style={{ fontWeight: 700, fontSize: '1rem' }}>{channels} channel{channels > 1 ? 's' : ''}</span>
+            <span class="mono">
+              {channels} of {PRODUCT_COUNTS.marketplaces} channels
+            </span>
           </div>
           <input
             id="roi-channels"
             type="range"
             min={1}
-            max={8}
+            max={PRODUCT_COUNTS.marketplaces}
             step={1}
             value={channels}
             onInput={(e) => setChannels(Number((e.target as HTMLInputElement).value))}
-            style={{ width: '100%', accentColor: 'var(--primary)', cursor: 'pointer' }}
+            style={{ width: '100%', cursor: 'pointer' }}
           />
-          <div class="muted mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
+          <div class="meta mono roi-slider-scale">
             <span>1</span>
-            <span>4</span>
-            <span>8 marketplaces</span>
+            <span>5</span>
+            <span>{PRODUCT_COUNTS.marketplaces}</span>
           </div>
         </div>
 
-        <p class="muted" style={{ margin: 'auto 0 0', fontSize: '0.8rem' }}>
-          Based on 25 min manual listing vs. 5 min review-only in ListLift (~20 min saved per variant). Illustrative estimate — validate with your own catalog.
+        <p class="meta roi-note">
+          Our estimate: {PRODUCT_COUNTS.manualMinutesPerListing} min manual writing &amp; pasting vs{' '}
+          {PRODUCT_COUNTS.listliftMinutesPerListing} min review &amp; 1-click Auto-Fill per channel
+          listing (at {formatMoney(hourlyRate, currency)}/hr catalog time).
         </p>
       </div>
 
-      {/* Right: Live ROI Ledger & Smart Tier Recommendation */}
-      <div
-        class="card-elevated"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: '18px',
-          borderColor: 'var(--border-strong)',
-        }}
-        aria-live="polite"
-      >
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+      {/* Right: Payback output */}
+      <div class="card-elevated roi-panel" aria-live="polite">
+        <div class="roi-stats">
           <div>
-            <div class="muted" style={{ fontSize: '0.8rem', fontWeight: 500 }}>Time saved / month</div>
-            <div class="mono" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.15, marginTop: '4px' }}>
-              {hoursSaved} hrs
+            <span class="meta">Time saved (est.)</span>
+            <strong class="mono roi-big">{hoursSaved} hrs</strong>
+            <span class="meta mono">per month</span>
+          </div>
+          <div>
+            <span class="meta">Catalog time value</span>
+            <strong class="mono roi-big roi-accent">{formatMoney(labourSaved, currency)}</strong>
+            <span class="meta mono">vs {formatMoney(planMonthlyCost, currency)}/mo</span>
+          </div>
+          <div>
+            <span class="meta">Effective cost</span>
+            <strong class="mono roi-big">{fmtUnit(costPerListing)}</strong>
+            <span class="meta mono">{totalVariants} listings/mo</span>
+          </div>
+        </div>
+
+        <div class="roi-bars">
+          <div class="roi-bar-row">
+            <div class="roi-slider-top">
+              <span class="muted">Manual writing &amp; pasting</span>
+              <span class="mono muted">{manualHours} hrs</span>
             </div>
-            <div class="muted mono" style={{ fontSize: '0.76rem', marginTop: '4px' }}>
-              {totalVariants} marketplace variants
+            <div class="roi-track">
+              <div class="roi-fill-muted" style={{ width: '100%' }} />
             </div>
           </div>
 
-          <div>
-            <div class="muted" style={{ fontSize: '0.8rem', fontWeight: 500 }}>Est. labour value saved</div>
-            <div class="mono" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.15, marginTop: '4px', color: 'var(--primary-text)' }}>
-              {fmt(labourSaved)}
+          <div class="roi-bar-row">
+            <div class="roi-slider-top">
+              <strong>ListLift {plan.name} + Auto-Fill</strong>
+              <span class="mono roi-accent">{listliftHours} hrs</span>
             </div>
-            <div class="muted mono" style={{ fontSize: '0.76rem', marginTop: '4px' }}>
-              vs. {fmtPlan(planCost)}/mo ({recommendedTier})
+            <div class="roi-track">
+              <div
+                class="roi-fill-active"
+                style={{
+                  transform: `scaleX(${listliftBarPct / 100})`,
+                }}
+              />
             </div>
           </div>
         </div>
 
-        <div
-          style={{
-            padding: '14px 16px',
-            borderRadius: '10px',
-            background: 'var(--subtle)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong style={{ fontSize: '0.92rem' }}>Best fit: ListLift {recommendedTier}</strong>
-            <span class="badge badge-pass">Save 20% annual</span>
+        <div class="roi-rec">
+          <div>
+            <strong>Recommended: ListLift {plan.name} (annual)</strong>
+            <p class="meta">
+              {plan.monthlyListings.toLocaleString('en-IN')} listings/mo · up to {plan.channelsPerPhoto} channels/photo · saves {annualSavings}/yr vs monthly
+            </p>
           </div>
-          <p class="muted" style={{ margin: 0, fontSize: '0.84rem' }}>
-            {recommendedTier === 'Business'
-              ? 'Includes 1,500 listings/mo, 500-row Bulk CSV, 3 team seats, priority queue, and API access.'
-              : 'Includes 300 listings/mo, all 8 marketplaces per run, 50-row Bulk CSV, brand voice, and BYOK.'}
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-          <a href={`/contact?plan=${recommendedTier.toLowerCase()}&billing=annual`} class="btn btn-primary" style={{ flex: '1 1 180px' }}>
-            Lock in {recommendedTier} ({fmtPlan(planCost)}/mo)
-          </a>
-          <a href="/studio" class="btn btn-secondary">
-            Try free first
+          <a
+            href={`/pricing?plan=${plan.id}`}
+            class="btn btn-primary btn-sm"
+            onClick={() =>
+              trackEvent('upgrade_click', {
+                source: 'roi_calculator',
+                plan: plan.id,
+                skus,
+                channels,
+              })
+            }
+          >
+            See {plan.name} ({formatMoney(planMonthlyCost, currency)}/mo)
           </a>
         </div>
       </div>
+
+      <style>{`
+        .roi-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 20px;
+          align-items: stretch;
+        }
+        @media (min-width: 900px) {
+          .roi-grid {
+            grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+          }
+        }
+        .roi-panel {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 20px;
+        }
+        .roi-head {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .roi-head h3 {
+          margin: 0;
+          font-size: 18px;
+        }
+        .roi-slider-top {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 12px;
+          font-size: 14px;
+        }
+        .roi-slider-scale {
+          display: flex;
+          justify-content: space-between;
+        }
+        .roi-note {
+          margin: 0;
+          line-height: 1.5;
+        }
+        .roi-stats {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+        }
+        @media (max-width: 480px) {
+          .roi-stats {
+            grid-template-columns: 1fr;
+          }
+        }
+        .roi-stats > div {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .roi-big {
+          font-size: 26px;
+          font-weight: 600;
+          line-height: 1.1;
+          color: var(--text);
+        }
+        .roi-accent {
+          color: var(--primary-text);
+        }
+        .roi-bars {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          padding: 16px;
+          border-radius: var(--radius-sm);
+          background: var(--surface);
+          border: 1px solid var(--border);
+        }
+        .roi-bar-row {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .roi-track {
+          width: 100%;
+          height: 10px;
+          border-radius: 4px;
+          background: var(--subtle);
+          overflow: hidden;
+        }
+        .roi-fill-muted {
+          height: 100%;
+          background: var(--border-strong);
+          border-radius: 4px;
+        }
+        .roi-fill-active {
+          width: 100%;
+          height: 100%;
+          background: var(--primary);
+          border-radius: 4px;
+          transform-origin: left center;
+          transition: transform var(--dur-mid) var(--ease-out);
+        }
+        .roi-rec {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding-top: 14px;
+          border-top: 1px solid var(--border);
+        }
+        .roi-rec p {
+          margin: 4px 0 0;
+        }
+      `}</style>
     </div>
   );
 }

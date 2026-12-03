@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
 import TitleGenerator from '../../components/tools/TitleGenerator.tsx';
 
 const jsonLd = {
@@ -12,32 +12,22 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout
+<ToolPageShell
   title="Ecommerce Title Generator + Limit Checker"
   description="Generate 5 marketplace-ready product titles for Etsy, Amazon, eBay, Shopify, Walmart, Flipkart, Meesho, and Shopee with live limit and keyword checks."
   jsonLd={jsonLd}
+  breadcrumb="Title Generator"
+  kicker="5 structured angles · live limit meters"
+  heading="Title generator and limit checker"
+  lead="Enter your product facts once to get 5 structured title angles fitted to your marketplace's character limit and mobile fold."
+  freeSummary="Free 5-angle title builder without signup"
+  noteHeading="How to pick the strongest title angle"
+  noteBody="Mobile shoppers see only the first 50 to 75 characters of a product title in search results. Front-load your primary product noun, material, and size so buyers know what you sell before truncation."
+  related={[
+    { href: '/tools/description-generator', tag: '3 tones', title: 'Description & Bullets', desc: 'Turn product specs into scannable bullets and copy.' },
+    { href: '/tools/tags-generator', tag: '250B UTF-8', title: 'Tags & Keywords', desc: 'Fill all 13 Etsy tags and Amazon backend search terms.' },
+    { href: '/tools/listing-score', tag: '0–100 score', title: 'Listing Score Linter', desc: 'Check repeated words and claim safety before upload.' },
+  ]}
 >
-  <div class="container" style="padding-top: var(--space-8);">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span>/</span>
-      <a href="/tools/">Tools</a>
-      <span>/</span>
-      <span aria-current="page">Title Generator</span>
-    </nav>
-
-    <h1>Title Generator + Checker</h1>
-    <p class="muted" style="max-width: 66ch; margin-bottom: var(--space-6);">
-      Enter your product facts once and get 5 structured title angles fitted to your chosen marketplace's exact character limit and style guidelines.
-    </p>
-
-    <TitleGenerator client:load />
-
-    <section class="card" style="margin-top: var(--space-10);">
-      <h2>How to pick the strongest title angle</h2>
-      <p class="muted">
-        Mobile shoppers see only the first 50–75 characters of a product title in search results. Front-load your primary product noun, material, and size so buyers immediately know what you sell without scrolling.
-      </p>
-    </section>
-  </div>
-</BaseLayout>
+  <TitleGenerator client:load />
+</ToolPageShell>

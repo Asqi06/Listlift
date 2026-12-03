@@ -1,0 +1,42 @@
+---
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
+import ProfitCalculator from '../../components/tools/ProfitCalculator.tsx';
+
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'ListLift Marketplace Profit, Fee and GST/VAT Calculator',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  url: `${origin}/tools/profit-calculator`,
+  description:
+    'Free ecommerce profit margin and marketplace fee calculator for Amazon, Etsy, eBay, Shopify, Walmart, Flipkart, Meesho, and Shopee in 6 currencies.',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+
+<ToolPageShell
+  title="Marketplace Profit, Fee & GST/VAT Calculator"
+  description="Calculate net profit, referral fees, shipping, GST/VAT, ROI, and break-even ROAS across Amazon, Flipkart, Meesho, Etsy, Shopify, eBay, and Walmart."
+  canonicalPath="/tools/profit-calculator"
+  jsonLd={jsonLd}
+  breadcrumb="Profit & Fee Calculator"
+  kicker="6 currencies · 8 global marketplaces"
+  heading="Global profit and fee calculator"
+  lead="Check referral fees, shipping, GST/VAT, net margin, and break-even Ad ROAS before pricing."
+  steps={[
+    { title: 'Pick currency & marketplace', hint: 'Presets load standard referral and payment fee rates.' },
+    { title: 'Enter price, COGS & shipping', hint: 'Include optional ad spend (TACOS) and GST/VAT.' },
+    { title: 'Read net margin & ROAS', hint: 'See exact deductions and break-even ad return live.' },
+  ]}
+  noteHeading="How listing quality protects unit margin"
+  noteBody="When a listing misses backend search terms, Etsy tag slots, or clear spec bullets, sellers end up bidding harder on ads, which pushes TACOS up and shrinks net profit. Fixing titles, attributes, and claim safety before launch lifts organic impressions and lowers break-even ROAS."
+  related={[
+    { href: '/tools/hsn-gst-calculator', tag: '0%–28% slabs', title: 'HSN & GST/VAT Calculator', desc: 'Compute exact CGST, SGST, IGST, or VAT splits.' },
+    { href: '/tools/volumetric-weight', tag: '÷5000 / ÷6000', title: 'Volumetric Weight', desc: 'Check dimensional courier weight slabs before shipping.' },
+    { href: '/studio', tag: 'Photo → 9 channels', title: 'Listing Studio', desc: 'Generate margin-aware listings from one photo.' },
+  ]}
+>
+  <ProfitCalculator client:load />
+</ToolPageShell>

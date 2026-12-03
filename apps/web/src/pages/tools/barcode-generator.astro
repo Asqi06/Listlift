@@ -1,0 +1,22 @@
+---
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
+import BarcodeGenerator from '../../components/tools/BarcodeGenerator.tsx';
+---
+
+<ToolPageShell
+  title="Free EAN-13 Barcode & SKU Label Generator"
+  description="Generate scannable EAN-13 product barcodes with automatic check-digit calculation, SKU header, and MRP line. Free print-ready SVG download with zero signup."
+  breadcrumb="Barcode Generator"
+  kicker="Print-ready vector SVG · auto check digit"
+  heading="EAN-13 barcode and SKU label generator"
+  lead="Enter any 12-digit GTIN/EAN prefix to compute the valid check digit and download a crisp, scannable SVG label with SKU and MRP."
+  freeSummary="Unlimited scannable EAN-13 vector barcode downloads without signup"
+  proSummary="Generate matching SKU spreadsheets and all 9 marketplace listings in Studio"
+  related={[
+    { href: '/tools/sku-generator', tag: 'CSV export', title: 'Batch SKU Generator', desc: 'Create structured color/size variant SKUs with duplicate checks.' },
+    { href: '/tools/volumetric-weight', tag: '÷5000 / ÷6000', title: 'Volumetric Weight', desc: 'Calculate chargeable shipping weight from box dimensions.' },
+    { href: '/cross-list', tag: 'Up to 500 SKUs', title: 'Cross-List CSV Converter', desc: 'Convert catalogs between Shopify, Amazon, and Flipkart.' },
+  ]}
+>
+  <BarcodeGenerator client:load />
+</ToolPageShell>

@@ -7,19 +7,38 @@ import {
   generateStudioListings,
   parseQuickProductInput,
   scoreListing,
+  SUPPORTED_LANGUAGES,
   type LiveStudioGenerateResult,
   type SimilarProductInsight,
   type StudioGenerateResult,
+  type SupportedLanguageCode,
 } from '@listlift/core';
 import QuickPhotoBar, { type UploadedPhoto } from './QuickPhotoBar';
 import ScoreRing from '../lift/ScoreRing';
 import PhotoScanSequence from '../lift/PhotoScanSequence';
 import ClaimSafetyHighlighter from '../lift/ClaimSafetyHighlighter';
 import LimitMeter from '../lift/LimitMeter';
-import { createSampleProductPhoto, getGeoOrderedMarketIds, trackEvent } from '../../lib/analytics';
+import MarketplaceLogo from '../lift/MarketplaceLogo';
+import { createSampleProductPhoto, getGeoOrderedMarketIds, isIndiaGeo, trackEvent } from '../../lib/analytics';
+import { enhanceProductPhotoLocally } from '../../lib/localStudioEnhancer';
+import { PLANS, PRODUCT_COUNTS } from '../../data/catalog';
 
 const SKILLS = getAllMarketplaceSkills();
-const FREE_MAX_MARKETS = 2;
+const FREE_MAX_MARKETS = PRODUCT_COUNTS.freeChannelsPerRun;
+const IS_DEV = Boolean(import.meta.env.DEV);
+const PRO_PLAN = PLANS.find((p) => p.id === 'pro')!;
+
+const MARKET_FEE_PCT: Record<string, number> = {
+  amazon: 15,
+  flipkart: 16,
+  etsy: 9.5,
+  shopify: 2.9,
+  meesho: 0,
+  ebay: 13.25,
+  walmart: 15,
+  shopee: 8,
+  custom: 2.5,
+};
 
 const CATEGORIES = [
   '',
@@ -33,8 +52,16 @@ const CATEGORIES = [
   'Handmade & Gifts',
 ];
 
+function LockIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style={{ flexShrink: 0, color: 'var(--muted)' }}>
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
 export default function ListingStudio() {
-  // 100% blank by default — zero prewritten specs, zero frontend API keys
   const [photo, setPhoto] = useState<UploadedPhoto | null>(null);
   const [quickInput, setQuickInput] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -49,17 +76,26 @@ export default function ListingStudio() {
   const [urlsText, setUrlsText] = useState('');
   const [orderedSkills, setOrderedSkills] = useState(SKILLS);
   const [selectedMarkets, setSelectedMarkets] = useState<MarketplaceId[]>(['etsy', 'amazon']);
-  const [language, setLanguage] = useState<'en' | 'hi' | 'es' | 'pt' | 'id'>('en');
+  const [channelLimitNudge, setChannelLimitNudge] = useState(false);
+  const [language, setLanguage] = useState<SupportedLanguageCode>('en');
   const [tone, setTone] = useState<'neutral' | 'premium' | 'playful'>('neutral');
+  const [indiaGeo, setIndiaGeo] = useState(false);
+  const [unitCogs, setUnitCogs] = useState<number>(250);
+  const [targetMarginPct, setTargetMarginPct] = useState<number>(30);
+  const [aiImgStyle, setAiImgStyle] = useState<'clean-white' | 'lifestyle-studio' | 'warm-editorial' | 'infographic-ready'>('clean-white');
+  const [aiImgLoading, setAiImgLoading] = useState(false);
+  const [aiImgUrl, setAiImgUrl] = useState<string | null>(null);
+  const [aiImgError, setAiImgError] = useState<string | null>(null);
 
   const [engineUsed, setEngineUsed] = useState<string>('');
   const [imageAnalysis, setImageAnalysis] = useState<string | null>(null);
   const [imageMismatch, setImageMismatch] = useState<string | null>(null);
   const [similarProducts, setSimilarProducts] = useState<SimilarProductInsight[]>([]);
-  const [usageQuota, setUsageQuota] = useState<{ used: number; limit: number; remaining: number }>({
+  const [usageQuota, setUsageQuota] = useState<{ used: number; limit: number; remaining: number; unlimited?: boolean }>({
     used: 0,
-    limit: 3,
-    remaining: 3,
+    limit: IS_DEV ? 999999 : 3,
+    remaining: IS_DEV ? 999999 : 3,
+    unlimited: IS_DEV,
   });
   const [limitReached, setLimitReached] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -74,10 +110,10 @@ export default function ListingStudio() {
 
   useEffect(() => {
     try {
+      setIndiaGeo(isIndiaGeo());
       const saved = localStorage.getItem('ll_studio_history');
       if (saved) setHistory(JSON.parse(saved));
 
-      // Geo-order marketplace chips (India -> Flipkart/Meesho/Amazon first; Global -> Etsy/Amazon/eBay first)
       const geoIds = getGeoOrderedMarketIds();
       const sorted = geoIds
         .map((id) => SKILLS.find((s) => s.marketplace === id))
@@ -99,7 +135,6 @@ export default function ListingStudio() {
         applyQuickParse(qParam.trim());
       }
 
-      // Pick up photo dropped in Hero Smart Command Bar
       const cmdPhotoRaw = sessionStorage.getItem('ll_cmd_photo');
       if (cmdPhotoRaw) {
         sessionStorage.removeItem('ll_cmd_photo');
@@ -157,11 +192,16 @@ export default function ListingStudio() {
 
   const toggleMarket = (id: MarketplaceId) => {
     setSelectedMarkets((prev) => {
-      if (prev.includes(id)) return prev.length > 1 ? prev.filter((m) => m !== id) : prev;
-      if (prev.length >= FREE_MAX_MARKETS) {
-        showToast(`Free plan includes up to ${FREE_MAX_MARKETS} marketplaces per run — Upgrade to Pro for all 8 at once.`);
+      if (prev.includes(id)) {
+        setChannelLimitNudge(false);
+        return prev.length > 1 ? prev.filter((m) => m !== id) : prev;
+      }
+      if (!IS_DEV && !usageQuota.unlimited && prev.length >= FREE_MAX_MARKETS) {
+        setChannelLimitNudge(true);
+        trackEvent('paywall_view', { trigger: 'studio_channel_cap' });
         return prev;
       }
+      setChannelLimitNudge(false);
       return [...prev, id];
     });
   };
@@ -170,7 +210,7 @@ export default function ListingStudio() {
     const targetMarkets = marketsOverride && marketsOverride.length > 0 ? marketsOverride : selectedMarkets;
     const typedText = (productName || quickInput).trim();
     if (!photo && typedText.length < 2) {
-      setErrorMsg('Upload a product photo (recommended) or enter at least 1 line describing your product.');
+      setErrorMsg('Upload a product photo or enter at least one line describing your product.');
       return;
     }
 
@@ -208,21 +248,21 @@ export default function ListingStudio() {
       const data = (await res.json()) as LiveStudioGenerateResult & {
         error?: string;
         limitReached?: boolean;
-        usage?: { used: number; limit: number; remaining: number };
+        usage?: { used: number; limit: number; remaining: number; unlimited?: boolean };
       };
 
       if (res.status === 429 || data.limitReached) {
         setIsGenerating(false);
         setLimitReached(true);
         setUsageQuota({ used: data.usage?.used ?? 3, limit: data.usage?.limit ?? 3, remaining: 0 });
-        setErrorMsg(data.error || 'Daily free limit reached. Upgrade to Pro for unlimited listings.');
+        setErrorMsg(data.error || 'Daily free credits used. Upgrade to Pro for 300 listings per month.');
         trackEvent('limit_hit', { tool: 'studio' });
         trackEvent('paywall_view', { trigger: 'limit_hit' });
         return;
       }
 
       if (!res.ok || !data.listings) {
-        throw new Error(data.error || 'Our listing engine is temporarily busy. Please try again in a moment.');
+        throw new Error(data.error || 'Listing engine is temporarily busy. Please try again in a moment.');
       }
 
       setResult(data);
@@ -241,7 +281,6 @@ export default function ListingStudio() {
         score: first?.score.score,
       });
 
-      // Auto-sync to Chrome Extension + localStorage immediately
       if (first) {
         const autoPayload = createAutoFillPayload(first);
         try { localStorage.setItem('listlift_autofill_latest', JSON.stringify(autoPayload)); } catch {}
@@ -251,19 +290,19 @@ export default function ListingStudio() {
       try {
         const entry = {
           id: data.id,
-          productName: first?.title.slice(0, 48) || data.productName,
+          productName: first?.title.slice(0, 42) || data.productName,
           createdAt: data.createdAt,
           markets: data.listings.length,
         };
-        const next = [entry, ...history.filter((h) => h.id !== entry.id)].slice(0, 8);
+        const next = [entry, ...history.filter((h) => h.id !== entry.id)].slice(0, 6);
         setHistory(next);
         localStorage.setItem('ll_studio_history', JSON.stringify(next));
       } catch {}
 
-      showToast(`Generated ${data.listings.length} listing(s) & synced to Auto-Fill Agent`);
+      showToast(`Generated ${data.listings.length} listing(s) and synced to Auto-Fill`);
     } catch (err) {
       setIsGenerating(false);
-      const msg = err instanceof Error ? err.message : 'Our listing engine is temporarily busy. Please retry.';
+      const msg = err instanceof Error ? err.message : 'Listing engine is temporarily busy. Please retry.';
       if (photo && !typedText) {
         setResult(null);
         setErrorMsg(msg);
@@ -338,625 +377,962 @@ export default function ListingStudio() {
 
   const activeListing =
     result?.listings.find((l) => l.marketplace === activeMarket) ?? result?.listings[0] ?? null;
+  const isUnlimitedDev = IS_DEV || Boolean(usageQuota.unlimited);
+  const displayLimit = PRODUCT_COUNTS.freeDailyRuns;
+  const displayRemaining = isUnlimitedDev
+    ? displayLimit
+    : Math.max(0, Math.min(displayLimit, usageQuota.limit - usageQuota.used));
+  const proPrice = indiaGeo ? `₹${PRO_PLAN.priceInr.annual}/mo` : `$${PRO_PLAN.priceUsd.annual}/mo`;
+  const currencySym = indiaGeo ? '₹' : '$';
+  const activeFeePct = activeListing ? (MARKET_FEE_PCT[activeListing.marketplace] ?? 12) : 12;
+  const taxPct = indiaGeo ? 12 : 0;
+  const totalDeductFrac = (activeFeePct + taxPct + targetMarginPct) / 100;
+  const suggestedPrice = totalDeductFrac < 0.9 ? Math.ceil(unitCogs / (1 - totalDeductFrac)) : Math.ceil(unitCogs * 2.5);
+  const estimatedNetProfit = Math.max(0, Math.round(suggestedPrice * (1 - (activeFeePct + taxPct) / 100) - unitCogs));
+
+  const generateAiStudioImage = async () => {
+    if (!photo?.dataUrl) return;
+    setAiImgLoading(true);
+    setAiImgError(null);
+    try {
+      const res = await fetch('/api/v1/image-studio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageDataUrl: photo.dataUrl,
+          style: aiImgStyle,
+          productName: activeListing?.title || productName || 'Product',
+          marketplace: activeListing?.marketplace || 'amazon',
+        }),
+      });
+      const data = (await res.json()) as {
+        imageDataUrl?: string;
+        error?: string;
+        fallbackToLocal?: boolean;
+        cooldown?: boolean;
+      };
+      if (res.ok && data.imageDataUrl) {
+        setAiImgUrl(data.imageDataUrl);
+        showToast('AI Studio product shot ready!');
+        return;
+      }
+
+      // If cloud image-to-image models are cooling down or unavailable, run Exact-Product Local Studio (1600px)
+      // so the seller's real product is 100% preserved and NEVER replaced by a hallucinated object.
+      if (data.fallbackToLocal || res.status === 429 || res.status === 503) {
+        const localUrl = await enhanceProductPhotoLocally(photo.originalUrl || photo.dataUrl, aiImgStyle);
+        setAiImgUrl(localUrl);
+        setAiImgError(
+          data.cooldown
+            ? 'Cloud AI image-edit quota is cooling down — enhanced your exact product locally at 1600×1600px.'
+            : 'Rendered with Exact-Product Local Studio (1600×1600px) to keep your real product unchanged.',
+        );
+        showToast('Exact-product studio shot ready (1600×1600px)');
+        return;
+      }
+
+      throw new Error(data.error || 'Could not enhance product photo.');
+    } catch (err) {
+      // Final safety net: still render exact product locally if network hiccups
+      try {
+        const localUrl = await enhanceProductPhotoLocally(photo.originalUrl || photo.dataUrl, aiImgStyle);
+        setAiImgUrl(localUrl);
+        setAiImgError('Rendered locally at 1600×1600px so your exact product stays untouched.');
+      } catch {
+        setAiImgError(err instanceof Error ? err.message : 'Image enhancement unavailable.');
+      }
+    } finally {
+      setAiImgLoading(false);
+    }
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-      <form onSubmit={runPipeline} class="card-elevated" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <h2 style={{ margin: 0, fontSize: '1.3rem' }}>Upload a product photo — or type 1 line</h2>
-          <span class="muted" style={{ fontSize: '0.82rem' }}>
-            Photo-first inspection · Claim-safe &amp; marketplace-verified
-          </span>
-        </div>
+    <div>
+      <style>{`
+        .studio-shell {
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+          width: 100%;
+        }
+        .studio-status-bar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px 16px;
+          padding: 12px 16px;
+          border-radius: var(--radius-sm);
+          background: var(--surface);
+          border: 1px solid var(--border);
+          font-size: 14px;
+        }
+        .studio-mp-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 40px;
+          padding: 0 12px;
+          border-radius: var(--radius-sm);
+          border: 1px solid var(--border-strong);
+          background: var(--elevated);
+          color: var(--text);
+          font-family: var(--font-ui);
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+        }
+        .studio-mp-chip:hover {
+          border-color: var(--text);
+          background: var(--surface);
+        }
+        .studio-mp-chip[aria-pressed='true'] {
+          background: var(--ink-btn);
+          border-color: var(--ink-btn);
+          color: var(--ink-btn-text);
+        }
+        .studio-mp-chip.is-locked {
+          opacity: 0.72;
+        }
+        .studio-mp-check {
+          width: 16px;
+          height: 16px;
+          border-radius: 4px;
+          border: 1px solid var(--border-strong);
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+          font-size: 11px;
+          line-height: 1;
+        }
+        .studio-mp-chip[aria-pressed='true'] .studio-mp-check {
+          background: var(--volt);
+          border-color: var(--volt);
+          color: var(--volt-ink);
+          font-weight: 700;
+        }
+      `}</style>
 
-        {/* #1 Primary Input: Product Photo */}
-        <QuickPhotoBar
-          photo={photo}
-          onChange={setPhoto}
-          label="Drop or upload a product photo (primary — AI inspects the image directly, filename is ignored)"
-        />
-
-        {/* #2 Fallback / Optional Context Line */}
-        <div class="field">
-          <label for="st-quick">Optional text fallback or extra note (leave blank for pure photo inspection)</label>
-          <input
-            id="st-quick"
-            class="input"
-            value={quickInput}
-            onInput={(e) => applyQuickParse((e.target as HTMLInputElement).value)}
-            placeholder="e.g. Handloom pure cotton kurta blue size M pack of 1 for office..."
-          />
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-            <span class="muted" style={{ fontSize: '0.8rem' }}>
-              {category || material || sizeOrQuantity
-                ? <>Detected: <strong>{category || 'General'}</strong>{material ? ` · ${material}` : ''}{sizeOrQuantity ? ` · ${sizeOrQuantity}` : ''}</>
-                : 'Starts 100% blank so AI never hallucinates specs.'}
+      <div class="studio-shell">
+        {/* Clean Usage Status & Recent Runs Strip (Zero dev-mode leaks) */}
+        <div class="studio-status-bar">
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+            <span class="mono" style={{ fontWeight: 500, color: !isUnlimitedDev && displayRemaining === 0 ? 'var(--danger)' : 'var(--text)' }}>
+              {displayRemaining} of {displayLimit} free runs left today
             </span>
-            <button type="button" class="btn btn-ghost btn-sm" onClick={() => setShowAdvanced((s) => !s)}>
-              {showAdvanced ? 'Hide detailed fields' : 'Fine-tune facts & specs'}
-            </button>
+            <span class="meta">· Up to {FREE_MAX_MARKETS} marketplaces per free run</span>
           </div>
-        </div>
-
-        {showAdvanced && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
-              <div class="field">
-                <label for="st-name">Product name</label>
-                <input id="st-name" class="input" value={productName} onInput={(e) => setProductName((e.target as HTMLInputElement).value)} />
-              </div>
-              <div class="field">
-                <label for="st-brand">Brand</label>
-                <input id="st-brand" class="input" value={brand} onInput={(e) => setBrand((e.target as HTMLInputElement).value)} />
-              </div>
-              <div class="field">
-                <label for="st-cat">Category</label>
-                <select id="st-cat" class="select" value={category} onChange={(e) => setCategory((e.target as HTMLSelectElement).value)}>
-                  {CATEGORIES.map((c) => <option key={c} value={c}>{c || 'Auto-detect'}</option>)}
-                </select>
-              </div>
-              <div class="field">
-                <label for="st-mat">Material / Spec</label>
-                <input id="st-mat" class="input" value={material} onInput={(e) => setMaterial((e.target as HTMLInputElement).value)} />
-              </div>
-              <div class="field">
-                <label for="st-size">Size / Pack Count</label>
-                <input id="st-size" class="input" value={sizeOrQuantity} onInput={(e) => setSizeOrQuantity((e.target as HTMLInputElement).value)} />
-              </div>
-              <div class="field">
-                <label for="st-use">Audience / Use Case</label>
-                <input id="st-use" class="input" value={audienceOrUseCase} onInput={(e) => setAudienceOrUseCase((e.target as HTMLInputElement).value)} />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '12px' }}>
-              <div class="field">
-                <label for="st-facts">Hard facts to lock (one per line)</label>
-                <textarea id="st-facts" class="textarea" rows={3} value={hardFactsText} onInput={(e) => setHardFactsText((e.target as HTMLTextAreaElement).value)} />
-              </div>
-              <div class="field">
-                <label for="st-kw">Seed keywords (comma-separated)</label>
-                <input id="st-kw" class="input" value={keywordsText} onInput={(e) => setKeywordsText((e.target as HTMLInputElement).value)} />
-                <label for="st-lang" style={{ marginTop: '8px' }}>Output language</label>
-                <select id="st-lang" class="select" value={language} onChange={(e) => setLanguage((e.target as HTMLSelectElement).value as 'en' | 'hi' | 'es' | 'pt' | 'id')}>
-                  <option value="en">English (Global)</option>
-                  <option value="hi">Hindi / India English</option>
-                  <option value="es">Spanish</option>
-                  <option value="pt">Portuguese</option>
-                  <option value="id">Indonesian</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="chip-group">
-              {(['neutral', 'premium', 'playful'] as const).map((t) => (
-                <button key={t} type="button" class="chip" aria-pressed={tone === t} onClick={() => setTone(t)}>
-                  {t.charAt(0).toUpperCase() + t.slice(1)} tone
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
-            <span class="muted" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-              TARGET MARKETPLACES ({selectedMarkets.length}/{FREE_MAX_MARKETS} FREE)
-            </span>
-            <a href="/pricing" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>
-              Unlock all 8 at once with Pro →
-            </a>
-          </div>
-          <div class="chip-group" role="group" aria-label="Target marketplaces">
-            {orderedSkills.map((s) => (
-              <button key={s.marketplace} type="button" class="chip" aria-pressed={selectedMarkets.includes(s.marketplace)} onClick={() => toggleMarket(s.marketplace)}>
-                {s.display_name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {limitReached ? (
-          <LimitMeter used={usageQuota.limit} limit={usageQuota.limit} />
-        ) : errorMsg ? (
-          <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: '0.86rem', fontWeight: 500 }}>
-            {errorMsg}
-          </div>
-        ) : null}
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-            <button type="submit" class="btn btn-primary" disabled={isGenerating || limitReached}>
-              {isGenerating
-                ? 'Scanning photo & building listing…'
-                : `Generate ${selectedMarkets.length} Marketplace Listing${selectedMarkets.length > 1 ? 's' : ''}`}
-            </button>
-            {!photo && (
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                disabled={isGenerating}
-                onClick={() => {
-                  trackEvent('sample_click', { source: 'studio' });
-                  void createSampleProductPhoto().then((s) => {
-                    setPhoto(s);
-                    setAutoStartPending(true);
-                  });
-                }}
-              >
-                Try sample photo
-              </button>
-            )}
-          </div>
-          <LimitMeter used={usageQuota.used} limit={usageQuota.limit} />
-        </div>
-      </form>
-
-      {isGenerating && (
-        <PhotoScanSequence
-          photoDataUrl={photo?.dataUrl ?? null}
-          marketplaceNames={selectedMarkets.map((id) => SKILLS.find((s) => s.marketplace === id)?.display_name ?? id)}
-        />
-      )}
-
-      {result && activeListing && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} aria-live="polite">
-          {imageMismatch && (
-            <div class="card" style={{ background: 'var(--warning-soft)', borderColor: 'var(--warning)', color: 'var(--warning)', fontSize: '0.9rem' }}>
-              <strong>Image vs. Text Mismatch Detected:</strong> {imageMismatch}
-            </div>
-          )}
-
-          {imageAnalysis && (
-            <div class="card" style={{ background: 'var(--subtle)', fontSize: '0.88rem' }}>
-              <strong>Visual Inspection (from your photo):</strong>{' '}
-              <span class="muted">{imageAnalysis}</span>
-            </div>
-          )}
-
-          <div class="card-elevated" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-                <span class="badge badge-pass">
-                  {engineUsed || 'ListLift Vision Engine'}
-                </span>
-                <span class="muted" style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                  Rules verified {activeListing.lastVerified}
-                </span>
-              </div>
-              <div class="chip-group">
-                {result.listings.map((item) => (
-                  <button
-                    key={item.marketplace}
-                    type="button"
-                    class="chip"
-                    aria-pressed={item.marketplace === activeListing.marketplace}
-                    onClick={() => setActiveMarket(item.marketplace)}
-                  >
-                    <span>{item.marketplaceName}</span>
-                    <span class="mono" style={{ fontSize: '0.75rem', opacity: 0.85 }}>{item.score.score}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              {photo?.dataUrl && (
-                <img
-                  src={photo.dataUrl}
-                  alt="Product thumbnail"
-                  style={{ width: '58px', height: '58px', borderRadius: '10px', objectFit: 'cover', border: '1px solid var(--border)' }}
-                />
-              )}
-              <ScoreRing
-                score={
-                  scoreListing({
-                    marketplace: activeListing.marketplace as MarketplaceId,
-                    title: editableTitles[activeListing.marketplace] ?? activeListing.title,
-                    description: activeListing.longDescription,
-                    bullets: activeListing.bullets,
-                    tags: activeListing.tags,
-                    search_terms: activeListing.searchTerms,
-                    seo_title: activeListing.seoMeta.seoTitle,
-                    meta_description: activeListing.seoMeta.metaDescription,
-                    target_keywords: [],
-                  }).score
-                }
-                from={42}
-                size={84}
-                label="LIFT"
-              />
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '1rem' }}>Grade {activeListing.score.grade}</div>
-                <div class="muted" style={{ fontSize: '0.82rem' }}>SKU: <span class="mono">{activeListing.sku}</span></div>
-                {/* 1-Click Quick Convert to another marketplace */}
-                {!limitReached && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
-                    {(['flipkart', 'meesho', 'amazon', 'etsy', 'custom'] as MarketplaceId[])
-                      .filter((id) => !result.listings.some((l) => l.marketplace === id))
-                      .slice(0, 2)
-                      .map((id) => {
-                        const sk = SKILLS.find((s) => s.marketplace === id);
-                        if (!sk) return null;
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            class="btn btn-ghost btn-sm"
-                            style={{ padding: '2px 8px', height: 'auto', fontSize: '0.73rem' }}
-                            onClick={() => {
-                              setSelectedMarkets([id]);
-                              void executeGeneration([id]);
-                            }}
-                          >
-                            Convert to {sk.display_name} →
-                          </button>
-                        );
-                      })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Primary Editable Title + Live Claim-Safety Highlighter */}
-          <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <strong>Title ({activeListing.marketplaceName})</strong>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span class="badge badge-pass">
-                  {(editableTitles[activeListing.marketplace] ?? activeListing.title).length} chars
-                </span>
-                <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(editableTitles[activeListing.marketplace] ?? activeListing.title, 'Title')}>
-                  Copy
-                </button>
-              </div>
-            </div>
-            <input
-              class="input"
-              aria-label="Editable product title"
-              value={editableTitles[activeListing.marketplace] ?? activeListing.title}
-              onInput={(e) => setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: (e.target as HTMLInputElement).value }))}
-            />
-            <ClaimSafetyHighlighter
-              text={`${editableTitles[activeListing.marketplace] ?? activeListing.title} ${activeListing.shortDescription}`}
-              onSafeRewrite={(updated) => {
-                const nextTitle = updated.slice(0, (editableTitles[activeListing.marketplace] ?? activeListing.title).length + 24);
-                setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: nextTitle.trim() }));
-                showToast('Rewrote risky claim safely');
-              }}
-            />
-            {activeListing.alternateTitles.length > 0 && (
-              <details style={{ marginTop: '2px' }}>
-                <summary style={{ cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  Alternate title angles ({activeListing.alternateTitles.length}) — click to expand &amp; swap
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+            {history.length > 0 && (
+              <details style={{ position: 'relative' }}>
+                <summary class="meta" style={{ cursor: 'pointer', listStyle: 'none', color: 'var(--text)', fontWeight: 500 }}>
+                  Recent ({history.length}) ▾
                 </summary>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '8px' }}>
-                  {activeListing.alternateTitles.map((alt) => (
-                    <button
-                      key={alt}
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      style={{ justifyContent: 'flex-start', textAlign: 'left', height: 'auto', padding: '8px 10px' }}
-                      onClick={() => setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: alt }))}
-                    >
-                      {alt}
-                    </button>
+                <div
+                  class="card-elevated"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 8px)',
+                    zIndex: 25,
+                    width: '260px',
+                    padding: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                  }}
+                >
+                  {history.map((h) => (
+                    <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '12.5px', paddingBottom: '6px', borderBottom: '1px solid var(--border)' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>{h.productName}</span>
+                      <span class="mono meta" style={{ flexShrink: 0 }}>{h.markets}ch</span>
+                    </div>
                   ))}
                 </div>
               </details>
             )}
+            <a
+              href="/pricing"
+              style={{ fontSize: '13px', fontWeight: 500, color: 'var(--primary-text)', whiteSpace: 'nowrap' }}
+              onClick={() => trackEvent('upgrade_click', { source: 'studio_status_bar' })}
+            >
+              Pro ({proPrice}) · All {PRODUCT_COUNTS.marketplaces} channels →
+            </a>
           </div>
+        </div>
 
-          {/* Compact Openable Accordion Stack — Zero Clutter */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {/* 1. Marketplace-Specific Seller Portal Fields (Open by default) */}
-            {(() => {
-              const portalFields = buildMarketplacePortalFields(
-                { ...activeListing, title: editableTitles[activeListing.marketplace] ?? activeListing.title },
-                { imageAnalysis },
-              );
-              return (
-                <details class="card" open style={{ padding: '14px 16px' }}>
-                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: '0.96rem', listStyle: 'none' }}>
-                    <span>{activeListing.marketplaceName} Seller-Portal Fields ({portalFields.length} tailored fields)</span>
-                    <span class="badge badge-pass" style={{ fontSize: '0.72rem' }}>Ready to paste / auto-fill</span>
-                  </summary>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px', marginTop: '14px' }}>
-                    {portalFields.map((f) => (
-                      <div
-                        key={f.key}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '10px',
-                          border: '1px solid var(--border)',
-                          background: 'var(--subtle)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '6px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>
-                            {f.label}
-                            {f.required && <span style={{ color: 'var(--accent)', marginLeft: '4px' }}>*</span>}
-                          </span>
-                          <button type="button" class="btn btn-ghost btn-sm" style={{ padding: '2px 8px', height: 'auto', fontSize: '0.74rem' }} onClick={() => copyText(f.value, f.label)}>
-                            Copy
-                          </button>
-                        </div>
-                        <div style={{ fontSize: '0.85rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'var(--text)' }}>
-                          {f.value}
-                        </div>
-                        {f.hint && <span class="muted" style={{ fontSize: '0.73rem' }}>{f.hint}</span>}
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              );
-            })()}
+        {/* Main Workspace Column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+          <form onSubmit={runPipeline} class="card-elevated" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <QuickPhotoBar
+              photo={photo}
+              onChange={setPhoto}
+              disabled={isGenerating}
+              onTrySample={() => {
+                trackEvent('sample_click', { source: 'studio' });
+                void createSampleProductPhoto().then((s) => {
+                  setPhoto(s);
+                  setAutoStartPending(true);
+                });
+              }}
+              label="Drop a product photo here, or upload from phone or desktop"
+            />
 
-            {/* 2. Similar Products Analyzed & Benchmark Sources */}
-            <details class="card" style={{ padding: '14px 16px' }}>
-              <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: '0.96rem', listStyle: 'none' }}>
-                <span>Similar Products Analyzed &amp; Market Benchmark ({similarProducts.length || result.evidence.sources.length})</span>
-                <span class="muted" style={{ fontSize: '0.78rem' }}>
-                  {result.evidence.priceBand
-                    ? `Est. band: ${result.evidence.priceBand.currency} ${result.evidence.priceBand.min}–${result.evidence.priceBand.max}`
-                    : 'Click to open'}
+            <div class="field">
+              <label for="st-quick">Optional product line or extra spec</label>
+              <input
+                id="st-quick"
+                class="input"
+                value={quickInput}
+                onInput={(e) => applyQuickParse((e.target as HTMLInputElement).value)}
+                placeholder="e.g. Handloom pure cotton kurta blue size M pack of 1"
+              />
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <span class="meta">
+                  {category || material || sizeOrQuantity
+                    ? `Detected: ${category || 'General'}${material ? ` · ${material}` : ''}${sizeOrQuantity ? ` · ${sizeOrQuantity}` : ''}`
+                    : 'Leave blank for pure photo inspection.'}
                 </span>
-              </summary>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
-                <p class="muted" style={{ margin: 0, fontSize: '0.84rem' }}>
-                  Based on what we detected in your product, these comparable listings shaped your title structure, buyer keywords, and positioning:
-                </p>
-                {similarProducts.length > 0 ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
-                    {similarProducts.map((sp) => (
-                      <div key={sp.title} style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--subtle)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px', alignItems: 'flex-start' }}>
-                          <strong style={{ fontSize: '0.85rem', lineHeight: 1.35 }}>{sp.title}</strong>
-                          {sp.price && <span class="badge badge-neutral mono" style={{ flexShrink: 0 }}>{sp.price}</span>}
-                        </div>
-                        <span class="muted" style={{ fontSize: '0.74rem', textTransform: 'capitalize' }}>{sp.marketplace}</span>
-                        {sp.takeaways.length > 0 && (
-                          <ul style={{ margin: '2px 0 0', paddingLeft: '16px', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                            {sp.takeaways.map((t) => <li key={t}>{t}</li>)}
-                          </ul>
-                        )}
-                      </div>
+                <button type="button" class="btn btn-ghost btn-sm" onClick={() => setShowAdvanced((s) => !s)}>
+                  {showAdvanced ? 'Hide spec locks' : 'Lock facts and tone'}
+                </button>
+              </div>
+            </div>
+
+            {showAdvanced && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                  <div class="field">
+                    <label for="st-name">Product name</label>
+                    <input id="st-name" class="input" value={productName} onInput={(e) => setProductName((e.target as HTMLInputElement).value)} />
+                  </div>
+                  <div class="field">
+                    <label for="st-brand">Brand</label>
+                    <input id="st-brand" class="input" value={brand} onInput={(e) => setBrand((e.target as HTMLInputElement).value)} />
+                  </div>
+                  <div class="field">
+                    <label for="st-cat">Category</label>
+                    <select id="st-cat" class="select" value={category} onChange={(e) => setCategory((e.target as HTMLSelectElement).value)}>
+                      {CATEGORIES.map((c) => <option key={c} value={c}>{c || 'Auto-detect'}</option>)}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="st-mat">Material or finish</label>
+                    <input id="st-mat" class="input" value={material} onInput={(e) => setMaterial((e.target as HTMLInputElement).value)} />
+                  </div>
+                  <div class="field">
+                    <label for="st-size">Size or pack count</label>
+                    <input id="st-size" class="input" value={sizeOrQuantity} onInput={(e) => setSizeOrQuantity((e.target as HTMLInputElement).value)} />
+                  </div>
+                  <div class="field">
+                    <label for="st-use">Audience or use case</label>
+                    <input id="st-use" class="input" value={audienceOrUseCase} onInput={(e) => setAudienceOrUseCase((e.target as HTMLInputElement).value)} />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                  <div class="field">
+                    <label for="st-facts">Hard facts to lock (one per line)</label>
+                    <textarea id="st-facts" class="textarea" rows={3} value={hardFactsText} onInput={(e) => setHardFactsText((e.target as HTMLTextAreaElement).value)} />
+                  </div>
+                  <div class="field">
+                    <label for="st-kw">Seed keywords (comma-separated)</label>
+                    <input id="st-kw" class="input" value={keywordsText} onInput={(e) => setKeywordsText((e.target as HTMLInputElement).value)} />
+                    <label for="st-lang" style={{ marginTop: '8px' }}>Output language (9 languages)</label>
+                    <select id="st-lang" class="select" value={language} onChange={(e) => setLanguage((e.target as HTMLSelectElement).value as SupportedLanguageCode)}>
+                      {SUPPORTED_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>{l.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                  <div class="chip-group">
+                    {(['neutral', 'premium', 'playful'] as const).map((t) => (
+                      <button key={t} type="button" class="chip" aria-pressed={tone === t} onClick={() => setTone(t)}>
+                        {t.charAt(0).toUpperCase() + t.slice(1)} tone
+                      </button>
                     ))}
                   </div>
-                ) : (
-                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {result.evidence.sources.map((s) => (
-                      <li key={s.label}><strong>{s.title}</strong> {s.price ? `(${s.currency} ${s.price})` : ''}</li>
+                  <a href="/contact?plan=pro&billing=annual" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--primary-text)', fontWeight: 500 }}>
+                    <LockIcon />
+                    <span>Save custom Brand Voice in Pro</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Marketplace Picker — Uniform Chips with Clear Checkmark & Lock State */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text)' }}>
+                  Target marketplaces{' '}
+                  <span class="mono meta">
+                    ({selectedMarkets.length} / {FREE_MAX_MARKETS} on Free)
+                  </span>
+                </span>
+                <a
+                  href="/pricing"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 500, color: 'var(--primary-text)' }}
+                  onClick={() => trackEvent('upgrade_click', { source: 'studio_all_channels_link' })}
+                >
+                  <LockIcon />
+                  <span>Select all {PRODUCT_COUNTS.marketplaces} channels at once (Pro)</span>
+                </a>
+              </div>
+
+              <div class="chip-group" role="group" aria-label="Target marketplaces">
+                {orderedSkills.map((s) => {
+                  const isSelected = selectedMarkets.includes(s.marketplace);
+                  const showLock = !isSelected && selectedMarkets.length >= FREE_MAX_MARKETS && !isUnlimitedDev;
+                  return (
+                    <button
+                      key={s.marketplace}
+                      type="button"
+                      class={`studio-mp-chip ${showLock ? 'is-locked' : ''}`}
+                      aria-pressed={isSelected}
+                      aria-label={s.display_name}
+                      title={s.display_name}
+                      onClick={() => toggleMarket(s.marketplace)}
+                    >
+                      <span class="studio-mp-check" aria-hidden="true">
+                        {isSelected ? '✓' : ''}
+                      </span>
+                      <span>{s.display_name}</span>
+                      {showLock && <LockIcon />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {channelLimitNudge && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '12px 16px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--primary-soft)',
+                    border: '1px solid var(--border-strong)',
+                    fontSize: '13px',
+                  }}
+                >
+                  <span style={{ color: 'var(--text)' }}>
+                    Free runs generate up to {FREE_MAX_MARKETS} marketplaces at a time. Upgrade to Pro ({proPrice}) to generate all {PRODUCT_COUNTS.marketplaces} channels from one photo.
+                  </span>
+                  <a
+                    href="/pricing"
+                    class="btn btn-primary btn-sm"
+                    onClick={() => trackEvent('upgrade_click', { source: 'studio_channel_cap_banner' })}
+                  >
+                    Unlock all {PRODUCT_COUNTS.marketplaces} ({proPrice})
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {limitReached ? (
+              <LimitMeter used={usageQuota.limit} limit={usageQuota.limit} />
+            ) : errorMsg ? (
+              <div style={{ padding: '12px 16px', borderRadius: '8px', background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: '13px', fontWeight: 500 }}>
+                {errorMsg}
+              </div>
+            ) : null}
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                <button type="submit" class="btn btn-primary" disabled={isGenerating || limitReached}>
+                  {isGenerating
+                    ? 'Drafting listings…'
+                    : `Generate ${selectedMarkets.length} listing${selectedMarkets.length > 1 ? 's' : ''}`}
+                </button>
+              </div>
+
+              <a href="/cross-list" class="meta" style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>
+                Have a CSV? Open Cross-List →
+              </a>
+            </div>
+          </form>
+
+          {isGenerating && (
+            <PhotoScanSequence
+              photoDataUrl={photo?.dataUrl ?? null}
+              marketplaceNames={selectedMarkets.map((id) => SKILLS.find((s) => s.marketplace === id)?.display_name ?? id)}
+            />
+          )}
+
+          {result && activeListing && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} aria-live="polite">
+              {imageMismatch && (
+                <div class="card" style={{ background: 'var(--warning-soft)', borderColor: 'var(--warning)', color: 'var(--warning)', fontSize: '14px' }}>
+                  <strong style={{ fontWeight: 500 }}>Image vs text mismatch:</strong> {imageMismatch}
+                </div>
+              )}
+
+              {imageAnalysis && (
+                <div class="card" style={{ background: 'var(--subtle)', fontSize: '14px' }}>
+                  <strong style={{ fontWeight: 500 }}>Visual inspection:</strong>{' '}
+                  <span class="muted">{imageAnalysis}</span>
+                </div>
+              )}
+
+              <div class="card-elevated" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                    <span class="badge badge-pass">{engineUsed || 'ListLift Vision Engine'}</span>
+                    <span class="meta mono">Rules verified {activeListing.lastVerified}</span>
+                  </div>
+                  <div class="chip-group">
+                    {result.listings.map((item) => (
+                      <button
+                        key={item.marketplace}
+                        type="button"
+                        class="chip"
+                        aria-pressed={item.marketplace === activeListing.marketplace}
+                        aria-label={`${item.marketplaceName} (Score ${item.score.score})`}
+                        title={item.marketplaceName}
+                        onClick={() => setActiveMarket(item.marketplace)}
+                      >
+                        <MarketplaceLogo id={item.marketplace} height={17} />
+                        <span class="mono" style={{ fontSize: '12px', opacity: 0.8 }}>{item.score.score}</span>
+                      </button>
                     ))}
-                  </ul>
-                )}
-                {result.evidence.keywordGaps.length > 0 && (
-                  <div style={{ paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
-                    <div class="muted" style={{ fontSize: '0.75rem', fontWeight: 600, marginBottom: '6px' }}>HIGH-INTENT KEYWORDS EXTRACTED</div>
-                    <div class="chip-group">
-                      {result.evidence.keywordGaps.map((kw) => <span key={kw} class="badge badge-neutral">{kw}</span>)}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  {photo?.dataUrl && (
+                    <img
+                      src={photo.dataUrl}
+                      alt="Product thumbnail"
+                      style={{ width: '56px', height: '56px', borderRadius: '8px', objectFit: 'cover', border: '1px solid var(--border)' }}
+                    />
+                  )}
+                  <ScoreRing
+                    score={
+                      scoreListing({
+                        marketplace: activeListing.marketplace as MarketplaceId,
+                        title: editableTitles[activeListing.marketplace] ?? activeListing.title,
+                        description: activeListing.longDescription,
+                        bullets: activeListing.bullets,
+                        tags: activeListing.tags,
+                        search_terms: activeListing.searchTerms,
+                        seo_title: activeListing.seoMeta.seoTitle,
+                        meta_description: activeListing.seoMeta.metaDescription,
+                        target_keywords: [],
+                      }).score
+                    }
+                    from={42}
+                    size={76}
+                    label="Score"
+                  />
+                  <div>
+                    <div style={{ fontWeight: 500, fontSize: '15px' }}>Grade {activeListing.score.grade}</div>
+                    <div class="meta mono">SKU {activeListing.sku}</div>
+                    {!limitReached && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
+                        {(['flipkart', 'meesho', 'amazon', 'etsy', 'custom'] as MarketplaceId[])
+                          .filter((id) => !result.listings.some((l) => l.marketplace === id))
+                          .slice(0, 2)
+                          .map((id) => {
+                            const sk = SKILLS.find((s) => s.marketplace === id);
+                            if (!sk) return null;
+                            return (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  class="btn btn-ghost btn-sm"
+                                  style={{ padding: '4px 8px', minHeight: '28px', fontSize: '12px', gap: '6px' }}
+                                  aria-label={`Convert to ${sk.display_name}`}
+                                  title={`Convert to ${sk.display_name}`}
+                                  onClick={() => {
+                                    setSelectedMarkets([id]);
+                                    void executeGeneration([id]);
+                                  }}
+                                >
+                                  <span>Convert to</span>
+                                  <MarketplaceLogo id={sk.marketplace} height={14} />
+                                </button>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Editable Title + Claim Safety */}
+              <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <span style={{ fontWeight: 500 }}>Title ({activeListing.marketplaceName})</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span class="badge badge-pass mono">
+                      {(editableTitles[activeListing.marketplace] ?? activeListing.title).length} chars
+                    </span>
+                    <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(editableTitles[activeListing.marketplace] ?? activeListing.title, 'Title')}>
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <input
+                  class="input"
+                  aria-label="Editable product title"
+                  value={editableTitles[activeListing.marketplace] ?? activeListing.title}
+                  onInput={(e) => setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: (e.target as HTMLInputElement).value }))}
+                />
+                <ClaimSafetyHighlighter
+                  text={`${editableTitles[activeListing.marketplace] ?? activeListing.title} ${activeListing.shortDescription}`}
+                  onSafeRewrite={(updated) => {
+                    const nextTitle = updated.slice(0, (editableTitles[activeListing.marketplace] ?? activeListing.title).length + 24);
+                    setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: nextTitle.trim() }));
+                    showToast('Rewrote risky claim safely');
+                  }}
+                />
+                {activeListing.abTitles && activeListing.abTitles.length > 0 && (
+                  <div style={{ marginTop: '8px', paddingTop: '12px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text)' }}>
+                        A/B Title Pack (3 conversion angles · CTR heuristic)
+                      </span>
+                      <span class="meta">Click any angle to apply</span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                      {activeListing.abTitles.map((v) => (
+                        <button
+                          key={v.angle}
+                          type="button"
+                          class="card"
+                          style={{
+                            padding: '10px 12px',
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '6px',
+                            background: (editableTitles[activeListing.marketplace] ?? activeListing.title) === v.title ? 'var(--primary-soft)' : 'var(--subtle)',
+                            borderColor: (editableTitles[activeListing.marketplace] ?? activeListing.title) === v.title ? 'var(--primary)' : 'var(--border)',
+                          }}
+                          onClick={() => {
+                            setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: v.title }));
+                            showToast(`Applied ${v.angle} title`);
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', width: '100%' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--primary-text)' }}>{v.angle}</span>
+                            <span class="badge badge-pass mono">CTR {v.ctrScore}</span>
+                          </div>
+                          <span style={{ fontSize: '12px', lineHeight: '17px', color: 'var(--text)' }}>{v.mobileFold}</span>
+                          <span class="meta">{v.length}c · {v.rationale}</span>
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
               </div>
-            </details>
 
-            {/* 3. Key Bullets / Highlights */}
-            <details class="card" style={{ padding: '14px 16px' }}>
-              <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: '0.96rem', listStyle: 'none' }}>
-                <span>Key Bullets / Highlights ({activeListing.bullets.length})</span>
-                <span class="muted" style={{ fontSize: '0.78rem' }}>Click to expand</span>
-              </summary>
-              <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.bullets.map((b) => `• ${b}`).join('\n'), 'Bullets')}>
-                    Copy bullets
-                  </button>
+              {/* Profit-Aware Suggested Pricing + OpenRouter AI Product Image Studio */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '14px' }}>
+                <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '14px', fontWeight: 500 }}>Profit-aware price for {activeListing.marketplaceName}</span>
+                    <span class="badge badge-neutral mono">Fee ~{activeFeePct}%</span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div class="field">
+                      <label for="st-cogs">Your cost ({currencySym})</label>
+                      <input
+                        id="st-cogs"
+                        type="number"
+                        min="1"
+                        class="input mono"
+                        value={unitCogs}
+                        onInput={(e) => setUnitCogs(Math.max(1, Number((e.target as HTMLInputElement).value) || 0))}
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="st-margin">Target margin (%)</label>
+                      <input
+                        id="st-margin"
+                        type="number"
+                        min="5"
+                        max="70"
+                        class="input mono"
+                        value={targetMarginPct}
+                        onInput={(e) => setTargetMarginPct(Math.max(5, Math.min(70, Number((e.target as HTMLInputElement).value) || 30)))}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 12px', borderRadius: '8px', background: 'var(--primary-soft)' }}>
+                    <div>
+                      <div class="meta">Suggested listing price</div>
+                      <div class="mono" style={{ fontSize: '20px', fontWeight: 500, color: 'var(--primary-text)' }}>
+                        {currencySym}{suggestedPrice}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div class="meta">Est. net profit</div>
+                      <div class="mono" style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text)' }}>
+                        +{currencySym}{estimatedNetProfit}/unit
+                      </div>
+                    </div>
+                  </div>
+                  <a href="/tools/profit-calculator" class="meta" style={{ color: 'var(--primary-text)', fontWeight: 500 }}>
+                    Open full fee, GST/VAT &amp; ROAS calculator →
+                  </a>
                 </div>
-                <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.9rem' }}>
-                  {activeListing.bullets.map((b) => <li key={b}>{b}</li>)}
-                </ul>
-              </div>
-            </details>
 
-            {/* 4. Tags & Backend Search Terms */}
-            <details class="card" style={{ padding: '14px 16px' }}>
-              <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: '0.96rem', listStyle: 'none' }}>
-                <span>Tags &amp; Backend Search Terms ({activeListing.tags.length} tags)</span>
-                <span class="muted" style={{ fontSize: '0.78rem' }}>Click to expand</span>
-              </summary>
-              <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.tags.join(', '), 'Tags')}>
-                    Copy tags
-                  </button>
-                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.searchTerms, 'Search Terms')}>
-                    Copy backend terms
-                  </button>
-                </div>
-                <div class="chip-group">
-                  {activeListing.tags.map((t) => <span key={t} class="badge badge-neutral">{t}</span>)}
-                </div>
-                <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
-                  <div class="muted" style={{ fontSize: '0.76rem', fontWeight: 600 }}>BACKEND SEARCH TERMS</div>
-                  <p class="mono" style={{ margin: '4px 0 0', fontSize: '0.82rem' }}>{activeListing.searchTerms}</p>
-                </div>
-              </div>
-            </details>
-
-            {/* 5. Short Hook & Long Description */}
-            <details class="card" style={{ padding: '14px 16px' }}>
-              <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: '0.96rem', listStyle: 'none' }}>
-                <span>Short Hook &amp; Full Description</span>
-                <span class="muted" style={{ fontSize: '0.78rem' }}>Click to expand</span>
-              </summary>
-              <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.longDescription, 'Description')}>
-                    Copy description
-                  </button>
-                </div>
-                <p style={{ margin: 0, fontWeight: 500 }}>{activeListing.shortDescription}</p>
-                <pre style={{ margin: 0, padding: '12px', borderRadius: '10px', background: 'var(--subtle)', border: '1px solid var(--border)', whiteSpace: 'pre-wrap', fontFamily: 'var(--font-ui)', fontSize: '0.9rem' }}>
-                  {activeListing.longDescription}
-                </pre>
-              </div>
-            </details>
-
-            {/* 6. Attributes & SEO Meta */}
-            <details class="card" style={{ padding: '14px 16px' }}>
-              <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: '0.96rem', listStyle: 'none' }}>
-                <span>Attributes, SEO Meta &amp; Image Alt-Text</span>
-                <span class="muted" style={{ fontSize: '0.78rem' }}>Click to expand</span>
-              </summary>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px', marginTop: '12px' }}>
-                <div class="table-wrap">
-                  <table class="table">
-                    <thead>
-                      <tr><th>Attribute</th><th>Value</th></tr>
-                    </thead>
-                    <tbody>
-                      {activeListing.attributes.map((a) => (
-                        <tr key={a.key}><td>{a.key}</td><td>{a.value}</td></tr>
+                {photo?.dataUrl && (
+                  <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 500 }}>AI Product Image Studio</span>
+                      <span class="badge badge-pass">Studio AI</span>
+                    </div>
+                    <div class="chip-group">
+                      {(
+                        [
+                          ['clean-white', 'Pure White'],
+                          ['lifestyle-studio', 'Lifestyle'],
+                          ['warm-editorial', 'Editorial'],
+                          ['infographic-ready', 'Infographic'],
+                        ] as const
+                      ).map(([k, lbl]) => (
+                        <button key={k} type="button" class="chip" style={{ minHeight: '30px', fontSize: '12px' }} aria-pressed={aiImgStyle === k} onClick={() => setAiImgStyle(k)}>
+                          {lbl}
+                        </button>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.88rem' }}>
-                  <div>
-                    <div class="muted" style={{ fontSize: '0.75rem', fontWeight: 600 }}>SEO TITLE (≤60)</div>
-                    <div>{activeListing.seoMeta.seoTitle}</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" disabled={aiImgLoading} onClick={() => void generateAiStudioImage()}>
+                      {aiImgLoading ? 'Rendering studio shot…' : 'Enhance product photo with AI'}
+                    </button>
+                    {aiImgError && <div class="meta" style={{ color: 'var(--danger)' }}>{aiImgError}</div>}
+                    {aiImgUrl && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <img src={aiImgUrl} alt="AI enhanced product shot" style={{ width: '96px', height: '96px', borderRadius: '8px', objectFit: 'cover', border: '1px solid var(--border)' }} />
+                        <a
+                          href={aiImgUrl}
+                          download={`listlift-${aiImgStyle}.${aiImgUrl.startsWith('data:image/jpeg') ? 'jpg' : aiImgUrl.startsWith('data:image/webp') ? 'webp' : 'png'}`}
+                          class="btn btn-primary btn-sm"
+                        >
+                          Download studio shot
+                        </a>
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <div class="muted" style={{ fontSize: '0.75rem', fontWeight: 600 }}>META DESCRIPTION (≤160)</div>
-                    <div>{activeListing.seoMeta.metaDescription}</div>
+                )}
+              </div>
+
+              {/* Output Accordion Stack */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {(() => {
+                  const portalFields = buildMarketplacePortalFields(
+                    { ...activeListing, title: editableTitles[activeListing.marketplace] ?? activeListing.title },
+                    { imageAnalysis },
+                  );
+                  return (
+                    <details class="card" open style={{ padding: '16px' }}>
+                      <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
+                        <span>{activeListing.marketplaceName} portal fields ({portalFields.length})</span>
+                        <span class="badge badge-pass">Ready for Auto-Fill</span>
+                      </summary>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginTop: '16px' }}>
+                        {portalFields.map((f) => (
+                          <div
+                            key={f.key}
+                            style={{
+                              padding: '12px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--border)',
+                              background: 'var(--subtle)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '6px',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 500 }}>
+                                {f.label}
+                                {f.required && <span style={{ color: 'var(--primary-text)', marginLeft: '4px' }}>*</span>}
+                              </span>
+                              <button type="button" class="btn btn-ghost btn-sm" style={{ padding: '4px 8px', minHeight: '28px', fontSize: '12px' }} onClick={() => copyText(f.value, f.label)}>
+                                Copy
+                              </button>
+                            </div>
+                            <div style={{ fontSize: '13px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'var(--text)' }}>
+                              {f.value}
+                            </div>
+                            {f.hint && <span class="meta">{f.hint}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  );
+                })()}
+
+                <details class="card" style={{ padding: '16px' }}>
+                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
+                    <span>Similar products and benchmark ({similarProducts.length || result.evidence.sources.length})</span>
+                    <span class="meta mono">
+                      {result.evidence.priceBand
+                        ? `${result.evidence.priceBand.currency} ${result.evidence.priceBand.min}–${result.evidence.priceBand.max}`
+                        : 'Expand'}
+                    </span>
+                  </summary>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+                    {similarProducts.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                        {similarProducts.map((sp) => (
+                          <div key={sp.title} style={{ padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--subtle)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'flex-start' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 500, lineHeight: '18px' }}>{sp.title}</span>
+                              {sp.price && <span class="badge badge-neutral mono" style={{ flexShrink: 0 }}>{sp.price}</span>}
+                            </div>
+                            <span class="meta" style={{ textTransform: 'capitalize' }}>{sp.marketplace}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {result.evidence.sources.map((s) => (
+                          <li key={s.label}>{s.title} {s.price ? `(${s.currency} ${s.price})` : ''}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {result.evidence.keywordGaps.length > 0 && (
+                      <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
+                        <div class="meta" style={{ marginBottom: '6px' }}>Buyer keywords extracted</div>
+                        <div class="chip-group">
+                          {result.evidence.keywordGaps.map((kw) => <span key={kw} class="badge badge-neutral">{kw}</span>)}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <div class="muted" style={{ fontSize: '0.75rem', fontWeight: 600 }}>ALT-TEXT SUGGESTIONS</div>
-                    <ul style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
-                      {activeListing.altTextSuggestions.map((a) => <li key={a}>{a}</li>)}
+                </details>
+
+                <details class="card" style={{ padding: '16px' }}>
+                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
+                    <span>Key bullets and highlights ({activeListing.bullets.length})</span>
+                    <span class="meta">Expand</span>
+                  </summary>
+                  <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.bullets.map((b) => `• ${b}`).join('\n'), 'Bullets')}>
+                        Copy bullets
+                      </button>
+                    </div>
+                    <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '14px' }}>
+                      {activeListing.bullets.map((b) => <li key={b}>{b}</li>)}
                     </ul>
                   </div>
+                </details>
+
+                <details class="card" style={{ padding: '16px' }}>
+                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
+                    <span>Tags and backend search terms ({activeListing.tags.length} tags)</span>
+                    <span class="meta">Expand</span>
+                  </summary>
+                  <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                      <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.tags.join(', '), 'Tags')}>
+                        Copy tags
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.searchTerms, 'Search Terms')}>
+                        Copy backend terms
+                      </button>
+                    </div>
+                    <div class="chip-group">
+                      {activeListing.tags.map((t) => <span key={t} class="badge badge-neutral">{t}</span>)}
+                    </div>
+                    <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+                      <div class="meta">Backend search terms</div>
+                      <p class="mono" style={{ margin: '4px 0 0', fontSize: '13px' }}>{activeListing.searchTerms}</p>
+                    </div>
+                  </div>
+                </details>
+
+                <details class="card" style={{ padding: '16px' }}>
+                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
+                    <span>Short hook and full description</span>
+                    <span class="meta">Expand</span>
+                  </summary>
+                  <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.longDescription, 'Description')}>
+                        Copy description
+                      </button>
+                    </div>
+                    <p style={{ margin: 0, fontWeight: 500 }}>{activeListing.shortDescription}</p>
+                    <pre style={{ margin: 0, padding: '12px', borderRadius: '8px', background: 'var(--subtle)', border: '1px solid var(--border)', whiteSpace: 'pre-wrap', fontFamily: 'var(--font-ui)', fontSize: '14px' }}>
+                      {activeListing.longDescription}
+                    </pre>
+                  </div>
+                </details>
+
+                <details class="card" style={{ padding: '16px' }}>
+                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
+                    <span>Attributes, SEO meta, and image alt-text</span>
+                    <span class="meta">Expand</span>
+                  </summary>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '12px' }}>
+                    <div class="table-wrap">
+                      <table class="table">
+                        <thead>
+                          <tr><th>Attribute</th><th>Value</th></tr>
+                        </thead>
+                        <tbody>
+                          {activeListing.attributes.map((a) => (
+                            <tr key={a.key}><td>{a.key}</td><td>{a.value}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px' }}>
+                      <div>
+                        <div class="meta">SEO title (≤60 chars)</div>
+                        <div>{activeListing.seoMeta.seoTitle}</div>
+                      </div>
+                      <div>
+                        <div class="meta">Meta description (≤160 chars)</div>
+                        <div>{activeListing.seoMeta.metaDescription}</div>
+                      </div>
+                      <div>
+                        <div class="meta">Alt-text suggestions</div>
+                        <ul style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
+                          {activeListing.altTextSuggestions.map((a) => <li key={a}>{a}</li>)}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+
+                {activeListing.optimizationPlan && (
+                  <details class="card" style={{ padding: '16px' }}>
+                    <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
+                      <span>Ranking playbook, image shot list &amp; conversion plan</span>
+                      <span class="meta">{activeListing.optimizationPlan.algorithmName}</span>
+                    </summary>
+                    <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '13px' }}>
+                      <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--subtle)', border: '1px solid var(--border)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                          <span class="mono meta">DIAGNOSIS · MOBILE FOLD {activeListing.optimizationPlan.mobileFoldChars}c</span>
+                          <span class="badge badge-neutral">Focus: {activeListing.optimizationPlan.primaryLever}</span>
+                        </div>
+                        <p style={{ margin: 0, lineHeight: '19px' }}>{activeListing.optimizationPlan.diagnosis}</p>
+                        <div class="meta" style={{ marginTop: '6px' }}>
+                          Formula: {activeListing.optimizationPlan.titleFormula}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                        <div>
+                          <div class="meta" style={{ marginBottom: '6px' }}>Keyword placement tiers</div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div><strong>Primary (Title):</strong> {activeListing.optimizationPlan.keywordTiers.primary.join(', ')}</div>
+                            <div><strong>Secondary (Bullets):</strong> {activeListing.optimizationPlan.keywordTiers.secondary.join(', ')}</div>
+                            <div><strong>Long-tail (Backend/Tags):</strong> {activeListing.optimizationPlan.keywordTiers.longTail.join(', ')}</div>
+                          </div>
+                        </div>
+                        <div>
+                          <div class="meta" style={{ marginBottom: '6px' }}>Quality gate checks</div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {activeListing.optimizationPlan.qualityChecks.map((qc) => (
+                              <div key={qc.check} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                                <span>{qc.check}</span>
+                                <span class={qc.passed ? 'badge badge-pass' : 'badge badge-warn'}>
+                                  {qc.passed ? 'Pass' : 'Review'}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                        <div>
+                          <div class="meta" style={{ marginBottom: '6px' }}>{activeListing.marketplaceName} image shot list</div>
+                          <ol style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                            {activeListing.optimizationPlan.imageShotList.map((shot) => <li key={shot}>{shot}</li>)}
+                          </ol>
+                        </div>
+                        <div>
+                          <div class="meta" style={{ marginBottom: '6px' }}>Prioritised actions</div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {activeListing.optimizationPlan.priorityActions.map((act, idx) => (
+                              <div key={`${act.priority}-${idx}`} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                                <span class={act.priority === 'P1' ? 'badge badge-warn mono' : 'badge badge-neutral mono'}>{act.priority}</span>
+                                <span>{act.action}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+                )}
+              </div>
+
+              {/* Sticky Output Action Bar */}
+              <div class="studio-action-bar">
+                <div style={{ fontSize: '13px' }}>
+                  <strong style={{ fontWeight: 500 }}>{activeListing.marketplaceName}</strong> · Ready to auto-fill or export
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    onClick={() => {
+                      const payload = createAutoFillPayload({
+                        ...activeListing,
+                        title: editableTitles[activeListing.marketplace] ?? activeListing.title,
+                      });
+                      window.postMessage({ type: 'LISTLIFT_SYNC_PAYLOAD', payload }, '*');
+                      try { localStorage.setItem('listlift_autofill_latest', JSON.stringify(payload)); } catch {}
+                      showToast(`Synced to Auto-Fill. Open ${activeListing.marketplaceName} and click the extension.`);
+                    }}
+                  >
+                    Send to Auto-Fill
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      const upload = buildMarketplaceUploadCsv({
+                        ...activeListing,
+                        title: editableTitles[activeListing.marketplace] ?? activeListing.title,
+                      });
+                      downloadFile(upload.content, upload.filename, upload.mime);
+                    }}
+                  >
+                    Upload CSV
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.formattedCopyAll, `all ${activeListing.marketplaceName} fields`)}>
+                    Copy all
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" onClick={createShareLink}>
+                    Share link
+                  </button>
                 </div>
               </div>
-            </details>
-          </div>
 
-          {/* Sticky Bottom Action Bar */}
-          <div class="studio-action-bar">
-            <div style={{ fontSize: '0.84rem' }}>
-              <strong>{activeListing.marketplaceName}</strong> · Ready to auto-fill or export
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                onClick={() => {
-                  const payload = createAutoFillPayload({
-                    ...activeListing,
-                    title: editableTitles[activeListing.marketplace] ?? activeListing.title,
-                  });
-                  window.postMessage({ type: 'LISTLIFT_SYNC_PAYLOAD', payload }, '*');
-                  try { localStorage.setItem('listlift_autofill_latest', JSON.stringify(payload)); } catch {}
-                  showToast(`Synced to Auto-Fill Agent! Open ${activeListing.marketplaceName} & click the ListLift extension.`);
-                }}
-              >
-                Send to Auto-Fill Agent
-              </button>
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                onClick={() => {
-                  const upload = buildMarketplaceUploadCsv({
-                    ...activeListing,
-                    title: editableTitles[activeListing.marketplace] ?? activeListing.title,
-                  });
-                  downloadFile(upload.content, upload.filename, upload.mime);
-                }}
-              >
-                Official Upload CSV
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.formattedCopyAll, `all ${activeListing.marketplaceName} fields`)}>
-                Copy all
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" onClick={createShareLink}>
-                Share link
-              </button>
-              <a href="/autofill" class="btn btn-ghost btn-sm" style={{ color: '#FFFFFF' }}>
-                Get Extension
-              </a>
-            </div>
-          </div>
-
-          {shareUrl && (
-            <div class="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-              <div style={{ fontSize: '0.86rem' }}>
-                <strong>Read-only share link:</strong>{' '}
-                <a href={shareUrl} target="_blank" rel="noopener">{shareUrl.slice(0, 64)}…</a>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(shareUrl, 'Share URL')}>
-                Copy link
-              </button>
+              {shareUrl && (
+                <div class="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                  <div style={{ fontSize: '13px' }}>
+                    <strong style={{ fontWeight: 500 }}>Read-only share link:</strong>{' '}
+                    <a href={shareUrl} target="_blank" rel="noopener">{shareUrl.slice(0, 60)}…</a>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(shareUrl, 'Share URL')}>
+                    Copy link
+                  </button>
+                </div>
+              )}
             </div>
           )}
-
-          {/* Mobile-to-Desktop Extension Handoff + WhatsApp Share */}
-          <div class="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', background: 'var(--subtle)' }}>
-            <div style={{ fontSize: '0.84rem' }}>
-              <strong>On phone (Meesho / Flipkart / Shopify)?</strong>{' '}
-              <span class="muted">Send this listing to WhatsApp or desktop Chrome for 1-click Auto-Fill.</span>
-            </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `ListLift ${activeListing.marketplaceName} Listing (Score ${activeListing.score.score}/100):\n\n${editableTitles[activeListing.marketplace] ?? activeListing.title}\n\nBullets:\n${activeListing.bullets.map((b) => `• ${b}`).join('\n')}\n\nCreate yours free: https://listlift.com/studio`,
-                )}`}
-                target="_blank"
-                rel="noopener"
-                class="btn btn-secondary btn-sm"
-                onClick={() => trackEvent('share', { channel: 'whatsapp', market: activeListing.marketplace })}
-              >
-                Share on WhatsApp
-              </a>
-              <button type="button" class="btn btn-ghost btn-sm" onClick={createShareLink}>
-                Copy Desktop Link
-              </button>
-            </div>
-          </div>
-
-          <p class="muted" style={{ margin: 0, fontSize: '0.78rem', lineHeight: 1.5 }}>
-            <strong>Transparency note:</strong> ListLift optimizes your listing to match verified marketplace rules, buyer search terms, and claim-safety guidelines. Ranking and sales performance also depend on pricing, reviews, stock, and buyer demand, so no tool can guarantee #1 placement.
-          </p>
-
-          <div class="card" style={{ background: 'var(--subtle)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '14px' }}>
-            <div>
-              <strong style={{ fontSize: '0.96rem' }}>Need to run 50–500 SKUs at once?</strong>
-              <p class="muted" style={{ margin: '4px 0 0', fontSize: '0.86rem' }}>
-                Upgrade to Pro ($7.50/mo billed annually) for Bulk CSV, Brand Voice profiles, and unlimited 1-click Auto-Fill — or Business for 3 team seats &amp; API.
-              </p>
-            </div>
-            <a href="/pricing" class="btn btn-primary btn-sm">Compare Pro &amp; Business</a>
-          </div>
         </div>
-      )}
-
-      {history.length > 0 && (
-        <div class="card">
-          <strong style={{ fontSize: '0.95rem' }}>Recent Studio Runs</strong>
-          <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {history.map((h) => (
-              <li key={h.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderRadius: '8px', background: 'var(--subtle)', fontSize: '0.86rem' }}>
-                <span><strong>{h.productName}</strong> · {h.markets} marketplaces</span>
-                <span class="muted mono">{new Date(h.createdAt).toLocaleDateString()}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      </div>
 
       {toast && <div class="ll-toast" role="status" aria-live="polite">{toast}</div>}
     </div>

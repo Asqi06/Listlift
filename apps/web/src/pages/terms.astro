@@ -25,15 +25,32 @@ const webPageSchema = {
       <a href="/">Home</a><span>/</span><span aria-current="page">Terms of Service</span>
     </nav>
 
-    <header class="legal-header">
-      <span class="badge badge-pass">Last Updated: {lastUpdated}</span>
-      <h1>Terms of Service</h1>
-      <p class="muted legal-intro">
-        By accessing or using the ListLift web application or the ListLift Chrome &amp; Edge Extension operated by <strong>[Your Company Legal Name, City, Country]</strong>, you agree to these Terms of Service.
-      </p>
-    </header>
+    <section class="page-bento-banner" style="margin-bottom: 16px;">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span class="bento-kicker">Last updated {lastUpdated}</span>
+        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">Terms of service</h1>
+        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
+          Acceptable use, seller verification duty for generated drafts, billing, and marketplace independence.
+        </p>
+      </div>
+    </section>
 
-    <div class="card legal-body">
+    <div class="bento-grid" style="margin-bottom: 20px;">
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">Drafts require review</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">Always verify dimensions, materials, IP rights, and portal policies before publishing.</span>
+      </div>
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">Cancel anytime</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">Paid plans cancel in one click; never-expiring credit packs stay in your balance.</span>
+      </div>
+      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
+        <strong style="font-size: 14px;">Independent software</strong>
+        <span class="muted" style="font-size: 13px; line-height: 18px;">ListLift is not affiliated with Amazon, Flipkart, Etsy, Shopify, or any marketplace.</span>
+      </div>
+    </div>
+
+    <div class="bento-tile legal-body">
       <section>
         <h2>1. Acceptable Use Policy</h2>
         <p>You agree to use ListLift lawfully and responsibly. You may not:</p>
@@ -69,7 +86,7 @@ const webPageSchema = {
           ListLift is provided on an <strong>"as-is" and "as-available"</strong> basis without warranties of any kind, express or implied. Because third-party marketplaces frequently change their portal layouts and listing rules, we do not guarantee uninterrupted uptime or permanent compatibility with every external form layout.
         </p>
         <p>
-          To the maximum extent permitted by applicable law, <strong>[Your Company Legal Name, City, Country]</strong> and its team shall not be liable for any indirect, incidental, consequential, or special damages, including marketplace account suspensions, listing suppressions, lost profits, or temporary API downtime. Our total cumulative liability for any claim arising from your use of ListLift is limited to the amount you paid us in the 12 months preceding the claim.
+          To the maximum extent permitted by applicable law, <strong>ListLift</strong> and its team shall not be liable for any indirect, incidental, consequential, or special damages, including marketplace account suspensions, listing suppressions, lost profits, or temporary API downtime. Our total cumulative liability for any claim arising from your use of ListLift is limited to the amount you paid us in the 12 months preceding the claim.
         </p>
       </section>
 
@@ -83,7 +100,7 @@ const webPageSchema = {
       <section>
         <h2>6. Changes &amp; Contact</h2>
         <p>
-          We may update these Terms as our platform evolves. Continued use after updates constitutes acceptance of the revised Terms. Questions? Email <a href="mailto:[support@yourdomain.com]">[support@yourdomain.com]</a> or visit our <a href="/contact">Contact page</a>.
+          We may update these Terms as our platform evolves. Continued use after updates constitutes acceptance of the revised Terms. Questions? Email <a href="mailto:support@listlift.com">support@listlift.com</a> or visit our <a href="/contact">Contact page</a>.
         </p>
       </section>
     </div>

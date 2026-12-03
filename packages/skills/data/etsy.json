@@ -2,8 +2,8 @@
   "marketplace": "etsy",
   "display_name": "Etsy",
   "region": "Global",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "needs_official_verify",
   "source_docs": [
     "https://help.etsy.com/hc/en-us/articles/115015663987-Search-Engine-Optimization-SEO-for-Shop-and-Listing-Pages"
@@ -15,21 +15,21 @@
       "max": 140,
       "recommended_max": 120,
       "required": true,
-      "notes": "Front-load the primary keyword phrase; avoid repeating exact words."
+      "notes": "Front-load the primary buyer search phrase in the first 40-55 chars; readable, natural phrasing without repeating the same words."
     },
     "tags": {
       "label": "Tags",
       "count_max": 13,
       "each_max": 20,
       "required": false,
-      "notes": "Use all 13 multi-word tags; each tag up to 20 characters."
+      "notes": "Use ALL 13 slots with distinct multi-word buyer phrases (each <= 20 chars); cover style, occasion, recipient, and material."
     },
     "description": {
       "label": "Description",
       "min": 120,
       "max": 10000,
       "required": true,
-      "notes": "Put key specs, dimensions, materials, and care instructions in the first 160 characters."
+      "notes": "Etsy & Google read the first 160 characters for ranking and meta snippets — include primary keywords, material, dimensions, and care right up front."
     }
   },
   "banned_patterns": [
@@ -40,6 +40,108 @@
     "treats cancer",
     "fda approved"
   ],
-  "style_notes": "Front-load the main keyword; natural readable phrasing; no keyword stuffing; use all 13 tags with distinct multi-word phrases.",
-  "export_template": "etsy_csv_v1"
+  "style_notes": "Front-load the exact phrase a gift or aesthetic shopper searches; warm, natural human phrasing; zero keyword stuffing; use all 13 tags with distinct multi-word phrases (<=20 chars each).",
+  "export_template": "etsy_csv_v1",
+  "algorithm": {
+    "name": "Etsy Search (Query Matching + Listing Quality Score + Buyer Personalization)",
+    "ranking_signals": [
+      "Exact-phrase match between buyer query and Title front-load + 13 Tags",
+      "First 160 characters of Description (indexed by Etsy Search and Google SEO)",
+      "Listing Quality Score (CTR from thumbnail photo, favorites, cart adds, and conversion)",
+      "Complete Attributes (Category, Color, Material, Occasion, Holiday, Style) acting as extra free tags",
+      "Multi-word long-tail tag coverage across all 13 slots without word waste"
+    ],
+    "mobile_fold_chars": 55
+  },
+  "title_formula": {
+    "pattern": "Primary Buyer Search Phrase, Key Style/Material Detail, Size/Use-Case, Gift/Recipient Angle",
+    "separator": "comma or vertical bar (, / |)",
+    "casing": "Clean Title Case or natural readable phrases (never ALL CAPS)",
+    "front_load_rule": "Put the single strongest 2-4 word buyer search phrase at the very beginning (first 40-55 chars) since Etsy search thumbnails truncate fast on mobile.",
+    "example_good": "Soy Wax Lavender Candle, 8oz Amber Glass Jar, Hand-Poured Aromatherapy Relaxation Gift for Her",
+    "example_bad": "Candle Lavender Candle Soy Candle Scented Candle Jar Candle Gift Candle Handmade Candle Best Seller"
+  },
+  "keyword_strategy": {
+    "primary_placement": "First 50 characters of Listing Title + repeated naturally in the first 160 chars of Description + 1-2 anchor Tags",
+    "secondary_placement": "Remaining Title segments and Etsy Attributes (Occasion, Holiday, Material, Color, Style)",
+    "long_tail_placement": "All 13 Tags (<=20 chars each) targeting buyer intent: recipient, occasion, aesthetic style, room/use, and synonym phrases",
+    "repeat_policy": "Do not repeat exact single words across tags or repeat words already covered by your Etsy Category/Attributes — maximize unique multi-word search combinations."
+  },
+  "bullets_format": {
+    "style": "Warm, maker-authentic quick-scan highlights inside the description",
+    "ideal_count": 5,
+    "lead_in_pattern": "Short practical detail (material, dimensions, craft/finish, gifting/packaging, simple care).",
+    "rules": [
+      "Highlight handcrafted feel, material honesty, and sensory details (texture, weight, scent, finish)",
+      "Give exact measurements in inches and cm so international buyers do not hesitate",
+      "Mention gifting suitability, occasion, or customization/packaging cleanly",
+      "Keep tone warm and personal — never stiff corporate jargon or AI buzzwords"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "First 160 chars: Primary keyword + material + core aesthetic/gift hook (powers Etsy & Google snippet)",
+      "Short maker story / sensory experience of owning or gifting the piece",
+      "Scannable bullet list: Materials, Exact Dimensions, Pack/Set Details, Care Instructions",
+      "Processing, packaging, and gentle sizing/color-note reassurance"
+    ],
+    "first_160_rule": "First 160 characters MUST naturally include the primary buyer phrase, main material, and standout benefit — never copy-paste the title verbatim.",
+    "rich_modules": [
+      "Customization / Personalization prompt if applicable",
+      "Shop FAQ snippet covering gift wrap, sizing, and care"
+    ]
+  },
+  "backend_rules": {
+    "format": "13 distinct multi-word buyer phrases (each <=20 characters)",
+    "max_budget": "13 tags x 20 chars each + Materials field + Listing Attributes",
+    "dedupe_against_title": false,
+    "forbid_commas": false,
+    "rules": [
+      "ALWAYS fill all 13 tag slots — empty slots throw away free search impressions",
+      "Prefer 2-3 word descriptive phrases ('amber jar candle', 'self care gift') over single broad words ('candle', 'gift')",
+      "Never exceed 20 characters on any single tag",
+      "Mix product-type, material, aesthetic style, occasion, and recipient tags ('gift for her', 'housewarming gift')",
+      "Do not duplicate category or attribute names verbatim if a fresh synonym fits better"
+    ]
+  },
+  "key_attributes": [
+    "Primary Color",
+    "Secondary Color",
+    "Materials",
+    "Occasion",
+    "Holiday",
+    "Style / Aesthetic",
+    "Dimensions / Size",
+    "Recipient"
+  ],
+  "image_plan": [
+    "Photo 1 (Hero Thumbnail): Warm natural-light lifestyle shot cropped tightly for 4:3 / square Etsy grid — immediate stop-scroll appeal",
+    "Photo 2 (Scale in Hand / Room): Clearly shows true physical size in hand or next to everyday objects",
+    "Photo 3 (Macro Texture & Craft): Close-up of material grain, finish, weave, clasp, or handmade detail",
+    "Photo 4 (Alternate Angle / Styling): Styled in context showing how it looks worn or placed in a room",
+    "Photo 5 (Dimensions & Specs Overlay): Clean minimal diagram showing exact inches/cm and weight",
+    "Photo 6 (Gift Packaging & Unboxing): Shows how safely and beautifully it arrives for gift shoppers",
+    "Short 5-15s Listing Video: Natural-light 360-degree turn or movement showing true color and shimmer"
+  ],
+  "conversion_levers": [
+    "Thumbnail photo is the #1 CTR lever on Etsy — warm natural lifestyle beats sterile catalog cutouts",
+    "Fill every Material, Color, Occasion, and Holiday attribute to unlock gift-filter traffic",
+    "Offer transparent shipping expectations and exact inch/cm measurements to prevent drop-off",
+    "Keep first 160 chars of description engaging because Etsy hides the full description behind a click on mobile",
+    "Include gift-ready angle and recipient tags to capture high-converting holiday and birthday searches"
+  ],
+  "anti_patterns": [
+    "Never leave any of the 13 tag slots unused or waste slots on single-word generic tags like 'gift' or 'cute'",
+    "Never write a comma-salad title repeating the same noun 4+ times — Etsy penalizes unreadable titles",
+    "Never copy-paste the exact title as the first line of the description — write a natural 160-char sentence",
+    "Never ignore Materials and Occasion attributes (they act as extra searchable tags)",
+    "Never use mass-market promo phrases ('Best Seller', 'Free Shipping', 'Guaranteed #1') in the title"
+  ],
+  "quality_checklist": [
+    "Primary buyer phrase is front-loaded in the first 40-55 chars of the Title (total <=120c ideal, <=140c max)",
+    "All 13 tag slots are filled with distinct multi-word phrases <=20 chars each",
+    "First 160 characters of Description include primary keywords + material + buyer hook naturally",
+    "Exact dimensions/materials/care are clearly stated without invented claims",
+    "Zero banned claims, zero ALL CAPS, and natural human maker voice throughout"
+  ]
 }

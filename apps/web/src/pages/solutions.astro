@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { MARKETPLACE_RULES_SUMMARY, PRODUCT_COUNTS } from '../data/catalog';
+
+const segments = [
+  {
+    audience: 'Solo & local sellers',
+    title: 'Launch stock from phone photos in minutes',
+    body: 'Upload one product photo and get clean English or regional-language titles, bullet points, and HSN/GST details formatted for Flipkart, Meesho, and Amazon.in.',
+    bullets: [
+      `14-day free trial with ${PRODUCT_COUNTS.freeDailyRuns} generations a day`,
+      'Live margin, shipping weight, and GST/VAT checks',
+      `${PRODUCT_COUNTS.extensionSizeKb} KB 1-click Auto-Fill with instant Undo`,
+    ],
+    ctaHref: '/studio',
+    ctaLabel: 'Open Listing Studio',
+  },
+  {
+    audience: 'D2C & export brands',
+    title: 'Keep copy consistent across India and global stores',
+    body: 'Turn one catalog item into channel-ready listings for Shopify, Amazon, Etsy, eBay, Walmart, and Shopee across 9 languages while keeping specs accurate.',
+    bullets: [
+      `All ${PRODUCT_COUNTS.marketplaces} marketplaces from a single photo`,
+      `${PRODUCT_COUNTS.languages} Indian and international output languages`,
+      'Listing Doctor audits to fix weak live URLs cleanly',
+    ],
+    ctaHref: '/pricing',
+    ctaLabel: 'See subscription plans',
+  },
+  {
+    audience: 'Catalog agencies & VAs',
+    title: 'Migrate multi-channel sheets without manual reformatting',
+    body: 'Convert Shopify, Amazon, or Flipkart spreadsheets into clean target flat files for up to 500 SKUs and audit client URLs before launch.',
+    bullets: [
+      `500-SKU Cross-List CSV across ${PRODUCT_COUNTS.marketplaces} channels`,
+      'Batch SKU & EAN-13 barcode label utilities included',
+      'Consistent Brand Voice presets across team seats',
+    ],
+    ctaHref: '/cross-list',
+    ctaLabel: 'Open Cross-List CSV',
+  },
+];
+---
+
+<BaseLayout
+  title="Who ListLift Is For: Sellers, Brands & Agencies"
+  description="See how solo Flipkart and Meesho sellers, global D2C brands, and catalog agencies use ListLift to launch compliant listings faster across 9 channels."
+  canonicalPath="/solutions"
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span aria-current="page">Who it is for</span>
+    </nav>
+
+    <header class="ap-page-head" data-hero-in>
+      <span class="chip">Who it is for</span>
+      <h1>Built for sellers at every stage.</h1>
+      <p>
+        Whether you list a few items a week or manage hundreds of SKUs for clients, ListLift fits into your existing seller portal.
+      </p>
+    </header>
+
+    <div class="sol-grid" data-stagger>
+      {segments.map((seg) => (
+        <article class="ll-surface ll-glow-card sol-card">
+          <span class="chip" style="align-self: flex-start;">{seg.audience}</span>
+          <h2>{seg.title}</h2>
+          <p class="sol-body">{seg.body}</p>
+          <ul class="sol-bullets">
+            {seg.bullets.map((b) => (
+              <li>{b}</li>
+            ))}
+          </ul>
+          <a href={seg.ctaHref} class="btn btn-primary btn-sm" style="align-self: flex-start;">
+            {seg.ctaLabel}
+          </a>
+        </article>
+      ))}
+    </div>
+
+    <section class="sol-mp-band" data-reveal>
+      <h2>{PRODUCT_COUNTS.marketplaces} supported marketplaces</h2>
+      <p class="muted">Click any channel to inspect its exact title cap, required fields, and CSV format.</p>
+      <div class="sol-mp-grid" data-stagger>
+        {MARKETPLACE_RULES_SUMMARY.map((mp) => (
+          <a href={`/marketplaces/${mp.id}`} class="ll-surface ll-glow-card sol-mp-card">
+            <strong>{mp.name}</strong>
+            <span class="mono">{mp.titleCap}</span>
+            <small>{mp.fills}</small>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .sol-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  @media (min-width: 860px) {
+    .sol-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .sol-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 28px;
+  }
+  .sol-card h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+  .sol-body { margin: 0; font-size: 14.5px; color: var(--text-secondary); line-height: 1.56; }
+  .sol-bullets {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 14px;
+    color: var(--text);
+    flex: 1;
+  }
+  .sol-mp-band { margin-top: 64px; }
+  .sol-mp-band h2 { margin: 0 0 8px; }
+  .sol-mp-band > p { margin: 0 0 24px; }
+  .sol-mp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+  }
+  .sol-mp-card {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-decoration: none;
+  }
+  .sol-mp-card strong { font-size: 16px; color: var(--text); }
+  .sol-mp-card span { font-size: 12px; color: var(--primary-text); }
+  .sol-mp-card small { font-size: 12.5px; color: var(--muted); }
+</style>

@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CrossListConverter from '../components/tools/CrossListConverter.tsx';
+import { PRODUCT_COUNTS } from '../data/catalog';
+---
+
+<BaseLayout
+  title="Cross-List CSV Converter for 9 Marketplaces"
+  description="Upload a Shopify CSV, Amazon flat file, or Flipkart sheet and convert up to 500 SKUs into compliant, upload-ready listings across 9 marketplaces."
+  canonicalPath="/cross-list"
+  minimalFooter={true}
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span aria-current="page">Cross-List CSV</span>
+    </nav>
+
+    <header class="operate-head" data-hero-in>
+      <div>
+        <span class="chip" style="margin-bottom: 10px;">Bulk catalog conversion</span>
+        <h1>Cross-List CSV</h1>
+        <p class="operate-lead">
+          Convert a Shopify, Amazon, or Flipkart export into rule-checked upload files for up to{' '}
+          {PRODUCT_COUNTS.marketplaces} marketplaces.
+        </p>
+      </div>
+      <div class="operate-head-meta">
+        <span>5-SKU preview free in trial</span>
+        <a href="/pricing" class="btn btn-secondary btn-sm">Pricing</a>
+      </div>
+    </header>
+
+    <CrossListConverter client:load />
+  </div>
+</BaseLayout>

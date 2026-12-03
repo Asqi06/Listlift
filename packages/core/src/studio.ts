@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireMarketplaceSkill } from '@listlift/skills';
+import { requireMarketplaceSkill, type MarketplaceSkill } from '@listlift/skills';
 import { MarketplaceIdSchema } from './schemas.js';
 import { generateTitleOptions } from './title.js';
 import { generateDescriptionAndBullets } from './description.js';
@@ -7,6 +7,21 @@ import { generateTagsAndKeywords } from './tags.js';
 import { generateSkus } from './sku.js';
 import { scoreListing, type ListingScoreResult } from './scorer.js';
 import { compareCompetitors, type CompetitorEntry, type PriceBand } from './compare.js';
+import { buildOptimizationPlan, type MarketplaceOptimizationPlan } from './ranking-rules.js';
+
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', label: 'English (Global)' },
+  { code: 'hi', label: 'Hindi / Hinglish' },
+  { code: 'ta', label: 'Tamil' },
+  { code: 'bn', label: 'Bengali' },
+  { code: 'es', label: 'Spanish' },
+  { code: 'pt', label: 'Portuguese' },
+  { code: 'id', label: 'Indonesian' },
+  { code: 'de', label: 'German' },
+  { code: 'fr', label: 'French' },
+] as const;
+
+export type SupportedLanguageCode = (typeof SUPPORTED_LANGUAGES)[number]['code'];
 
 export const StudioGenerateRequestSchema = z.object({
   productName: z.string().trim().min(2, 'Enter a product name').max(200),
@@ -19,12 +34,64 @@ export const StudioGenerateRequestSchema = z.object({
   keywords: z.array(z.string().trim().min(1).max(60)).max(15).optional().default([]),
   competitorUrls: z.array(z.string().trim().max(300)).max(8).optional().default([]),
   imageNotes: z.string().trim().max(300).optional().default(''),
-  marketplaces: z.array(MarketplaceIdSchema).min(1).max(8),
-  language: z.enum(['en', 'hi', 'es', 'pt', 'id']).optional().default('en'),
+  marketplaces: z.array(MarketplaceIdSchema).min(1).max(9),
+  language: z.enum(['en', 'hi', 'ta', 'bn', 'es', 'pt', 'id', 'de', 'fr']).optional().default('en'),
   tone: z.enum(['neutral', 'premium', 'playful']).optional().default('neutral'),
 });
 
 export type StudioGenerateRequest = z.infer<typeof StudioGenerateRequestSchema>;
+
+export interface AbTitleVariant {
+  angle: 'Search-First SEO' | 'Benefit & Gift Hook' | 'Short Mobile CTR';
+  title: string;
+  ctrScore: number;
+  length: number;
+  mobileFold: string;
+  rationale: string;
+}
+
+export function buildAbTitlePack(
+  titles: string[],
+  maxChars: number,
+): AbTitleVariant[] {
+  const angles: Array<{ angle: AbTitleVariant['angle']; rationale: string }> = [
+    { angle: 'Search-First SEO', rationale: 'Front-loads primary buyer search terms and concrete specs for high search indexing.' },
+    { angle: 'Benefit & Gift Hook', rationale: 'Highlights use-case and buyer benefit early to lift browse & gift-shopper CTR.' },
+    { angle: 'Short Mobile CTR', rationale: 'Concise under-80c mobile-first title that avoids truncation on phone search cards.' },
+  ];
+
+  const unique = Array.from(new Set(titles.map((t) => t.trim()).filter(Boolean)));
+  const primary = unique[0] ?? 'Product Listing';
+  const shortVariant =
+    unique[2] ||
+    (primary.length > 74 ? `${primary.slice(0, 72).replace(/[,\-|/]+$/, '').trim()}` : primary);
+  const candidates = [unique[0] ?? primary, unique[1] ?? primary, shortVariant];
+
+  return angles.map((meta, idx) => {
+    const raw = (candidates[idx] ?? primary).slice(0, maxChars).trim();
+    const len = raw.length;
+    const withinCap = len > 0 && len <= maxChars;
+    const hasNumericSpec = /\d/.test(raw);
+    const mobileGood = len >= 38 && len <= Math.min(maxChars, 145);
+    const bannedHit = /\b(best seller|100% guaranteed|miracle|free shipping|cheap)\b/i.test(raw);
+    let score = 74;
+    if (withinCap) score += 10;
+    if (hasNumericSpec) score += 6;
+    if (mobileGood) score += 6;
+    if (idx === 2 && len <= 82) score += 4;
+    if (bannedHit) score -= 18;
+    const ctrScore = Math.max(45, Math.min(98, score));
+    const mobileFold = len > 72 ? `${raw.slice(0, 70).trim()}…` : raw;
+    return {
+      angle: meta.angle,
+      title: raw,
+      ctrScore,
+      length: len,
+      mobileFold,
+      rationale: meta.rationale,
+    };
+  });
+}
 
 export interface ClaimAudit {
   claim: string;
@@ -38,6 +105,7 @@ export interface MarketplaceListingOutput {
   lastVerified: string;
   title: string;
   alternateTitles: string[];
+  abTitles?: AbTitleVariant[];
   sku: string;
   shortDescription: string;
   longDescription: string;
@@ -52,6 +120,7 @@ export interface MarketplaceListingOutput {
   };
   altTextSuggestions: string[];
   score: ListingScoreResult;
+  optimizationPlan?: MarketplaceOptimizationPlan;
   claims: ClaimAudit[];
   uploadGuide: string[];
   formattedCopyAll: string;
@@ -77,12 +146,12 @@ export interface StudioGenerateResult {
   listings: MarketplaceListingOutput[];
 }
 
-function buildUploadGuide(marketplaceName: string, exportTemplate: string): string[] {
+function buildUploadGuide(skill: MarketplaceSkill): string[] {
   return [
-    `Open your ${marketplaceName} Seller dashboard and start a new listing (or bulk upload via ${exportTemplate}).`,
-    `Paste the Title and verify the character counter shows green inside ${marketplaceName}.`,
-    `Copy the Bullets, Description, and Tags/Search Terms using the one-tap buttons below.`,
-    `Double-check locked facts (size, material, pack count) before publishing.`,
+    `Open your ${skill.display_name} Seller dashboard and start a new listing (or bulk upload via ${skill.export_template}).`,
+    `Paste the Title and confirm primary buyer terms sit inside the first ${skill.algorithm.mobile_fold_chars} chars (formula: ${skill.title_formula.pattern}).`,
+    `Fill all ${skill.display_name} filter attributes (${skill.key_attributes.slice(0, 5).join(', ')}) and ${skill.backend_rules.format.toLowerCase()}.`,
+    `Follow the ${skill.display_name} image shot list (start with: ${skill.image_plan[0]}) and double-check locked facts before publishing.`,
   ];
 }
 
@@ -170,6 +239,9 @@ export function generateStudioListings(
       tone: req.tone,
     });
 
+    const primaryTitle = titleRes.options[0]?.title ?? req.productName;
+    const alternateTitles = titleRes.options.slice(1, 3).map((o) => o.title);
+
     const tagsRes = generateTagsAndKeywords({
       marketplace: mp,
       productName: req.productName,
@@ -177,10 +249,9 @@ export function generateStudioListings(
       material: req.material,
       audienceOrUseCase: req.audienceOrUseCase,
       seedKeywords: mergedKeywords,
+      excludeTitle: primaryTitle,
     });
 
-    const primaryTitle = titleRes.options[0]?.title ?? req.productName;
-    const alternateTitles = titleRes.options.slice(1, 3).map((o) => o.title);
     const tagStrings = tagsRes.tags.map((t) => t.tag);
 
     const seoTitle = Array.from(
@@ -282,12 +353,27 @@ export function generateStudioListings(
         .join(','),
     ].join('\n');
 
+    const optimizationPlan = buildOptimizationPlan(
+      skill,
+      {
+        title: primaryTitle,
+        description: descRes.longDescription,
+        bullets: descRes.bullets,
+        tags: tagStrings,
+        searchTerms: tagsRes.backendSearchTerms,
+        seoTitle,
+        metaDescription,
+      },
+      mergedKeywords,
+    );
+
     return {
       marketplace: skill.marketplace,
       marketplaceName: skill.display_name,
       lastVerified: skill.last_verified,
       title: primaryTitle,
       alternateTitles,
+      abTitles: buildAbTitlePack([primaryTitle, ...alternateTitles], skill.fields.title.max ?? 200),
       sku: baseSku,
       shortDescription: descRes.shortDescription,
       longDescription: descRes.longDescription,
@@ -299,8 +385,9 @@ export function generateStudioListings(
       seoMeta: { seoTitle, metaDescription },
       altTextSuggestions,
       score,
+      optimizationPlan,
       claims,
-      uploadGuide: buildUploadGuide(skill.display_name, skill.export_template),
+      uploadGuide: buildUploadGuide(skill),
       formattedCopyAll,
       exportCsv,
     };

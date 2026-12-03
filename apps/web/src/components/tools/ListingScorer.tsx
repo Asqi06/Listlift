@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
+import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { createAutoFillPayload, scoreListing, type LiveStudioGenerateResult } from '@listlift/core';
 import ListingLoadingCard from './ListingLoadingCard';
 
@@ -258,9 +259,11 @@ export default function ListingScorer() {
                   type="button"
                   class="chip"
                   aria-pressed={s.marketplace === marketplace}
+                  aria-label={s.display_name}
+                  title={s.display_name}
                   onClick={() => setMarketplace(s.marketplace)}
                 >
-                  {s.display_name}
+                  <MarketplaceLogo id={s.marketplace} height={18} />
                 </button>
               ))}
             </div>
@@ -378,7 +381,7 @@ export default function ListingScorer() {
               <div
                 class="meter-fill"
                 style={{
-                  width: `${hasContent ? result.score : 0}%`,
+                  transform: `scaleX(${(hasContent ? result.score : 0) / 100})`,
                   background:
                     scoreTone === 'pass'
                       ? 'var(--success)'

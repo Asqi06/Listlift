@@ -2,8 +2,8 @@
   "marketplace": "ebay",
   "display_name": "eBay",
   "region": "Global",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "needs_official_verify",
   "source_docs": [
     "https://www.ebay.com/help/selling/listings/creating-managing-listings/creating-listing?id=4105"
@@ -13,16 +13,16 @@
       "label": "Item Title",
       "min": 20,
       "max": 80,
-      "recommended_max": 75,
+      "recommended_max": 78,
       "required": true,
-      "notes": "Strict 80-character limit; include brand, model, size, colour, and condition."
+      "notes": "Strict 80-character hard limit; use 70-80 chars packed with concrete buyer search terms (Brand, Product, Model/MPN, Material, Size, Color, Condition) and zero filler."
     },
     "description": {
       "label": "Item Description",
       "min": 100,
       "max": 4000,
       "required": true,
-      "notes": "State exact condition, measurements, and included accessories."
+      "notes": "Lead with exact condition, concrete specs/measurements, included accessories, and clear shipping/care details."
     }
   },
   "banned_patterns": [
@@ -31,8 +31,105 @@
     "l@@k",
     "guaranteed #1",
     "replica",
-    "fake"
+    "fake",
+    "must see",
+    "free shipping"
   ],
-  "style_notes": "Pack concrete buyer search terms into 80 characters: Brand + Product + Model/MPN + Size + Colour + Condition. Skip filler punctuation.",
-  "export_template": "ebay_csv_v1"
+  "style_notes": "Use almost every character of the strict 80-character ceiling with pure buyer search facts: Brand + Product Type + Model/MPN + Material + Size + Color + Condition. Zero filler punctuation (!, *, ~, L@@K).",
+  "export_template": "ebay_csv_v1",
+  "algorithm": {
+    "name": "eBay Cassini Search",
+    "ranking_signals": [
+      "Exact keyword relevance inside the strict 80-character Item Title",
+      "Complete Item Specifics (Brand, MPN, Type, Size, Color, Material, Condition) powering left-hand filters",
+      "Competitive total landed price (Item Price + Shipping) and fast handling time",
+      "Click-through rate & conversion rate (clean photos + honest condition + return clarity)",
+      "Accurate leaf category placement and zero keyword spam"
+    ],
+    "mobile_fold_chars": 65
+  },
+  "title_formula": {
+    "pattern": "Brand + Product Type + Model/Style + Key Spec/Material + Size + Color + Condition",
+    "separator": "single space (save every character inside 80c)",
+    "casing": "Title Case (never ALL CAPS; never symbols like !, *, ~)",
+    "front_load_rule": "Put Brand + exact item name + model/spec first; use 70-80 chars with concrete searchable nouns and zero wasted filler words.",
+    "example_good": "PeakSip 750ml Insulated Stainless Steel Water Bottle Vacuum Flask Black New",
+    "example_bad": "L@@K! WOW! AMAZING WATER BOTTLE!! GREAT DEAL!! FREE SHIPPING!!"
+  },
+  "keyword_strategy": {
+    "primary_placement": "80-character Item Title (exact model/type/brand/size/color terms buyers filter by)",
+    "secondary_placement": "Structured eBay Item Specifics (Brand, Type, Material, Color, Size, Style, MPN, Condition)",
+    "long_tail_placement": "First 200 characters of Item Description (compatibility, alternate names, use-cases)",
+    "repeat_policy": "Never waste precious characters repeating words inside the 80-char title; put secondary variations in Item Specifics and Description."
+  },
+  "bullets_format": {
+    "style": "Direct, factual buyer checklist (specs, condition, what's included)",
+    "ideal_count": 5,
+    "lead_in_pattern": "Spec/Benefit Label: Concise factual detail that prevents buyer messages and returns.",
+    "rules": [
+      "State exact item condition transparently (New with tags, New in box, Open box, Pre-owned)",
+      "List exact measurements, size, weight, or compatibility specs",
+      "Explicitly state everything included in the package (and what is not included)",
+      "Keep mobile-scannable: short 1-line points with zero hype"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "2-sentence summary stating exact product, condition, and key selling spec",
+      "Scannable bullet list of specifications & measurements",
+      "What's Included in the box/order",
+      "Condition & Care note (transparent, trustworthy, no external links)"
+    ],
+    "first_160_rule": "Summarize product identity, exact condition, and key measurements in the first 160 chars because eBay mobile shows a collapsed preview snippet.",
+    "rich_modules": [
+      "Condition & Authenticity Transparency Block",
+      "Measurements & Fit / Compatibility Table"
+    ]
+  },
+  "backend_rules": {
+    "format": "Structured Item Specifics (key-value attributes) — eBay has no hidden backend keyword field",
+    "max_budget": "All required + recommended Item Specifics filled accurately",
+    "dedupe_against_title": false,
+    "forbid_commas": false,
+    "rules": [
+      "Fill every required AND recommended Item Specific (Brand, MPN/Style, Type, Material, Color, Size, Condition)",
+      "Missing Item Specifics hide your listing whenever buyers click left-hand sidebar filters",
+      "Use standard eBay dropdown values instead of creative synonyms inside Item Specifics"
+    ]
+  },
+  "key_attributes": [
+    "Brand",
+    "Type",
+    "Condition",
+    "Material",
+    "Color",
+    "Size / Dimensions",
+    "MPN / Model / Style",
+    "Department / Occasion"
+  ],
+  "image_plan": [
+    "Photo 1 (Main): Clean uncluttered neutral/white background showing full item cleanly at center",
+    "Photo 2 (Back & Side Angles): 360-degree visibility so buyers trust exact condition",
+    "Photo 3 (Close-Up Material / Markings / Labels): Shows brand stamp, fabric tag, finish, or model number",
+    "Photo 4 (Scale / Measurement Shot): Ruler or tape measure next to item to prevent size disputes",
+    "Photo 5 (Everything Included): Flat-lay of item plus all accessories, box, or tags"
+  ],
+  "conversion_levers": [
+    "Complete every Recommended Item Specific — Cassini boosts listings that match buyer sidebar filters",
+    "Benchmark total price (item + shipping) against eBay Sold Comps, not just active listings",
+    "Offer clear 30-day returns and fast dispatch handling to earn Top Rated Plus trust signals",
+    "State exact measurements and condition up front to eliminate buyer hesitation and INAD returns"
+  ],
+  "anti_patterns": [
+    "Never exceed 80 characters or waste characters on spammy words like 'L@@K', 'WOW!', 'MUST SEE', or 'FREE SHIPPING'",
+    "Never leave Recommended Item Specifics blank — filtered searches will completely hide your listing",
+    "Never omit condition or exact measurements",
+    "Never use walls of tiny text or broken HTML tables that fail on the eBay mobile app"
+  ],
+  "quality_checklist": [
+    "Title is strictly <=80 characters (target 70-78 chars) using high-intent factual terms only",
+    "Zero filler punctuation (!, *, ~) or spam words (L@@K, WOW, Free Shipping)",
+    "Condition, exact dimensions/size, material, and included items are explicitly stated",
+    "All key Item Specifics (Brand, Type, Color, Material, Size, Condition) are populated"
+  ]
 }

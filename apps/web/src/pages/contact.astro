@@ -4,50 +4,165 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 const webPageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ContactPage',
-  name: 'Contact Support, Billing & Privacy Requests | ListLift',
+  name: 'Plan Activation, Billing & Support | ListLift',
   url: 'https://listlift.com/contact',
   description:
-    'Contact ListLift for subscription billing, refund requests, GDPR/CCPA/DPDP data deletion, Chrome Extension support, or marketplace rule updates.',
+    'Activate ListLift Pro, Growth, or Agency plans, request invoice billing, or contact support for extension help and privacy requests.',
 };
 ---
 
 <BaseLayout
-  title="Contact Support, Billing & Privacy Requests"
-  description="Contact ListLift for subscription billing, refund requests, GDPR/CCPA/DPDP data deletion, Chrome Extension support, or marketplace rule updates."
+  title="Plan Activation, Billing & Support"
+  description="Activate ListLift Pro, Growth, or Agency plans, request invoice billing, or contact support for Chrome Extension help and privacy requests."
   canonicalPath="/contact"
   jsonLd={webPageSchema}
 >
-  <div class="container" style="padding-top: var(--space-8); max-width: 680px;">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><span aria-current="page">Contact</span>
+  <div class="container page-bento-head">
+    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span aria-current="page">Support</span>
     </nav>
-    <h1>Contact Support &amp; Privacy Desk</h1>
-    <p class="muted" style="margin-bottom: var(--space-6);">
-      Email us directly at <a href="mailto:[support@yourdomain.com]">[support@yourdomain.com]</a> or send a message below for billing, refunds, Chrome Extension help, or GDPR/CCPA/DPDP data requests. We reply within 24 to 48 business hours.
-    </p>
-    <div class="card-elevated">
-      <form onsubmit="event.preventDefault(); this.querySelector('[data-msg]').textContent = 'Thanks! Your request has been recorded. We will reply within 24 to 48 business hours.';" style="display:flex; flex-direction:column; gap:14px;">
-        <div class="field">
-          <label for="c-email">Email address</label>
-          <input id="c-email" type="email" required class="input" placeholder="you@store.com" />
+
+    <section class="page-bento-banner" style="margin-bottom: 20px;">
+      <div style="display: flex; flex-direction: column; gap: 6px; max-width: 42rem;">
+        <span class="bento-kicker">Billing, extension help, and privacy requests</span>
+        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">
+          Activate your plan or contact support
+        </h1>
+        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
+          Email <a href="mailto:support@listlift.com">support@listlift.com</a> directly or send your details below. We respond within 24 hours on business days.
+        </p>
+      </div>
+      <div class="page-bento-aside">
+        <a href="/pricing" class="btn btn-secondary btn-sm">View plans &amp; packs</a>
+      </div>
+    </section>
+
+    <div class="bento-grid">
+      <div class="bento-span-8" style="display: flex; flex-direction: column; gap: 12px;">
+        <div id="plan-summary" class="bento-tile bento-tile-volt" style="display: none;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px;">
+            <div>
+              <div class="meta">Selected plan</div>
+              <h2 id="plan-summary-title" style="font-size: 18px; margin: 2px 0 0;">ListLift Pro Annual</h2>
+            </div>
+            <div class="mono" id="plan-summary-price" style="font-size: 18px; font-weight: 600; color: var(--primary-text);">₹299 / $9 mo</div>
+          </div>
+          <p id="plan-summary-meta" class="muted" style="margin: 0; font-size: 13.5px;">
+            400 listings/mo across all 9 channels · 50-row Cross-List CSV · 7-day refund window
+          </p>
         </div>
-        <div class="field">
-          <label for="c-topic">Topic</label>
-          <select id="c-topic" class="select">
-            <option>Pro / Business Subscription &amp; Billing</option>
-            <option>Refund Request (7-Day Window)</option>
-            <option>Privacy / Delete My Data (GDPR, CCPA, DPDP)</option>
-            <option>Chrome &amp; Edge Extension Support</option>
-            <option>Report Marketplace Rule Update</option>
-          </select>
+
+        <div class="bento-tile">
+          <form id="contact-form" style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="field">
+              <label for="c-email">Work email address</label>
+              <input id="c-email" type="email" required class="input" placeholder="you@store.com" />
+            </div>
+            <div class="field">
+              <label for="c-topic">Topic</label>
+              <select id="c-topic" class="select">
+                <option value="pro">Activate Pro Annual (₹299 / $9 mo)</option>
+                <option value="growth">Activate Growth Annual (₹799 / $24 mo)</option>
+                <option value="agency">Activate Agency Annual (₹2,499 / $69 mo)</option>
+                <option value="credits">Never-expiring Credit Packs (₹299 / $5)</option>
+                <option value="refund">Refund request (7-day window)</option>
+                <option value="extension">Chrome and Edge Extension support</option>
+                <option value="privacy">Privacy or data deletion request (GDPR, CCPA, DPDP)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="c-notes">Store details and marketplaces</label>
+              <textarea
+                id="c-notes"
+                required
+                class="textarea"
+                rows={4}
+                placeholder="Share your marketplaces, monthly SKU count, and whether you prefer INR or USD billing"
+              ></textarea>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+              <button type="submit" class="btn btn-primary" id="c-submit">Send message</button>
+              <span class="meta">7-day full refund on paid plans</span>
+            </div>
+            <p id="c-msg" class="badge badge-pass" style="margin: 0; width: fit-content; display: none;" aria-live="polite"></p>
+          </form>
         </div>
-        <div class="field">
-          <label for="c-notes">Message</label>
-          <textarea id="c-notes" required class="textarea" rows={4} placeholder="Which marketplaces do you sell on?"></textarea>
+      </div>
+
+      <aside class="bento-span-4" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="bento-tile bento-tile-dark">
+          <span class="bento-kicker">Direct channels</span>
+          <strong style="font-size: 16px;">Fastest way to reach us</strong>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13.5px;">
+            <a href="mailto:support@listlift.com" style="color: var(--volt);">support@listlift.com</a>
+            <span style="color: rgba(247,248,250,0.72);">Typical reply under 24 hours on business days.</span>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary">Send message</button>
-        <p data-msg class="badge badge-pass" style="margin:0; width:fit-content;" aria-live="polite"></p>
-      </form>
+        <div class="bento-tile bento-tile-soft">
+          <span class="bento-kicker">Policies</span>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13.5px;">
+            <a href="/refunds">7-day refund policy →</a>
+            <a href="/privacy">Privacy &amp; extension disclosure →</a>
+            <a href="/account">Manage subscription &amp; credits →</a>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
+
+  <script is:inline>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var plan = (params.get('plan') || '').toLowerCase();
+      var billing = (params.get('billing') || 'annual').toLowerCase();
+      var skus = params.get('skus');
+      var channels = params.get('channels');
+
+      var summary = document.getElementById('plan-summary');
+      var titleEl = document.getElementById('plan-summary-title');
+      var priceEl = document.getElementById('plan-summary-price');
+      var metaEl = document.getElementById('plan-summary-meta');
+      var topicEl = document.getElementById('c-topic');
+      var notesEl = document.getElementById('c-notes');
+
+      if ((plan === 'pro' || plan === 'growth' || plan === 'agency' || plan === 'business') && summary && titleEl && priceEl && metaEl) {
+        summary.style.display = 'flex';
+        var isAnnual = billing !== 'monthly';
+        if (plan === 'agency') {
+          titleEl.textContent = isAnnual ? 'ListLift Agency Annual' : 'ListLift Agency Monthly';
+          priceEl.textContent = isAnnual ? '₹2,499 / $69 mo' : '₹2,999 / $89 mo';
+          metaEl.textContent = '6,000 listings/mo · 5 seats · 200 AI Product Images/mo · API access';
+          if (topicEl) topicEl.value = 'agency';
+        } else if (plan === 'growth' || plan === 'business') {
+          titleEl.textContent = isAnnual ? 'ListLift Growth Annual' : 'ListLift Growth Monthly';
+          priceEl.textContent = isAnnual ? '₹799 / $24 mo' : '₹999 / $29 mo';
+          metaEl.textContent = '1,500 listings/mo · 500-SKU Cross-List CSV · 50 AI Product Images/mo';
+          if (topicEl) topicEl.value = 'growth';
+        } else {
+          titleEl.textContent = isAnnual ? 'ListLift Pro Annual' : 'ListLift Pro Monthly';
+          priceEl.textContent = isAnnual ? '₹299 / $9 mo' : '₹399 / $12 mo';
+          metaEl.textContent = '400 listings/mo across all 9 channels · 50-SKU Cross-List CSV · 10 AI Images/mo';
+          if (topicEl) topicEl.value = 'pro';
+        }
+
+        if (notesEl && !notesEl.value) {
+          var parts = ['Plan: ' + titleEl.textContent];
+          if (skus) parts.push('Monthly SKUs: ' + skus);
+          if (channels) parts.push('Marketplaces: ' + channels);
+          notesEl.value = parts.join(' · ');
+        }
+      }
+
+      var form = document.getElementById('contact-form');
+      var msg = document.getElementById('c-msg');
+      if (form && msg) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          msg.style.display = 'inline-flex';
+          msg.textContent = 'Request recorded. You can also email support@listlift.com for immediate help.';
+          form.reset();
+        });
+      }
+    })();
+  </script>
 </BaseLayout>

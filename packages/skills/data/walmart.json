@@ -2,8 +2,8 @@
   "marketplace": "walmart",
   "display_name": "Walmart",
   "region": "US / Global",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "needs_official_verify",
   "source_docs": [
     "https://sellerhelp.walmart.com/s/guide?article=000007860"
@@ -15,21 +15,21 @@
       "max": 200,
       "recommended_max": 75,
       "required": true,
-      "notes": "Walmart recommends 50-75 characters: Brand + Defining Quality + Item Name + Style/Pack Count."
+      "notes": "Walmart Listing Quality Score rewards concise 50-75 char Product Names: Brand + Defining Quality + Item Name + Style/Color + Pack Count."
     },
     "bullets": {
       "label": "Key Features",
       "count_max": 10,
       "each_max": 80,
       "required": true,
-      "notes": "Short, scannable key feature bullets."
+      "notes": "3-10 crisp, scannable Key Feature bullets, strictly <=80 characters each (ideal 5-6 bullets)."
     },
     "description": {
       "label": "Site Description",
       "min": 150,
       "max": 4000,
       "required": true,
-      "notes": "Include primary keyword naturally and concrete product specs."
+      "notes": "150+ words of natural, helpful buyer copy incorporating primary and secondary keywords plus concrete specs."
     }
   },
   "banned_patterns": [
@@ -37,8 +37,105 @@
     "best seller",
     "guaranteed #1",
     "rollback",
-    "clearance"
+    "clearance",
+    "special offer",
+    "lowest price"
   ],
-  "style_notes": "Concise 50-75 char title; no promotional claims or retailer-specific terms like Rollback.",
-  "export_template": "walmart_csv_v1"
+  "style_notes": "Follow Walmart Listing Quality Score (LQS): crisp 50-75 char Product Name, 5-8 short Key Features (<=80c each), 150+ word Site Description, complete attributes, and zero retailer/promo words like Rollback or Clearance.",
+  "export_template": "walmart_csv_v1",
+  "algorithm": {
+    "name": "Walmart Search + Listing Quality Score (LQS)",
+    "ranking_signals": [
+      "Content & Discoverability Score (50-75c Product Name, 3-10 Key Features <=80c, >=150-word Site Description, complete attributes)",
+      "Offer Score (competitive price, fast 2-day/WFS shipping, consistent in-stock rate)",
+      "Ratings & Reviews + low order defect / return rate",
+      "Clean, non-stuffed keyword alignment between Product Name, Key Features, and Site Description"
+    ],
+    "mobile_fold_chars": 70
+  },
+  "title_formula": {
+    "pattern": "Brand + Defining Quality/Material + Item Name + Color/Style + Size/Pack Count",
+    "separator": "comma or single space (,)",
+    "casing": "Title Case (use numerals for sizes/counts; never ALL CAPS)",
+    "front_load_rule": "Keep the entire Product Name tight between 50-75 characters — Walmart's Listing Quality dashboard explicitly penalizes bloated Amazon-style 180-char titles.",
+    "example_good": "PeakSip 25 oz Insulated Stainless Steel Water Bottle, Matte Black",
+    "example_bad": "PeakSip Insulated Water Bottle Stainless Steel Vacuum Flask Travel Gym Hiking BPA Free Leakproof Best Seller Rollback"
+  },
+  "keyword_strategy": {
+    "primary_placement": "Concise 50-75c Product Name (exact core product noun + defining attribute)",
+    "secondary_placement": "5-8 concise Key Features (<=80 chars each) covering functional benefits and specs",
+    "long_tail_placement": "Site Description (>=150 words) covering use-cases, audience, dimensions, and care naturally",
+    "repeat_policy": "Avoid keyword stuffing; Walmart's LQS penalizes unnatural repetition and rewards clear, concise shopper language."
+  },
+  "bullets_format": {
+    "style": "Ultra-crisp, benefit + spec micro-bullets strictly <=80 characters each",
+    "ideal_count": 5,
+    "lead_in_pattern": "Short punchy statement <=80 chars combining 1 concrete feature + buyer payoff.",
+    "rules": [
+      "EVERY single Key Feature bullet MUST be <=80 characters (hard Walmart LQS threshold)",
+      "Include 3 to 10 bullets (sweet spot 5-6 covering benefit, material, size, use-case, care)",
+      "Lead with the most important shopper differentiator first",
+      "No promotional fluff, no pricing claims, no ALL CAPS shouting"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "Natural opening paragraph introducing the product, primary keyword, and core everyday benefit",
+      "Build & Material paragraph detailing durability, comfort, or functional specs",
+      "Use-case & Sizing details (dimensions, capacity, pack count, ideal user)",
+      "Simple care & maintenance guidance"
+    ],
+    "first_160_rule": "Open with a clear, natural sentence naming the product, defining quality, and main buyer outcome.",
+    "rich_modules": [
+      "Rich Media Above-the-Fold Feature Tour",
+      "Dimensions & Comparison Module"
+    ]
+  },
+  "backend_rules": {
+    "format": "Category-specific Catalog Attributes (Walmart uses structured attributes rather than a free-form backend keyword box)",
+    "max_budget": "100% of required & recommended Walmart category attributes completed",
+    "dedupe_against_title": false,
+    "forbid_commas": false,
+    "rules": [
+      "Complete Brand, Color, Material, Size, Count/Pack, Age Group, Gender/Audience, and Features attributes",
+      "Accurate Product Type selection unlocks Walmart's category browse shelves and filter facets",
+      "Never put promo words ('Rollback', 'Clearance', 'Free Shipping') in any field"
+    ]
+  },
+  "key_attributes": [
+    "Brand",
+    "Product Type",
+    "Color",
+    "Material",
+    "Size / Capacity",
+    "Count / Pack Size",
+    "Features",
+    "Assembled Dimensions"
+  ],
+  "image_plan": [
+    "Image 1 (Main): Seamless pure white background, centered high-res product (>=1000x1000px), zero badges or text",
+    "Image 2 (Key Feature Callouts): Clean high-contrast benefit & spec infographic",
+    "Image 3 (Dimensions & Capacity): Clear measurements in US units (in / oz) and metric",
+    "Image 4 (In-Use Lifestyle): Everyday family/home/outdoor use matching Walmart shopper expectations",
+    "Image 5 (Detail & Packaging): Material close-up and exact pack contents"
+  ],
+  "conversion_levers": [
+    "Keep Product Name strictly 50-75 chars to maximize Walmart Listing Quality Score (LQS)",
+    "Keep every Key Feature <=80 chars and Site Description >=150 words for full Content Score credit",
+    "Offer competitive pricing and fast shipping (WFS / 2-day) — price competitiveness heavily drives Buy Box",
+    "Complete every facet attribute so shoppers using Walmart app filters find your SKU"
+  ],
+  "anti_patterns": [
+    "Never paste a 180-character Amazon title onto Walmart — Walmart LQS drops scores on bloated titles",
+    "Never write Key Feature bullets longer than 80 characters",
+    "Never use Walmart-reserved or promotional words ('Rollback', 'Clearance', 'Special Offer', 'Free Shipping')",
+    "Never leave Site Description under 150 characters/words or copy-paste bullets verbatim as the description"
+  ],
+  "quality_checklist": [
+    "Product Name is 50-75 characters following Brand + Defining Quality + Item Name + Pack/Color",
+    "5-8 Key Features, EVERY bullet strictly <=80 characters",
+    "Site Description is rich, natural, and covers primary/secondary keywords + exact specs",
+    "Zero forbidden retailer or promo terms ('Rollback', 'Clearance', 'Best Seller', 'Free Shipping')",
+    "All key Walmart filter attributes (Brand, Color, Material, Size, Pack Count) are filled"
+  ]
 }

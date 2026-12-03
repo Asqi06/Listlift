@@ -7,25 +7,33 @@ interface CommandItem {
 }
 
 const ITEMS: CommandItem[] = [
-  { label: 'Listing Studio — Full Multi-Marketplace Workflow', category: 'Flagship', href: '/studio' },
-  { label: 'Tools Hub — All 8 Free Tools', category: 'Hub', href: '/tools/' },
-  { label: 'Title Generator + Checker', category: 'Tool', href: '/tools/title-generator' },
-  { label: 'Description + Bullets Generator', category: 'Tool', href: '/tools/description-generator' },
-  { label: 'Tags & Keywords Generator (13-Slot Etsy + Amazon Bytes)', category: 'Tool', href: '/tools/tags-generator' },
-  { label: 'SKU Generator (Batch + Duplicate Check)', category: 'Tool', href: '/tools/sku-generator' },
-  { label: 'Listing Score (0–100 Linter)', category: 'Tool', href: '/tools/listing-score' },
-  { label: 'Competitor Compare & Price Band Matrix', category: 'Tool', href: '/tools/competitor-compare' },
-  { label: 'Character Counter & Limit Checker', category: 'Tool', href: '/tools/character-counter' },
-  { label: 'Amazon Listing Rules & Limits', category: 'Marketplace', href: '/marketplaces/amazon' },
-  { label: 'Etsy Listing Rules & 13-Tag Guide', category: 'Marketplace', href: '/marketplaces/etsy' },
-  { label: 'eBay 80-Char Title Rules', category: 'Marketplace', href: '/marketplaces/ebay' },
-  { label: 'Shopify SEO Limits', category: 'Marketplace', href: '/marketplaces/shopify' },
-  { label: 'Walmart Listing Rules', category: 'Marketplace', href: '/marketplaces/walmart' },
-  { label: 'Flipkart India Listing Rules', category: 'Marketplace', href: '/marketplaces/flipkart' },
-  { label: 'Meesho India Listing Rules', category: 'Marketplace', href: '/marketplaces/meesho' },
-  { label: 'Shopee / Lazada Rules', category: 'Marketplace', href: '/marketplaces/shopee' },
-  { label: 'Seller Guides & Playbooks', category: 'Guides', href: '/guides/' },
-  { label: 'Pricing & Plans', category: 'Pricing', href: '/pricing' },
+  { label: 'Listing Studio — Photo-to-listing (9 channels)', category: 'Studio', href: '/studio' },
+  { label: 'Cross-List CSV Converter — 500-SKU migrator', category: 'Workflow', href: '/cross-list' },
+  { label: 'Listing Doctor — Audit & heal live URLs', category: 'Workflow', href: '/doctor' },
+  { label: 'Universal Auto-Fill Chrome and Edge Extension (8 KB)', category: 'Extension', href: '/autofill' },
+  { label: 'Pricing — Free, Pro (₹299 / $9), Growth, Agency & Credit Packs', category: 'Plans', href: '/pricing' },
+  { label: 'Tools hub — All 16 free seller tools', category: 'Hub', href: '/tools/' },
+  { label: 'Global profit, fee, and GST/VAT calculator (8 marketplaces)', category: 'Tool', href: '/tools/profit-calculator' },
+  { label: 'Image compliance checker & 1600px white resizer', category: 'Tool', href: '/tools/image-checker' },
+  { label: 'HSN code finder & GST / VAT calculator', category: 'Tool', href: '/tools/hsn-gst-calculator' },
+  { label: 'EAN-13 product barcode & SKU label generator', category: 'Tool', href: '/tools/barcode-generator' },
+  { label: 'Volumetric & billable shipping weight calculator', category: 'Tool', href: '/tools/volumetric-weight' },
+  { label: 'Title generator and limit checker', category: 'Tool', href: '/tools/title-generator' },
+  { label: 'Description and bullets generator', category: 'Tool', href: '/tools/description-generator' },
+  { label: 'Tags and keywords generator (Etsy 13 + Amazon bytes)', category: 'Tool', href: '/tools/tags-generator' },
+  { label: 'SKU generator with duplicate check', category: 'Tool', href: '/tools/sku-generator' },
+  { label: 'Listing score linter (0–100)', category: 'Tool', href: '/tools/listing-score' },
+  { label: 'Competitor compare and price band matrix', category: 'Tool', href: '/tools/competitor-compare' },
+  { label: 'Character and UTF-8 byte counter', category: 'Tool', href: '/tools/character-counter' },
+  { label: 'Amazon listing rules and byte limits', category: 'Marketplace', href: '/marketplaces/amazon' },
+  { label: 'Etsy listing rules and 13-tag guide', category: 'Marketplace', href: '/marketplaces/etsy' },
+  { label: 'eBay 80-character title rules', category: 'Marketplace', href: '/marketplaces/ebay' },
+  { label: 'Shopify SEO limits', category: 'Marketplace', href: '/marketplaces/shopify' },
+  { label: 'Walmart listing rules', category: 'Marketplace', href: '/marketplaces/walmart' },
+  { label: 'Flipkart India listing rules', category: 'Marketplace', href: '/marketplaces/flipkart' },
+  { label: 'Meesho India listing rules', category: 'Marketplace', href: '/marketplaces/meesho' },
+  { label: 'Shopee and Lazada listing rules', category: 'Marketplace', href: '/marketplaces/shopee' },
+  { label: 'Seller guides and playbooks', category: 'Guides', href: '/guides/' },
 ];
 
 export default function CommandPalette() {
@@ -44,7 +52,6 @@ export default function CommandPalette() {
     if (!dialog.open) {
       setQuery('');
       setActiveIndex(0);
-      // Zero animation on keyboard-triggered command palette (Emil Kowalski / Raycast rule)
       dialog.showModal();
       inputRef.current?.focus();
     }
@@ -76,7 +83,6 @@ export default function CommandPalette() {
       }
     };
 
-    // Fallback for browsers without native <dialog closedby="any"> (Safari)
     const onBackdropClick = (e: MouseEvent) => {
       if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
       if (e.target !== dialog) return;
@@ -116,10 +122,10 @@ export default function CommandPalette() {
     <dialog
       ref={dialogRef}
       class="ll-dialog"
-      aria-label="Quick tool search"
+      aria-label="Search tools and marketplaces"
       {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div style={{ padding: '14px', borderBottom: '1px solid var(--border)', display: 'flex', gap: '8px', alignItems: 'center' }}>
+      <div style={{ padding: '12px', borderBottom: '1px solid var(--border)', display: 'flex', gap: '8px', alignItems: 'center' }}>
         <input
           ref={inputRef}
           type="search"
@@ -130,7 +136,7 @@ export default function CommandPalette() {
             setActiveIndex(0);
           }}
           onKeyDown={onInputKeyDown}
-          placeholder="Jump to Listing Studio, a tool, or marketplace..."
+          placeholder="Search"
           aria-label="Search tools and marketplaces"
         />
         <button type="button" class="btn btn-ghost btn-sm" onClick={closeDialog} aria-label="Close search">
@@ -148,8 +154,8 @@ export default function CommandPalette() {
         }}
       >
         {filtered.length === 0 ? (
-          <li class="muted" style={{ padding: '20px', textAlign: 'center' }}>
-            No matching tools found.
+          <li class="muted" style={{ padding: '20px', textAlign: 'center', fontSize: '14px' }}>
+            No matching tools found
           </li>
         ) : (
           filtered.map((item, idx) => (
@@ -162,17 +168,15 @@ export default function CommandPalette() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '12px',
-                  padding: '10px 12px',
-                  borderRadius: '10px',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
                   color: 'var(--text)',
-                  background: idx === activeIndex ? 'var(--primary-soft)' : 'transparent',
+                  background: idx === activeIndex ? 'var(--subtle)' : 'transparent',
                   textDecoration: 'none',
                 }}
               >
-                <span style={{ fontSize: '0.92rem', fontWeight: 500 }}>{item.label}</span>
-                <span class={item.category === 'Flagship' ? 'badge badge-pass' : 'badge badge-neutral'}>
-                  {item.category}
-                </span>
+                <span style={{ fontSize: '14px', fontWeight: idx === activeIndex ? 500 : 400 }}>{item.label}</span>
+                <span class="mono meta">{item.category}</span>
               </a>
             </li>
           ))

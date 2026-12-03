@@ -1,0 +1,22 @@
+---
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
+import VolumetricCalculator from '../../components/tools/VolumetricCalculator.tsx';
+---
+
+<ToolPageShell
+  title="Volumetric & Shipping Weight Calculator"
+  description="Calculate volumetric weight (÷5000 and ÷6000) in cm or inches, identify chargeable courier weight slabs, and stop overpaying for oversized packaging."
+  breadcrumb="Volumetric Weight"
+  kicker="Shipping dimensions · ÷5000 and ÷6000 divisors"
+  heading="Volumetric and chargeable shipping weight calculator"
+  lead="Compare actual scale weight against dimensional courier weight across Amazon, Flipkart, Meesho, DHL, and FedEx slabs."
+  freeSummary="Instant cm/inch volumetric and 500g shipping slab calculator without signup"
+  proSummary="Pair with our Global Profit Calculator and Listing Studio"
+  related={[
+    { href: '/tools/profit-calculator', tag: '6 currencies', title: 'Global Profit Calculator', desc: 'Plug in shipping slabs to verify net unit profit.' },
+    { href: '/tools/hsn-gst-calculator', tag: '0%–28% slabs', title: 'HSN & GST/VAT Calculator', desc: 'Check HSN codes and tax breakdowns per category.' },
+    { href: '/tools/barcode-generator', tag: 'SVG print', title: 'EAN-13 Barcode Labels', desc: 'Print scannable labels for packed cartons and units.' },
+  ]}
+>
+  <VolumetricCalculator client:load />
+</ToolPageShell>

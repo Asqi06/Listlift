@@ -4,29 +4,48 @@ import { SELLER_GUIDES } from '../../data/guides';
 ---
 
 <BaseLayout
-  title="Ecommerce Seller Guides & Marketplace Playbooks"
-  description="Practical, no-fluff guides on Etsy 13-tag SEO, Amazon UTF-8 byte limits, eBay 80-character titles, Flipkart & Meesho listings, SKU systems, and claim-safe compliance."
+  title="Ecommerce Seller Guides & Listing Playbooks"
+  description="Field guides on Etsy 13-tag SEO, Amazon 250-byte UTF-8 search terms, eBay 80-char titles, Flipkart and Meesho rules, SKU systems, and claim safety."
 >
-  <div class="container" style="padding-top: var(--space-8);">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="container page-bento-head">
+    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span><span aria-current="page">Guides</span>
     </nav>
 
-    <h1>Seller Guides &amp; Playbooks</h1>
-    <p class="muted" style="max-width: 65ch; margin-bottom: var(--space-8);">
-      Actionable, rule-grounded playbooks written for solo sellers, Indian resellers, and multi-marketplace agencies.
-    </p>
+    <section class="page-bento-banner" style="margin-bottom: 24px;">
+      <div style="display: flex; flex-direction: column; gap: 6px; max-width: 42rem;">
+        <span class="bento-kicker">Seller guides · Verified marketplace playbooks</span>
+        <h1 style="margin: 0; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.08;">
+          Seller guides and playbooks.
+        </h1>
+        <p class="muted" style="margin: 0; font-size: 14px; line-height: 21px;">
+          Practical field references written for solo sellers, Indian resellers, and multi-marketplace catalog teams.
+        </p>
+      </div>
+      <div class="page-bento-aside">
+        <a href="/studio" class="btn btn-primary btn-sm">
+          Open Listing Studio →
+        </a>
+      </div>
+    </section>
 
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--space-5);">
+    <div class="bento-grid">
       {
-        SELLER_GUIDES.map((g) => (
-          <a href={`/guides/${g.slug}`} class="card card-interactive" style="text-decoration:none; color:var(--text); display:flex; flex-direction:column; gap:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="badge badge-neutral">{g.category}</span>
-              <span class="muted mono" style="font-size:0.76rem;">{g.readTime}</span>
+        SELLER_GUIDES.map((g, idx) => (
+          <a
+            href={`/guides/${g.slug}`}
+            class:list={['bento-tile', idx === 0 ? 'bento-span-8 bento-tile-dark' : 'bento-span-4']}
+            style="text-decoration: none;"
+          >
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span class="bento-kicker">{g.category}</span>
+              <span class="mono meta" style={idx === 0 ? 'color: rgba(247,248,250,0.68);' : undefined}>{g.readTime}</span>
             </div>
-            <h2 style="font-size:1.18rem; margin: 4px 0 0;">{g.title}</h2>
-            <p class="muted" style="margin:0; font-size:0.9rem;">{g.description}</p>
+            <h2 style="font-size: 18px; line-height: 1.25; margin: 0;">{g.title}</h2>
+            <p class="muted" style="margin: 0; font-size: 13.5px; line-height: 20px; flex: 1;">{g.description}</p>
+            <span class="meta" style={`font-weight: 500; color: ${idx === 0 ? 'var(--volt)' : 'var(--primary-text)'};`}>
+              Read playbook →
+            </span>
           </a>
         ))
       }

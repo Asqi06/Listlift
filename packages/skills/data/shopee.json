@@ -2,8 +2,8 @@
   "marketplace": "shopee",
   "display_name": "Shopee / Lazada",
   "region": "Southeast Asia",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "needs_official_verify",
   "source_docs": [
     "https://seller.shopee.sg/edu/article/377"
@@ -15,14 +15,14 @@
       "max": 120,
       "recommended_max": 100,
       "required": true,
-      "notes": "Formula: Brand + Product Type + Model + Key Spec/Size (max 120 chars)."
+      "notes": "Official Shopee formula: Brand + Product Type + Model/Style + Key Spec/Size/Color (max 120 chars, ideal 70-100 chars)."
     },
     "description": {
       "label": "Product Description",
       "min": 100,
       "max": 3000,
       "required": true,
-      "notes": "Structured specs, dimensions, usage, and warranty info."
+      "notes": "Structured mobile-friendly specs, dimensions, usage highlights, box contents, and clean end-of-description hashtags."
     }
   },
   "banned_patterns": [
@@ -30,8 +30,104 @@
     "guaranteed #1",
     "free gift",
     "ready stock!!!",
-    "replica"
+    "replica",
+    "100% original",
+    "best seller"
   ],
-  "style_notes": "Follow Brand + Product Type + Model + Spec within 120 characters; avoid spammy symbols or ALL CAPS.",
-  "export_template": "shopee_csv_v1"
+  "style_notes": "Follow Shopee's official Brand + Product Type + Model + Key Spec/Size formula within 100-120 chars; avoid spammy brackets/emojis/ALL CAPS; structure description with clear specs + compact search hashtags.",
+  "export_template": "shopee_csv_v1",
+  "algorithm": {
+    "name": "Shopee / Lazada SEA Search & Mobile Discovery",
+    "ranking_signals": [
+      "Clean Product Name matching Shopee's Brand + Type + Model + Spec structure (<=120 chars)",
+      "Complete Product Attributes & Variation SKUs (Color, Size, Material, Warranty)",
+      "Mobile thumbnail CTR + competitive price/voucher badges + order conversion rate",
+      "Structured description with scannable specs, shipping/box clarity, and relevant hashtags",
+      "Fast ship-out rate, low cancellation rate, and high chat response score"
+    ],
+    "mobile_fold_chars": 60
+  },
+  "title_formula": {
+    "pattern": "Brand + Product Type + Model/Style + Key Feature/Material + Size/Color/Pack",
+    "separator": "single space (avoid excessive [BRACKETS] or spammy symbols)",
+    "casing": "Title Case (clear numerals: 750ml, 2pcs, 304 Steel; no ALL CAPS shouting)",
+    "front_load_rule": "Put Brand + core Product Type + primary spec in the first 60 characters so Shopee/Lazada 2-column mobile cards display the exact item clearly.",
+    "example_good": "PeakSip Insulated Stainless Steel Water Bottle 750ml Leakproof Vacuum Flask Matte Black",
+    "example_bad": "[READY STOCK!!!] CHEAPEST BEST SELLER WATER BOTTLE FLASK TUMBLER FREE GIFT!!!"
+  },
+  "keyword_strategy": {
+    "primary_placement": "First 60 chars of Product Name (Brand + Product Type + Core Spec)",
+    "secondary_placement": "Remaining Product Name + Product Attributes + Key Highlights in Description",
+    "long_tail_placement": "5-10 clean, relevant hashtags at the bottom of the Description + variation labels",
+    "repeat_policy": "Never repeat the same keyword 3+ times or add irrelevant viral hashtags (Shopee penalizes keyword/hashtag spam)."
+  },
+  "bullets_format": {
+    "style": "Clean, scannable mobile highlights for Shopee/Lazada app shoppers",
+    "ideal_count": 5,
+    "lead_in_pattern": "Short Feature/Benefit: Concrete spec, dimension, or usage benefit in 1 clean line.",
+    "rules": [
+      "Keep each highlight concise and easy to scan on a phone screen",
+      "Cover core benefit, material/build, exact dimensions/capacity, usage scenario, and what's in the box",
+      "Avoid excessive emojis or spammy ALL CAPS promo lines"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "Short 2-line product overview stating primary benefit and who it is for",
+      "Key Highlights (5 crisp benefit + spec points)",
+      "Specifications block (Material, Size/Dimensions, Color, Weight/Capacity, Package Includes)",
+      "Care / Usage Notes + 5-8 clean relevant #hashtags at the very bottom"
+    ],
+    "first_160_rule": "Open with the exact product name, primary material/spec, and top buyer benefit clearly in the first 2 lines.",
+    "rich_modules": [
+      "Shopee Description Graphics (mobile vertical infographic panels)",
+      "Variation Comparison Image showing all colors/sizes side by side"
+    ]
+  },
+  "backend_rules": {
+    "format": "Shopee/Lazada Structured Category Attributes + 5-10 relevant #hashtags at bottom of description",
+    "max_budget": "All required & optional category attributes + up to 10 relevant hashtags",
+    "dedupe_against_title": false,
+    "forbid_commas": false,
+    "rules": [
+      "Fill every Category Attribute (Brand, Material, Size, Color, Warranty Type, Country of Origin)",
+      "Use concise single-token #hashtags (#WaterBottle #VacuumFlask) relevant to the exact product",
+      "Never add unrelated trending hashtags or competitor brand names"
+    ]
+  },
+  "key_attributes": [
+    "Brand",
+    "Material",
+    "Color / Variation",
+    "Size / Dimensions / Capacity",
+    "Pack Quantity / Package Includes",
+    "Warranty Type",
+    "Country of Origin"
+  ],
+  "image_plan": [
+    "Image 1 (Cover): Bright, high-contrast centered product shot that pops cleanly in 2-column mobile grids",
+    "Image 2 (Key Benefits Infographic): 3-4 short visual callouts (leakproof, material, size)",
+    "Image 3 (Dimensions & Specs): Exact cm/ml/g diagram for quick mobile verification",
+    "Image 4 (Variation Showcase): Side-by-side grid of available colors, sizes, or bundles",
+    "Image 5 (Lifestyle / Detail): Real-life usage shot + close-up of material quality",
+    "Image 6 (Package Includes): Exact flat-lay of everything inside the parcel"
+  ],
+  "conversion_levers": [
+    "Use clean Shopee/Lazada voucher & bundle anchoring without cluttering the product title with promo text",
+    "Provide a clear Variation Showcase image + exact cm/ml specs to cut chat inquiries and returns",
+    "Complete every category attribute so the product surfaces in Shopee Mall/Preferred search filters",
+    "Keep description structured with a scannable Specifications and Package Includes section"
+  ],
+  "anti_patterns": [
+    "Never put '[READY STOCK!!!]', 'CHEAPEST', 'FREE GIFT', or excessive punctuation in the Product Name",
+    "Never exceed 120 characters or stuff unrelated keywords/brand names into title or hashtags",
+    "Never skip 'Package Includes' or exact metric dimensions (cm/ml/g)",
+    "Never leave category attributes blank"
+  ],
+  "quality_checklist": [
+    "Product Name follows Brand + Type + Model + Spec within 70-100c ideal (<=120c max)",
+    "Zero spam tags ('Ready Stock!!!', 'Cheapest', 'Free Gift') or ALL CAPS",
+    "Description includes structured Highlights, Specifications, Package Includes, and relevant hashtags",
+    "All key SEA catalog attributes (Material, Variation, Size, Pack) are explicitly stated"
+  ]
 }

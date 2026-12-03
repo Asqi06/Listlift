@@ -2,8 +2,8 @@
   "marketplace": "flipkart",
   "display_name": "Flipkart",
   "region": "India",
-  "version": "2026-11-22",
-  "last_verified": "2026-11-22",
+  "version": "2026-12-03",
+  "last_verified": "2026-12-03",
   "verification_status": "needs_official_verify",
   "source_docs": [
     "https://seller.flipkart.com/sell-online/faq"
@@ -15,28 +15,28 @@
       "max": 200,
       "recommended_max": 120,
       "required": true,
-      "notes": "Include Brand + Product Type + Key Spec + Colour + Pack Size."
+      "notes": "Mobile-first clarity for Indian shoppers: Brand + Product Type + Key Spec/Material + Color + Size/Pack Count (ideal 65-120 chars)."
     },
     "bullets": {
       "label": "Highlights",
       "count_max": 5,
       "each_max": 200,
       "required": true,
-      "notes": "Concise spec highlights shown near the price on mobile."
+      "notes": "Up to 5 concise spec + benefit Highlights displayed right near the price on Flipkart mobile."
     },
     "description": {
       "label": "Description",
       "min": 100,
       "max": 3000,
       "required": true,
-      "notes": "Clear specs, dimensions, box contents, and warranty details."
+      "notes": "Clear specs, dimensions, box contents, wash/usage care, and warranty/origin details."
     },
     "search_terms": {
       "label": "Search Keywords",
       "count_max": 5,
       "each_max": 50,
       "required": false,
-      "notes": "Relevant regional and English buyer search terms."
+      "notes": "Up to 5 high-intent Indian English & regional buyer search phrases (e.g. 'cotton kurti for women', 'office wear kurta')."
     }
   },
   "banned_patterns": [
@@ -44,8 +44,109 @@
     "100% original guaranteed",
     "free delivery",
     "guaranteed #1",
-    "first copy"
+    "first copy",
+    "master copy",
+    "best seller",
+    "cash on delivery"
   ],
-  "style_notes": "Mobile-first clarity for Indian shoppers: Brand + Type + Material/Spec + Colour + Quantity. Avoid price or delivery promises.",
-  "export_template": "flipkart_csv_v1"
+  "style_notes": "Mobile-first clarity for Indian shoppers: Brand + Product Type + Material/Spec + Color + Pack/Size. Use familiar Indian buyer phrasing cleanly; avoid price, delivery, or authenticity hype.",
+  "export_template": "flipkart_csv_v1",
+  "algorithm": {
+    "name": "Flipkart Search & Catalog Quality Ranking",
+    "ranking_signals": [
+      "Structured Catalog Attributes (Brand, Color, Material/Fabric, Ideal For, Occasion, Pack Of) powering Flipkart filter chips",
+      "Mobile-readable Product Title matching Indian buyer queries (e.g. Men/Women, Pack of 2, Pure Cotton, 750 ml)",
+      "Conversion Rate & Low Customer Returns (accurate size/fabric/box-contents clarity)",
+      "Top 5 Search Keywords field covering Indian English & regional synonyms",
+      "Seller rating, Flipkart Assured / fast dispatch SLA, and competitive pricing"
+    ],
+    "mobile_fold_chars": 65
+  },
+  "title_formula": {
+    "pattern": "Brand + Product Type + Material/Key Spec + Color/Pattern + Pack Count/Size",
+    "separator": "single space or parentheses for pack/color",
+    "casing": "Title Case (clear Indian shopper units: ml, g, cm, Pack of 2)",
+    "front_load_rule": "Put Brand + exact product type + primary material/spec inside the first 65 characters for Flipkart app search cards.",
+    "example_good": "Jaipur Loom Women Pure Cotton Block Print Straight Kurta (Indigo Blue, Pack of 1)",
+    "example_bad": "LOWEST PRICE BEST SELLER KURTI FREE DELIVERY 100% ORIGINAL GUARANTEED FESTIVE OFFICE PARTY WEAR"
+  },
+  "keyword_strategy": {
+    "primary_placement": "First 65 characters of Product Title + core catalog attributes (Ideal For, Fabric/Material, Color)",
+    "secondary_placement": "5 Highlights shown next to the price on Flipkart mobile",
+    "long_tail_placement": "Flipkart's 5 Search Keywords slots (Indian English + common regional/vernacular search terms like 'kurti', 'bottle', 'diwali gift')",
+    "repeat_policy": "Do not repeat exact title words in the 5 Search Keywords slots — use them for Indian synonyms, occasions, and alternate spellings."
+  },
+  "bullets_format": {
+    "style": "Mobile-first spec + practical benefit Highlights shown near price",
+    "ideal_count": 5,
+    "lead_in_pattern": "Concrete Spec or Benefit: Crisp 1-line proof Indian shoppers check before clicking Buy Now.",
+    "rules": [
+      "Highlight 1: Exact Material / Fabric / Build quality",
+      "Highlight 2: Key functional benefit or standout design feature",
+      "Highlight 3: Exact Size, Capacity, or Pack Contents ('Pack of 1', '750 ml')",
+      "Highlight 4: Ideal For / Occasion (daily wear, office, gifting, kitchen, travel)",
+      "Highlight 5: Easy Care / Wash instructions to cut down return rates"
+    ]
+  },
+  "description_format": {
+    "structure": [
+      "Clear opening summary stating what the product is, who it is for, and key benefit",
+      "Material, finish, and practical usage details tailored to Indian daily conditions",
+      "Exact Box Contents / Pack Of + Dimensions/Sizing clarity",
+      "Wash / Care instructions and straightforward buyer note"
+    ],
+    "first_160_rule": "State exact product type, material, color/finish, and ideal use-case immediately so mobile shoppers confirm fit fast.",
+    "rich_modules": [
+      "Flipkart Rich Product Description (RPD) feature banners",
+      "Size Chart / Measurement Guide image (critical for low returns)"
+    ]
+  },
+  "backend_rules": {
+    "format": "Up to 5 distinct high-intent buyer search phrases + complete mandatory catalog attributes",
+    "max_budget": "5 Search Keywords (<=50 chars each) + mandatory Indian catalog fields",
+    "dedupe_against_title": true,
+    "forbid_commas": false,
+    "rules": [
+      "Use all 5 Flipkart Search Keywords slots with real Indian shopper queries & regional synonyms",
+      "Always fill Color, Primary Material, Pack Of / Net Quantity, Ideal For, and Country of Origin",
+      "Never put price claims ('Lowest Price'), delivery promises ('Free Delivery'), or 'First Copy'"
+    ]
+  },
+  "key_attributes": [
+    "Brand",
+    "Style / Model Code (SKU)",
+    "Color / Finish",
+    "Primary Material / Fabric",
+    "Pack Of / Net Quantity",
+    "Ideal For (Men/Women/Unisex/Home)",
+    "Occasion / Use Case",
+    "Country of Origin"
+  ],
+  "image_plan": [
+    "Image 1 (Main): Clean light/white studio background showing full product clearly (Flipkart QC strict on main image)",
+    "Image 2 (Back / Alternate Angle): Shows complete shape, closure, or back design",
+    "Image 3 (Close-Up Material / Texture): Macro shot of fabric weave, metal finish, or print quality",
+    "Image 4 (Size Chart / Dimensions): Clear cm/inch chart or scale reference to reduce returns",
+    "Image 5 (Lifestyle / Styled View): Real Indian home or model context showing look & proportion",
+    "Image 6 (Box Contents / Pack View): Exact items received in the parcel"
+  ],
+  "conversion_levers": [
+    "Complete every Flipkart catalog filter attribute (Color, Material, Ideal For, Occasion) — huge share of Flipkart buyers browse via filter chips",
+    "Include an accurate Size Chart / Dimension graphic and exact Box Contents to lower customer returns (RTO/RVP)",
+    "Keep Highlights crisp and honest near the price block so mobile shoppers decide in under 10 seconds",
+    "Use regional/everyday Indian search phrases in the 5 Search Keywords field (e.g. 'kurti', 'steel flask', 'rakhi gift')"
+  ],
+  "anti_patterns": [
+    "Never include 'Lowest Price', 'Free Delivery', 'Cash on Delivery', '100% Original Guaranteed', or 'First Copy'",
+    "Never leave mandatory attributes (Pack Of, Material, Color, Country of Origin) vague — Flipkart QC rejects incomplete catalogs",
+    "Never exaggerate material purity or dimensions (high return rates tank Flipkart search visibility)",
+    "Never write overly long 200-char keyword-stuffed titles that get cut off on 5-inch mobile screens"
+  ],
+  "quality_checklist": [
+    "Title <=120 chars ideal (<=200 max) with Brand + Type + Material + Color + Pack in first 65 chars",
+    "5 crisp Highlights covering Material, Key Benefit, Size/Pack, Ideal For, and Care",
+    "5 Search Keywords filled with non-repetitive Indian shopper search terms",
+    "Description states exact box contents, material, and care clearly",
+    "Zero banned claims ('Lowest Price', 'Free Delivery', 'First Copy', '100% Original Guaranteed')"
+  ]
 }

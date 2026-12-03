@@ -50,7 +50,7 @@ export const SELLER_GUIDES: SellerGuide[] = [
         body: 'Standard ASCII letters take 1 byte each, but accented characters (é, ü) take 2 bytes and Devanagari or CJK characters take 3 bytes each. Exceeding 250 UTF-8 bytes can cause Amazon to ignore the entire backend search terms field.',
       },
       {
-        heading: 'Space-separated words only — skip commas and brand names',
+        heading: 'Space-separated words only: skip commas and brand names',
         body: 'Separate terms with a single space instead of commas or semicolons. Do not repeat words already in your title or include competitor trademarks.',
       },
     ],
@@ -132,6 +132,30 @@ export const SELLER_GUIDES: SellerGuide[] = [
       {
         heading: 'Run a pre-upload linter check',
         body: 'Before uploading to Seller Central or Etsy, run your draft through a rule linter to catch banned phrases, ALL CAPS titles, and over-limit fields in seconds.',
+      },
+    ],
+  },
+  {
+    slug: 'ai-shopping-rufus-cosmo-aeo-product-listings',
+    title: 'Amazon Rufus, Google AI Shopping & AEO: Writing AI-Search-Ready Product Listings',
+    description: 'How modern AI shopping assistants (Amazon Rufus, COSMO, Google AI Overviews, ChatGPT Shopping) parse product attributes, buyer intent, and natural-language answers.',
+    category: 'AI Search & AEO',
+    readTime: '5 min read',
+    updatedAt: '2026-11-23',
+    relatedToolHref: '/studio',
+    relatedToolLabel: 'Generate AI-Ready Listing',
+    sections: [
+      {
+        heading: 'Answer buyer-intent questions directly in bullet points',
+        body: 'AI shopping assistants like Amazon Rufus and Google AI Shopping extract direct answers to shopper questions ("Is this dishwasher safe?", "Does it fit a 15-inch laptop?", "Is it lightweight for daily wear?"). Lead each bullet with a clear spec and use-case instead of stuffed keyword chains.',
+      },
+      {
+        heading: 'Structure concrete entity attributes consistently',
+        body: 'COSMO and knowledge-graph engines match products by structured relationships: material, dimensions, pack count, target audience, occasion, and care instructions. Consistent naming across your title, bullets, backend search terms, and portal attributes improves both organic search and AI recommendation share.',
+      },
+      {
+        heading: 'Pair clean schema with verified claims',
+        body: 'For Shopify and D2C storefronts, keep product titles concise, meta descriptions factual, and avoid exaggerated superlatives that AI answer engines discount or marketplaces suppress.',
       },
     ],
   },

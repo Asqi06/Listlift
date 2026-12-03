@@ -1,0 +1,25 @@
+---
+import ToolPageShell from '../../components/layout/ToolPageShell.astro';
+import ImageComplianceTool from '../../components/tools/ImageComplianceTool.tsx';
+---
+
+<ToolPageShell
+  title="Product Image Checker & 1600px Resizer"
+  description="Check product photos for Amazon, Flipkart, Etsy, and Shopify rules (1000px zoom, pure white edges) and pad or convert to 1600px WebP/JPEG locally."
+  breadcrumb="Image Compliance & Resizer"
+  kicker="100% browser-local · no file upload"
+  heading="Image compliance checker and resizer"
+  lead="Check zoom resolution, #FFFFFF edges, and file caps, then pad to 1600×1600 locally."
+  steps={[
+    { title: 'Drop a product photo', hint: 'Runs 100% locally in your browser so nothing is uploaded.' },
+    { title: 'Review compliance checks', hint: 'Flags low resolution (<1000px), off-white borders, or heavy files.' },
+    { title: 'Pad or compress & download', hint: 'Export a crisp 1600×1600 pure-white square in WebP or JPEG.' },
+  ]}
+  related={[
+    { href: '/studio', tag: 'Photo → 9 channels', title: 'Listing Studio', desc: 'Drop your compliant photo to generate 9 marketplace listings.' },
+    { href: '/tools/barcode-generator', tag: 'SVG print', title: 'EAN-13 Barcode Labels', desc: 'Generate print-ready EAN-13 labels with SKU and MRP.' },
+    { href: '/tools/listing-score', tag: '0–100 score', title: 'Listing Score Linter', desc: 'Audit copy limits and claim safety before launch.' },
+  ]}
+>
+  <ImageComplianceTool client:load />
+</ToolPageShell>

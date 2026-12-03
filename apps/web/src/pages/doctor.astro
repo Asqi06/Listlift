@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ListingDoctor from '../components/tools/ListingDoctor.tsx';
+---
+
+<BaseLayout
+  title="Listing Doctor: Live URL Audit & Policy Linter"
+  description="Paste any live product URL or draft. Listing Doctor scores it 0 to 100, catches banned claims and Amazon Rufus gaps, and rewrites weak fields."
+  canonicalPath="/doctor"
+  minimalFooter={true}
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span aria-current="page">Listing Doctor</span>
+    </nav>
+
+    <header class="operate-head" data-hero-in>
+      <div>
+        <span class="chip" style="margin-bottom: 10px;">Free URL audit in 14-day trial</span>
+        <h1>Listing Doctor</h1>
+        <p class="operate-lead">
+          Paste a live product URL or draft to spot suppression risks, score 0–100, and rewrite weak fields cleanly.
+        </p>
+      </div>
+      <div class="operate-head-meta">
+        <a href="/autofill" class="btn btn-secondary btn-sm">1-Click Auto-Fill</a>
+      </div>
+    </header>
+
+    <ListingDoctor client:load />
+  </div>
+</BaseLayout>

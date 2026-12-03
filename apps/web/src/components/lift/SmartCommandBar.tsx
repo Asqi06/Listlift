@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import { createSampleProductPhoto, getGeoOrderedMarketIds, isIndiaGeo, trackEvent } from '../../lib/analytics';
+import Icon from '../ui/Icon';
+import MagneticButton from '../motion/MagneticButton';
 
 const ALL_SKILLS = getAllMarketplaceSkills();
 
@@ -33,21 +35,39 @@ export default function SmartCommandBar() {
   const [query, setQuery] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [busyMsg, setBusyMsg] = useState<string | null>(null);
-  const [selectedMarket, setSelectedMarket] = useState<MarketplaceId>('etsy');
+  const [selectedMarket, setSelectedMarket] = useState<MarketplaceId>('amazon');
+  const [isIndia, setIsIndia] = useState(false);
   const [orderedMarkets, setOrderedMarkets] = useState<readonly MarketplaceId[]>(
     ALL_SKILLS.map((s) => s.marketplace),
   );
-  const [geoLabel, setGeoLabel] = useState<string>('Global');
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     const order = getGeoOrderedMarketIds();
     setOrderedMarkets(order);
     const india = isIndiaGeo();
-    setSelectedMarket(india ? 'flipkart' : 'etsy');
-    setGeoLabel(india ? 'India' : 'Global');
+    setIsIndia(india);
+    const initialMarket: MarketplaceId = india ? 'flipkart' : 'amazon';
+    setSelectedMarket(initialMarket);
     trackEvent('visit', { page: 'home', geo: india ? 'IN' : 'GLOBAL' });
+
+    // Stagger entrance animation
+    const form = formRef.current;
+    if (form) {
+      form.style.opacity = '0';
+      form.style.transform = 'translateY(20px)';
+      requestAnimationFrame(() => {
+        form.style.transition = 'opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)';
+        form.style.opacity = '1';
+        form.style.transform = 'translateY(0)';
+      });
+    }
   }, []);
+
+  const selectMarket = (id: MarketplaceId) => {
+    setSelectedMarket(id);
+  };
 
   const trimmed = query.trim();
   const mode: DetectedMode = busyMsg
@@ -59,31 +79,15 @@ export default function SmartCommandBar() {
         : 'idle';
 
   const modeMeta = {
-    idle: {
-      badge: 'Photo · URL · Product line',
-      cta: 'Upload Photo',
-      hint: 'Drop a product photo for Studio, paste a live URL to audit score, or type 1 line for titles.',
-    },
-    photo: {
-      badge: 'Photo detected → Studio',
-      cta: 'Opening Studio…',
-      hint: 'Inspecting image locally and launching Listing Studio…',
-    },
-    url: {
-      badge: 'Product URL detected → Listing Score',
-      cta: 'Audit URL & Lift Score',
-      hint: 'Fetches live product title & specs, scores against marketplace rules, and fixes weak fields.',
-    },
-    text: {
-      badge: 'Product text detected → Studio',
-      cta: 'Generate Listing',
-      hint: 'Builds rule-checked title, bullets, tags, and seller portal fields with zero signup.',
-    },
+    idle: { label: 'Photo, store URL, or product name', cta: 'Upload photo' },
+    photo: { label: 'Inspecting image locally', cta: 'Opening Studio' },
+    url: { label: 'Live URL detected — opens Listing Score', cta: 'Audit URL' },
+    text: { label: 'Product name detected — opens Listing Studio', cta: 'Generate listing' },
   }[mode];
 
   const handlePhotoFile = async (file: File) => {
     if (!file.type.startsWith('image/')) return;
-    setBusyMsg('Compressing photo locally…');
+    setBusyMsg('Resizing photo locally…');
     trackEvent('photo_drop', { source: 'hero_command_bar', market: selectedMarket });
     try {
       const packed = await compressPhoto(file);
@@ -95,7 +99,7 @@ export default function SmartCommandBar() {
   };
 
   const handleSamplePhoto = async () => {
-    setBusyMsg('Loading sample earrings photo…');
+    setBusyMsg('Loading sample earrings…');
     trackEvent('sample_click', { source: 'hero_command_bar', market: selectedMarket });
     try {
       const sample = await createSampleProductPhoto();
@@ -120,28 +124,155 @@ export default function SmartCommandBar() {
     window.location.href = `/studio?m=${encodeURIComponent(selectedMarket)}&q=${encodeURIComponent(trimmed)}&autostart=1`;
   };
 
+  const modeIcons = {
+    idle: <Icon name="image" size={16} />,
+    photo: <Icon name="image" size={16} />,
+    url: <Icon name="arrow-right" size={16} />,
+    text: <Icon name="file-text" size={16} />,
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+    <div class="ll-cmd-wrap" data-stagger data-stagger-start="top 90%" data-stagger-y="30">
       <style>{`
-        @keyframes ll-cmd-glow {
-          0%, 100% { box-shadow: 0 0 0 1px rgba(184, 255, 59, 0.28), 0 16px 40px -14px rgba(0, 0, 0, 0.65); }
-          50% { box-shadow: 0 0 0 2px rgba(184, 255, 59, 0.52), 0 18px 46px -12px rgba(184, 255, 59, 0.14); }
+        .ll-cmd-wrap {
+          display: flex;
+          flex-direction: column;
+          gap: var(--space-3);
+          width: 100%;
         }
-        .ll-cmd-bar {
-          animation: ll-cmd-glow 4.2s ease-in-out infinite;
-          transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+        .ll-cmd-form {
+          background: var(--elevated);
+          border-radius: var(--radius-container);
+          padding: var(--space-2);
+          box-shadow: var(--shadow-lg);
+          display: flex;
+          flex-direction: column;
+          gap: var(--space-2);
+          border: 1px solid var(--border-strong);
+          transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-mid) var(--ease-out);
+          position: relative;
+          overflow: hidden;
         }
-        .ll-cmd-bar:focus-within {
-          border-color: #B8FF3B !important;
-          transform: translateY(-1px);
+        .ll-cmd-form::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          padding: 1px;
+          background: linear-gradient(135deg, var(--primary), var(--accent));
+          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask-composite: exclude;
+          opacity: 0;
+          transition: opacity var(--dur-mid) var(--ease-out);
+          pointer-events: none;
         }
-        @media (prefers-reduced-motion: reduce) {
-          .ll-cmd-bar { animation: none !important; transition: none !important; }
+        @media (hover: hover) and (pointer: fine) {
+          .ll-cmd-form:hover::before { opacity: 1; }
+        }
+        .ll-cmd-top {
+          display: flex;
+          align-items: center;
+          gap: var(--space-2);
+          flex-wrap: wrap;
+        }
+        .ll-cmd-input-wrapper {
+          flex: 1 1 280px;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          gap: var(--space-2);
+        }
+        .ll-cmd-input {
+          flex: 1;
+          min-width: 0;
+          width: 100%;
+          min-height: 48px;
+          padding: 0 var(--space-3);
+          background: transparent;
+          border: none;
+          outline: none;
+          color: var(--text);
+          font-size: var(--text-base);
+          font-family: var(--font-ui);
+        }
+        @media (min-width: 600px) {
+          .ll-cmd-input { font-size: var(--text-lg); }
+        }
+        .ll-cmd-input::placeholder { color: var(--muted); }
+        .ll-cmd-bottom {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: var(--space-2);
+          padding: var(--space-2) var(--space-1) 0;
+          border-top: 1px solid var(--border);
+        }
+        .ll-cmd-target {
+          display: inline-flex;
+          align-items: center;
+          gap: var(--space-2);
+          flex-wrap: wrap;
+          min-width: 0;
+        }
+        .ll-cmd-dev-tag { display: none; }
+        @media (min-width: 600px) { .ll-cmd-dev-tag { display: inline; } }
+        .ll-cmd-anchor {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--space-2) var(--space-3);
+          font-size: var(--text-sm);
+          color: var(--text-secondary);
+        }
+        .ll-cmd-anchor a { color: var(--accent); font-weight: 500; }
+        @media (hover: hover) and (pointer: fine) { .ll-cmd-anchor a:hover { color: var(--accent-hover); } }
+        .mode-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: var(--space-1);
+          padding: var(--space-1) var(--space-2);
+          border-radius: var(--radius-pill);
+          font-size: var(--text-xs);
+          font-weight: 500;
+          background: var(--primary-soft);
+          color: var(--primary);
+          white-space: nowrap;
+        }
+        .market-select-wrapper {
+          position: relative;
+        }
+        .market-select {
+          appearance: none;
+          min-height: 38px;
+          padding: 0 var(--space-8) 0 var(--space-3);
+          border-radius: var(--radius-control);
+          border: 1px solid var(--border-strong);
+          background: var(--surface);
+          color: var(--text);
+          font-family: var(--font-ui);
+          font-size: var(--text-sm);
+          font-weight: 500;
+          cursor: pointer;
+        }
+        .market-select:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px var(--primary-soft); }
+        .market-select-arrow {
+          position: absolute;
+          right: var(--space-3);
+          top: 50%;
+          transform: translateY(-50%);
+          pointer-events: none;
+          color: var(--muted);
         }
       `}</style>
 
-      {/* Unified Smart Command Bar */}
+      {/* Proofing Command Bar */}
       <form
+        ref={formRef}
+        class="ll-cmd-form"
         onSubmit={handleSubmit}
         onDragOver={(e) => {
           e.preventDefault();
@@ -154,51 +285,25 @@ export default function SmartCommandBar() {
           const f = e.dataTransfer?.files?.[0];
           if (f) void handlePhotoFile(f);
         }}
-        class="ll-cmd-bar"
         style={{
-          background: isDragging ? '#182118' : '#131620',
-          border: `1.5px solid ${isDragging ? '#B8FF3B' : 'rgba(255,255,255,0.16)'}`,
-          borderRadius: '16px',
-          padding: '12px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
+          borderColor: isDragging ? 'var(--primary)' : 'var(--border-strong)',
+          boxShadow: isDragging ? 'var(--shadow-xl), 0 0 0 2px var(--primary)' : 'var(--shadow-lg)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div class="ll-cmd-top">
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            aria-label="Drop or select product photo"
+            aria-label="Select product photo"
+            class="icon-btn"
             style={{
               width: '44px',
               height: '44px',
-              borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.14)',
-              background: mode === 'url' ? 'rgba(245, 183, 49, 0.14)' : 'rgba(184, 255, 59, 0.12)',
-              color: mode === 'url' ? '#F5B731' : '#B8FF3B',
-              display: 'grid',
-              placeItems: 'center',
-              cursor: 'pointer',
+              borderRadius: 'var(--radius-control)',
               flexShrink: 0,
             }}
           >
-            {mode === 'url' ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-            ) : mode === 'text' ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M4 7V4h16v3M9 20h6M12 4v16" />
-              </svg>
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="3" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <path d="m21 15-5-5L5 21" />
-              </svg>
-            )}
+            {modeIcons[mode]}
           </button>
 
           <input
@@ -212,156 +317,98 @@ export default function SmartCommandBar() {
             }}
           />
 
-          <input
-            type="text"
-            value={query}
-            onFocus={() => trackEvent('command_bar_focus', { market: selectedMarket })}
-            onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            onPaste={(e) => {
-              const items = e.clipboardData?.items;
-              if (!items) return;
-              for (const item of items) {
-                if (item.type.startsWith('image/')) {
-                  const f = item.getAsFile();
-                  if (f) {
-                    e.preventDefault();
-                    void handlePhotoFile(f);
-                    return;
+          <div class="ll-cmd-input-wrapper">
+            <span class="mode-badge">{modeMeta.label}</span>
+            <input
+              type="text"
+              class="ll-cmd-input"
+              enterKeyHint="go"
+              value={query}
+              onFocus={() => trackEvent('command_bar_focus', { market: selectedMarket })}
+              onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+              onPaste={(e) => {
+                const items = e.clipboardData?.items;
+                if (!items) return;
+                for (const item of items) {
+                  if (item.type.startsWith('image/')) {
+                    const f = item.getAsFile();
+                    if (f) {
+                      e.preventDefault();
+                      void handlePhotoFile(f);
+                      return;
+                    }
                   }
                 }
-              }
-            }}
-            placeholder={
-              busyMsg ||
-              'Drop a product photo, paste a store URL, or type 1 line (e.g. Gold heart stud earrings)...'
-            }
-            aria-label="Drop a product photo, paste a URL, or type a product name"
-            style={{
-              flex: '1 1 220px',
-              minHeight: '44px',
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              color: '#F5F7FA',
-              fontSize: '0.98rem',
-              fontFamily: 'var(--font-ui)',
-            }}
-          />
+              }}
+              placeholder={busyMsg || 'Drop photo, paste URL, or type product name…'}
+              aria-label="Drop a product photo, paste a store URL, or type a product"
+            />
+          </div>
 
-          <button
+          <MagneticButton
             type="submit"
+            class="btn-primary ll-cmd-submit"
             disabled={Boolean(busyMsg)}
-            style={{
-              minHeight: '44px',
-              padding: '0 20px',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#B8FF3B',
-              color: '#0B0D12',
-              fontWeight: 700,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
+            strength={0.2}
+            bounds={30}
           >
-            {modeMeta.cta}
-          </button>
+            <span>{modeMeta.cta}</span>
+            <Icon name="arrow-right" size={16} />
+          </MagneticButton>
         </div>
 
-        {/* Bottom meta row inside Command Bar */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px',
-            paddingTop: '8px',
-            borderTop: '1px solid rgba(255,255,255,0.08)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span
-              class="mono"
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 600,
-                padding: '3px 8px',
-                borderRadius: '6px',
-                background: 'rgba(184, 255, 59, 0.12)',
-                color: '#B8FF3B',
-              }}
-            >
-              {modeMeta.badge}
+        <div class="ll-cmd-bottom">
+          <div class="ll-cmd-target">
+            <label htmlFor="hero-market-select" class="meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <span>Target</span>
+              <div class="market-select-wrapper">
+                <select
+                  id="hero-market-select"
+                  class="market-select"
+                  aria-label="Target marketplace"
+                  value={selectedMarket}
+                  onChange={(e) => selectMarket((e.currentTarget as HTMLSelectElement).value as MarketplaceId)}
+                >
+                  {orderedMarkets.map((id) => {
+                    const skill = ALL_SKILLS.find((s) => s.marketplace === id);
+                    if (!skill) return null;
+                    return (
+                      <option key={id} value={id}>
+                        {skill.display_name} ({skill.fields.title.max}c)
+                      </option>
+                    );
+                  })}
+                </select>
+                <Icon name="chevron-down" class="market-select-arrow" size={14} />
+              </div>
+            </label>
+            <span class="meta mono ll-cmd-dev-tag" style={{ fontSize: 'var(--text-xs)' }}>
+              {import.meta.env.DEV ? 'Dev · Unlimited' : 'Zero signup · 3 runs/day'}
             </span>
-            <span style={{ fontSize: '0.78rem', color: '#9BA3B4' }}>{modeMeta.hint}</span>
           </div>
 
           <button
             type="button"
+            class="btn btn-outline btn-sm"
             onClick={() => void handleSamplePhoto()}
             disabled={Boolean(busyMsg)}
-            style={{
-              background: 'rgba(255,255,255,0.07)',
-              border: '1px solid rgba(255,255,255,0.16)',
-              color: '#F5F7FA',
-              borderRadius: '8px',
-              padding: '6px 12px',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            data-magnetic="true"
           >
-            Try with sample photo
+            <Icon name="magic" size={14} />
+            Try sample
           </button>
         </div>
       </form>
 
-      {/* Geo-Ordered Marketplace Chips */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9BA3B4', letterSpacing: '0.04em' }}>
-            PICK TARGET MARKETPLACE ({geoLabel.toUpperCase()} ORDER · 9 BUILT-IN)
-          </span>
-          <span class="mono" style={{ fontSize: '0.72rem', color: '#9BA3B4' }}>
-            No signup · 3 free Studio runs / day
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }} role="group" aria-label="Target marketplace">
-          {orderedMarkets.map((id) => {
-            const skill = ALL_SKILLS.find((s) => s.marketplace === id);
-            if (!skill) return null;
-            const active = selectedMarket === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedMarket(id)}
-                style={{
-                  minHeight: '36px',
-                  padding: '0 12px',
-                  borderRadius: '8px',
-                  border: active ? '1px solid #B8FF3B' : '1px solid rgba(255,255,255,0.14)',
-                  background: active ? 'rgba(184, 255, 59, 0.14)' : 'rgba(255,255,255,0.04)',
-                  color: active ? '#B8FF3B' : '#D2D7E2',
-                  fontSize: '0.82rem',
-                  fontWeight: active ? 700 : 500,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <span>{skill.display_name}</span>
-                <span class="mono" style={{ fontSize: '0.7rem', opacity: 0.72 }}>
-                  ≤{skill.fields.title.max}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Quiet Pro Conversion Anchor */}
+      <div class="ll-cmd-anchor">
+        <span>Free: 3 runs/day · 2 channels</span>
+        <a
+          href="#pricing"
+          onClick={() => trackEvent('upgrade_click', { source: 'hero_pro_anchor' })}
+        >
+          All 9 channels ({isIndia ? '₹299/mo' : '$9/mo'}) →
+        </a>
       </div>
     </div>
   );
