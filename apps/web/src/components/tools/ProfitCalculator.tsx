@@ -155,7 +155,7 @@ export default function ProfitCalculator() {
           <div class="meta" style={{ marginTop: '8px' }}>{preset.note}</div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', alignItems: 'end' }}>
           <div class="field">
             <label for="pc-price">Selling price ({cfg.symbol})</label>
             <input

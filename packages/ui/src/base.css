@@ -615,15 +615,20 @@ a {
 .page-shell,
 .page-bento-head,
 .legal-shell {
-  padding: 36px 0 88px;
+  padding-block: 32px 84px;
 }
 @media (min-width: 768px) {
   .page-shell,
   .page-bento-head,
   .legal-shell {
-    padding: 48px 0 112px;
+    padding-block: 48px 112px;
   }
 }
+
+/* Global theme-aware brand logo toggling across all pages & tools */
+.ll-logo-for-dark { display: none; }
+[data-theme='dark'] .ll-logo-for-light { display: none; }
+[data-theme='dark'] .ll-logo-for-dark { display: block; }
 
 .operate-head,
 .page-bento-banner {

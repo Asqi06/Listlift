@@ -18,20 +18,20 @@ export const MARKETPLACE_LABELS: Record<string, string> = {
   custom: 'Custom Website',
 };
 
-const REAL_LOGO_SRC: Record<string, { src: string; scale?: number; lightChip?: boolean }> = {
-  amazon: { src: '/logos/amazon.svg', scale: 1.0, lightChip: true },
-  flipkart: { src: '/logos/flipkart.png', scale: 1.15, lightChip: false },
-  etsy: { src: '/logos/etsy.svg', scale: 0.95, lightChip: false },
-  ebay: { src: '/logos/ebay.svg', scale: 1.05, lightChip: false },
-  shopify: { src: '/logos/shopify.svg', scale: 1.15, lightChip: true },
-  walmart: { src: '/logos/walmart.svg', scale: 1.1, lightChip: false },
-  meesho: { src: '/logos/meesho.png', scale: 1.3, lightChip: false },
-  shopee: { src: '/logos/shopee.svg', scale: 1.2, lightChip: false },
+const REAL_LOGO_SRC: Record<string, { lightSrc: string; darkSrc: string; scale?: number }> = {
+  amazon: { lightSrc: '/logos/amazon.svg', darkSrc: '/logos/amazon-dark.svg', scale: 0.96 },
+  flipkart: { lightSrc: '/logos/flipkart-clean.svg', darkSrc: '/logos/flipkart-dark.svg', scale: 1.1 },
+  etsy: { lightSrc: '/logos/etsy.svg', darkSrc: '/logos/etsy.svg', scale: 0.92 },
+  ebay: { lightSrc: '/logos/ebay.svg', darkSrc: '/logos/ebay.svg', scale: 1.0 },
+  shopify: { lightSrc: '/logos/shopify.svg', darkSrc: '/logos/shopify-dark.svg', scale: 1.08 },
+  walmart: { lightSrc: '/logos/walmart.svg', darkSrc: '/logos/walmart-dark.svg', scale: 1.02 },
+  meesho: { lightSrc: '/logos/meesho-clean.svg', darkSrc: '/logos/meesho-dark.svg', scale: 1.1 },
+  shopee: { lightSrc: '/logos/shopee.svg', darkSrc: '/logos/shopee.svg', scale: 1.12 },
 };
 
 /**
- * Renders the real downloaded official brand logos from /public/logos/
- * (with clean D2C Web SVG badge for custom storefronts).
+ * Renders crisp official brand SVGs from /public/logos/ with automatic dark/light theme calibration
+ * (and a clean storefront SVG badge for custom websites).
  */
 export default function MarketplaceLogo({ id, height = 20, className = '' }: MarketplaceLogoProps) {
   const key = id.toLowerCase();
@@ -40,9 +40,16 @@ export default function MarketplaceLogo({ id, height = 20, className = '' }: Mar
 
   if (asset) {
     const pxH = Math.round(height * (asset.scale ?? 1));
+    const imgStyle = {
+      height: `${pxH}px`,
+      width: 'auto',
+      maxWidth: `${Math.round(pxH * 4.4)}px`,
+      objectFit: 'contain' as const,
+    };
+
     return (
       <span
-        class={`ll-mp-logo${asset.lightChip ? ' ll-mp-dark-ink' : ''} ${className}`.trim()}
+        class={`ll-mp-logo ${className}`.trim()}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -52,21 +59,37 @@ export default function MarketplaceLogo({ id, height = 20, className = '' }: Mar
         title={label}
         aria-label={label}
       >
-        <img
-          src={asset.src}
-          alt={label}
-          height={pxH}
-          loading="eager"
-          decoding="async"
-          style={{
-            height: `${pxH}px`,
-            width: 'auto',
-            maxWidth: `${Math.round(pxH * 4.4)}px`,
-            objectFit: 'contain',
-            display: 'block',
-            borderRadius: key === 'meesho' || key === 'flipkart' ? '4px' : undefined,
-          }}
-        />
+        {asset.lightSrc === asset.darkSrc ? (
+          <img
+            src={asset.lightSrc}
+            alt={label}
+            height={pxH}
+            loading="eager"
+            decoding="async"
+            style={{ ...imgStyle, display: 'block' }}
+          />
+        ) : (
+          <>
+            <img
+              src={asset.lightSrc}
+              alt={label}
+              height={pxH}
+              loading="eager"
+              decoding="async"
+              class="ll-logo-for-light"
+              style={imgStyle}
+            />
+            <img
+              src={asset.darkSrc}
+              alt={label}
+              height={pxH}
+              loading="eager"
+              decoding="async"
+              class="ll-logo-for-dark"
+              style={imgStyle}
+            />
+          </>
+        )}
       </span>
     );
   }
@@ -87,11 +110,11 @@ export default function MarketplaceLogo({ id, height = 20, className = '' }: Mar
       aria-label={label}
     >
       <svg width={height} height={height} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="2" y="2" width="20" height="20" rx="5" fill="#0E1013" />
+        <rect x="2" y="2" width="20" height="20" rx="5" fill="#1b1c19" stroke="rgba(244,241,234,0.22)" />
         <path
           d="M7 10h10M7.7 10 7 12.2a1.4 1.4 0 0 0 2.8 0 1.4 1.4 0 0 0 2.8 0 1.4 1.4 0 0 0 2.8 0 1.4 1.4 0 0 0 2.8 0L16.3 10M8.5 13.6V17h7v-3.4"
-          stroke="#C7F449"
-          stroke-width="1.5"
+          stroke="#e0613e"
+          stroke-width="1.6"
           stroke-linecap="round"
           stroke-linejoin="round"
         />

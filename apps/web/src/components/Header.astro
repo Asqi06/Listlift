@@ -118,41 +118,41 @@ const navItems = [
       </button>
     </div>
   </div>
+</header>
 
-  <!-- Mobile Navigation Sheet -->
-  <div id="mobile-nav-drawer" class="mobile-drawer" hidden data-mobile-menu-sheet>
-    <div class="container drawer-inner">
-      <div class="drawer-group">
-        <div class="drawer-label">Product</div>
-        {productItems.map((item) => (
-          <a href={item.href} class="drawer-link">
-            <strong>{item.name}</strong>
-            <span>{item.outcome}</span>
-          </a>
-        ))}
-      </div>
+<!-- Mobile Navigation Sheet (sibling of header so backdrop-filter never clips position: fixed) -->
+<div id="mobile-nav-drawer" class="mobile-drawer" hidden data-mobile-menu-sheet>
+  <div class="container drawer-inner">
+    <div class="drawer-group">
+      <div class="drawer-label">Product</div>
+      {productItems.map((item) => (
+        <a href={item.href} class="drawer-link">
+          <strong>{item.name}</strong>
+          <span>{item.outcome}</span>
+        </a>
+      ))}
+    </div>
 
-      <div class="drawer-links">
-        <a href="/tools/" class="drawer-row"><span>Free tools (12)</span><Icon name="arrow-right" size={16} /></a>
-        <a href="/pricing" class="drawer-row"><span>Pricing &amp; 14-day trial</span><Icon name="arrow-right" size={16} /></a>
-        <a href="/solutions" class="drawer-row"><span>Who it is for</span><Icon name="arrow-right" size={16} /></a>
-        <a href="/guides/" class="drawer-row"><span>Seller guides</span><Icon name="arrow-right" size={16} /></a>
-        <a href="/account" class="drawer-row"><span>Sign in</span><Icon name="arrow-right" size={16} /></a>
-      </div>
+    <div class="drawer-links">
+      <a href="/tools/" class="drawer-row"><span>Free tools (12)</span><Icon name="arrow-right" size={16} /></a>
+      <a href="/pricing" class="drawer-row"><span>Pricing &amp; 14-day trial</span><Icon name="arrow-right" size={16} /></a>
+      <a href="/solutions" class="drawer-row"><span>Who it is for</span><Icon name="arrow-right" size={16} /></a>
+      <a href="/guides/" class="drawer-row"><span>Seller guides</span><Icon name="arrow-right" size={16} /></a>
+      <a href="/account" class="drawer-row"><span>Sign in</span><Icon name="arrow-right" size={16} /></a>
+    </div>
 
-      <div class="drawer-footer">
-        <a href="/studio" class="btn btn-primary" style="width: 100%;">Create free listing (no login)</a>
-        <div class="drawer-util-row">
-          <button type="button" class="btn btn-secondary btn-sm" data-open-cmd data-close-mobile-menu>Search tools</button>
-          <div style="display: inline-flex; align-items: center; gap: 8px;">
-            <span class="meta">Theme</span>
-            <ThemeToggle client:load />
-          </div>
+    <div class="drawer-footer">
+      <a href="/studio" class="btn btn-primary" style="width: 100%;">Create free listing (no login)</a>
+      <div class="drawer-util-row">
+        <button type="button" class="btn btn-secondary btn-sm" data-open-cmd data-close-mobile-menu>Search tools</button>
+        <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <span class="meta">Theme</span>
+          <ThemeToggle client:load />
         </div>
       </div>
     </div>
   </div>
-</header>
+</div>
 
 <script is:inline>
   (function () {
@@ -447,9 +447,13 @@ const navItems = [
 
   .mobile-drawer {
     position: fixed;
-    inset: calc(var(--header-h) + env(safe-area-inset-top, 0px)) 0 0 0;
+    top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(100dvh - var(--header-h) - env(safe-area-inset-top, 0px));
     background: var(--bg);
-    z-index: calc(var(--z-header) - 1);
+    z-index: calc(var(--z-header) + 1);
     overflow-y: auto;
     overscroll-behavior: contain;
     border-top: 1px solid var(--border);
