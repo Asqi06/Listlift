@@ -38,8 +38,9 @@ const MARKET_PRESETS: readonly MarketPreset[] = [
   { id: 'shopify', name: 'Shopify', referralPct: 0, paymentPct: 2.9, note: '0% marketplace referral; ~2.9% card processing' },
   { id: 'walmart', name: 'Walmart', referralPct: 15, paymentPct: 0, note: 'Standard 15% referral fee across core retail categories' },
   { id: 'flipkart', name: 'Flipkart', referralPct: 14, paymentPct: 2, note: 'Approx. commission + collection fee (varies by tier & vertical)' },
-  { id: 'meesho', name: 'Meesho', referralPct: 0, paymentPct: 0, note: '0% seller commission; factor shipping & return buffer' },
+  { id: 'meesho', name: 'Meesho', referralPct: 0, paymentPct: 0, note: '0% seller commission & ₹0 fixed fee; factor shipping & return buffer' },
   { id: 'shopee', name: 'Shopee / Lazada', referralPct: 6, paymentPct: 2, note: 'Approx. 6% commission + 2% transaction fee across SEA' },
+  { id: 'custom', name: 'Custom Store', referralPct: 0, paymentPct: 2.5, note: 'Direct D2C website (~2.5% payment gateway fee)' },
 ];
 
 export default function ProfitCalculator() {
@@ -53,13 +54,7 @@ export default function ProfitCalculator() {
   const [fixedFee, setFixedFee] = useState(0.3);
   const [adPct, setAdPct] = useState(10);
   const [taxPct, setTaxPct] = useState(0);
-
-  useEffect(() => {
-    if (isIndiaGeo()) {
-      applyCurrency('INR');
-      applyMarket('flipkart');
-    }
-  }, []);
+  const [copied, setCopied] = useState(false);
 
   const applyCurrency = (code: CurrencyCode) => {
     const cfg = CURRENCIES[code];
@@ -67,17 +62,44 @@ export default function ProfitCalculator() {
     setSellingPrice(cfg.defaultPrice);
     setCogs(cfg.defaultCogs);
     setShipping(cfg.defaultShip);
-    setFixedFee(cfg.defaultFixed);
+    setFixedFee(marketId === 'meesho' ? 0 : cfg.defaultFixed);
     setTaxPct(cfg.defaultTax);
   };
 
-  const applyMarket = (id: string) => {
+  const applyMarket = (id: string, curOverride?: CurrencyCode) => {
     const preset = MARKET_PRESETS.find((m) => m.id === id);
     if (!preset) return;
     setMarketId(id);
     setReferralPct(preset.referralPct);
     setPaymentPct(preset.paymentPct);
+    const activeCur = curOverride ?? currency;
+    setFixedFee(id === 'meesho' ? 0 : CURRENCIES[activeCur].defaultFixed);
   };
+
+  useEffect(() => {
+    const india = isIndiaGeo();
+    let initialCur: CurrencyCode = 'USD';
+    let initialMarket = 'amazon';
+    if (india) {
+      initialCur = 'INR';
+      initialMarket = 'flipkart';
+      applyCurrency('INR');
+      applyMarket('flipkart', 'INR');
+    }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const mParam = params.get('m');
+      if (mParam && MARKET_PRESETS.some((p) => p.id === mParam)) {
+        initialMarket = mParam;
+        applyMarket(mParam, initialCur);
+      }
+      const cogsParam = Number(params.get('cogs'));
+      if (Number.isFinite(cogsParam) && cogsParam > 0) setCogs(cogsParam);
+      const priceParam = Number(params.get('price'));
+      if (Number.isFinite(priceParam) && priceParam > 0) setSellingPrice(priceParam);
+    } catch {}
+    void initialMarket;
+  }, []);
 
   const cfg = CURRENCIES[currency];
   const preset = MARKET_PRESETS.find((m) => m.id === marketId) ?? MARKET_PRESETS[0]!;
@@ -106,9 +128,24 @@ export default function ProfitCalculator() {
 
   const safePrice = Math.max(0.01, sellingPrice);
   const cogsShare = Math.min(100, Math.max(0, (cogs / safePrice) * 100));
-  const feesShare = Math.min(100, Math.max(0, ((totalMarketplaceFees + adCost) / safePrice) * 100));
-  const shipTaxShare = Math.min(100, Math.max(0, ((shipping + taxCost) / safePrice) * 100));
+  const feesShare = Math.min(100 - cogsShare, Math.max(0, ((totalMarketplaceFees + adCost) / safePrice) * 100));
+  const shipTaxShare = Math.min(100 - cogsShare - feesShare, Math.max(0, ((shipping + taxCost) / safePrice) * 100));
   const profitShare = Math.max(0, 100 - cogsShare - feesShare - shipTaxShare);
+
+  const resetDefaults = () => {
+    applyCurrency(currency);
+    applyMarket(marketId);
+    setAdPct(10);
+  };
+
+  const copySummary = async () => {
+    const text = `${preset.name} (${currency}) | Sale: ${fmt(sellingPrice)} | COGS: ${fmt(cogs)} | Fees: ${fmt(totalMarketplaceFees)} | Ship: ${fmt(shipping)} | Ads: ${fmt(adCost)} | Tax: ${fmt(taxCost)} | Net Profit: ${fmt(netProfit)} (${marginPct.toFixed(1)}% margin, Break-even ROAS: ${breakEvenRoas > 0 ? `${breakEvenRoas.toFixed(2)}x` : '–'})`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {}
+  };
 
   const isHealthy = marginPct >= 20;
   const isThin = marginPct > 0 && marginPct < 20;
@@ -264,6 +301,15 @@ export default function ProfitCalculator() {
             />
           </div>
         </div>
+
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" class="btn btn-secondary btn-sm" onClick={copySummary}>
+            {copied ? 'Copied!' : 'Copy summary'}
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" onClick={resetDefaults}>
+            Reset defaults
+          </button>
+        </div>
       </div>
 
       {/* Right: Live Net Margin Ledger */}
@@ -318,7 +364,7 @@ export default function ProfitCalculator() {
           <div>
             <div class="meta">Break-even Ad ROAS</div>
             <div class="mono" style={{ fontSize: '20px', fontWeight: 500, marginTop: '4px', color: 'var(--text)' }}>
-              {breakEvenRoas > 0 ? `${breakEvenRoas.toFixed(2)}x` : '—'}
+              {breakEvenRoas > 0 ? `${breakEvenRoas.toFixed(2)}x` : '–'}
             </div>
           </div>
         </div>
@@ -368,12 +414,12 @@ export default function ProfitCalculator() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
           <a
             href={`/studio?m=${encodeURIComponent(marketId)}`}
-            class="btn btn-primary btn-volt-pill"
+            class="btn btn-primary btn-glow-pill"
             style={{ flex: '1 1 190px', justifyContent: 'space-between', paddingLeft: '16px' }}
             onClick={() => trackEvent('sample_click', { source: 'profit_calculator', market: marketId })}
           >
             <span>Optimize {preset.name} listing</span>
-            <span class="btn-arrow-box" aria-hidden="true">
+            <span class="btn-disc" aria-hidden="true">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M7 17 17 7M8 7h9v9" />
               </svg>

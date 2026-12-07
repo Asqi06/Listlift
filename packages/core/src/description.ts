@@ -136,6 +136,31 @@ export function generateDescriptionAndBullets(
 
   const bullets = rawBullets.slice(0, Math.min(bulletCountMax, Math.max(skill.bullets_format.ideal_count, 5)));
 
+  if (skill.marketplace === 'custom') {
+    const customSummary = `${brandPrefix}${req.productName}${sizePhrase} is ${materialPhrase}. Crafted for shoppers looking${usePhrase || ' for dependable everyday wear and use'}, it balances clean finishing with practical durability.`;
+    const buildMatText = req.material
+      ? `Build Material & Durability: Constructed with ${req.material} selected for lasting structure, comfortable everyday feel, and dependable surface resilience across routine use.`
+      : `Build Material & Durability: Crafted with dependable, everyday-grade materials inspected for seam integrity, clean finish, and long-term structural hold.`;
+    const fitDimText = req.sizeOrQuantity
+      ? `Fit & Dimensions: Supplied in ${req.sizeOrQuantity} with balanced proportions for predictable sizing and consistent performance right out of the package.`
+      : `Fit & Dimensions: Designed with practical everyday proportions so it integrates easily into daily routines or curated gifting.`;
+    const stylingText = req.audienceOrUseCase
+      ? `Styling Tips: Pair naturally for ${req.audienceOrUseCase}, layering alongside minimal essentials for a clean, cohesive everyday look.`
+      : `Styling Tips: Designed for versatile pairing across daily settings, office routines, travel kits, and thoughtful occasion gifting.`;
+    const careText = `Care Instructions: Follow gentle cleaning suitable for ${req.material || 'the product finish'}, wipe or wash delicately, air dry away from harsh direct heat, and store in a dry place to preserve longevity.`;
+
+    const customDesc = [customSummary, '', buildMatText, '', fitDimText, '', stylingText, '', careText].join('\n');
+    return {
+      marketplace: skill.marketplace,
+      marketplaceName: skill.display_name,
+      shortDescription: trimAtWordBoundary(customSummary, 220),
+      longDescription: charLength(customDesc) > descMax ? trimAtWordBoundary(customDesc, descMax) : customDesc,
+      bullets,
+      bulletLimit: skill.fields.bullets?.count_max,
+      bulletMaxChars: skill.fields.bullets?.each_max,
+    };
+  }
+
   const specLines = [
     req.brand ? `Brand: ${req.brand}` : '',
     req.material ? `Material / Build: ${req.material}` : '',

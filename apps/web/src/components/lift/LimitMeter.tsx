@@ -1,4 +1,5 @@
 import { trackEvent } from '../../lib/analytics';
+import { PLANS, PRODUCT_COUNTS } from '../../data/catalog';
 
 interface Props {
   used: number;
@@ -6,10 +7,19 @@ interface Props {
   label?: string;
 }
 
+const PRO_PLAN = PLANS.find((p) => p.id === 'pro')!;
+
 export default function LimitMeter({ used, limit, label = 'free Studio runs' }: Props) {
   const remaining = Math.max(0, limit - used);
   const pct = Math.min(100, Math.round((remaining / Math.max(1, limit)) * 100));
   const isEmpty = remaining === 0;
+  const isInr =
+    typeof navigator !== 'undefined' &&
+    ((navigator.language || '').toLowerCase().includes('en-in') ||
+      (Intl.DateTimeFormat().resolvedOptions().timeZone || '').includes('Kolkata'));
+  const proAnnualMonthly = isInr
+    ? `₹${PRO_PLAN.priceInr.annual}/mo`
+    : `$${PRO_PLAN.priceUsd.annual}/mo`;
 
   if (isEmpty) {
     return (
@@ -29,11 +39,11 @@ export default function LimitMeter({ used, limit, label = 'free Studio runs' }: 
         <div style={{ fontSize: '13px', lineHeight: '20px', color: 'var(--text)' }}>
           <strong style={{ fontWeight: 500 }}>Daily free runs reached (0/{limit} left).</strong>{' '}
           <span class="muted">
-            Resets at 00:00 UTC. You can still copy your output below, or switch to Pro Annual ($7.50/mo) for 300 listings/mo across all 8 channels.
+            Resets at 00:00 UTC. You can still copy your output below, or switch to Pro Annual ({proAnnualMonthly}) for {PRO_PLAN.monthlyListings} listings/mo across all {PRODUCT_COUNTS.marketplaces} channels.
           </span>
         </div>
         <a
-          href="/contact?plan=pro&billing=annual"
+          href="/pricing?plan=pro&billing=annual"
           class="btn btn-primary btn-sm"
           onClick={() => trackEvent('upgrade_click', { source: 'limit_meter_soft_paywall' })}
         >

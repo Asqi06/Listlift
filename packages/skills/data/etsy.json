@@ -29,7 +29,7 @@
       "min": 120,
       "max": 10000,
       "required": true,
-      "notes": "Etsy & Google read the first 160 characters for ranking and meta snippets — include primary keywords, material, dimensions, and care right up front."
+      "notes": "Etsy & Google read the first 160 characters for ranking and meta snippets, include primary keywords, material, dimensions, and care right up front."
     }
   },
   "banned_patterns": [
@@ -65,7 +65,7 @@
     "primary_placement": "First 50 characters of Listing Title + repeated naturally in the first 160 chars of Description + 1-2 anchor Tags",
     "secondary_placement": "Remaining Title segments and Etsy Attributes (Occasion, Holiday, Material, Color, Style)",
     "long_tail_placement": "All 13 Tags (<=20 chars each) targeting buyer intent: recipient, occasion, aesthetic style, room/use, and synonym phrases",
-    "repeat_policy": "Do not repeat exact single words across tags or repeat words already covered by your Etsy Category/Attributes — maximize unique multi-word search combinations."
+    "repeat_policy": "Do not repeat exact single words across tags or repeat words already covered by your Etsy Category/Attributes, maximize unique multi-word search combinations."
   },
   "bullets_format": {
     "style": "Warm, maker-authentic quick-scan highlights inside the description",
@@ -75,7 +75,7 @@
       "Highlight handcrafted feel, material honesty, and sensory details (texture, weight, scent, finish)",
       "Give exact measurements in inches and cm so international buyers do not hesitate",
       "Mention gifting suitability, occasion, or customization/packaging cleanly",
-      "Keep tone warm and personal — never stiff corporate jargon or AI buzzwords"
+      "Keep tone warm and personal, never stiff corporate jargon or AI buzzwords"
     ]
   },
   "description_format": {
@@ -85,7 +85,7 @@
       "Scannable bullet list: Materials, Exact Dimensions, Pack/Set Details, Care Instructions",
       "Processing, packaging, and gentle sizing/color-note reassurance"
     ],
-    "first_160_rule": "First 160 characters MUST naturally include the primary buyer phrase, main material, and standout benefit — never copy-paste the title verbatim.",
+    "first_160_rule": "First 160 characters MUST naturally include the primary buyer phrase, main material, and standout benefit, never copy-paste the title verbatim.",
     "rich_modules": [
       "Customization / Personalization prompt if applicable",
       "Shop FAQ snippet covering gift wrap, sizing, and care"
@@ -97,7 +97,7 @@
     "dedupe_against_title": false,
     "forbid_commas": false,
     "rules": [
-      "ALWAYS fill all 13 tag slots — empty slots throw away free search impressions",
+      "ALWAYS fill all 13 tag slots, empty slots throw away free search impressions",
       "Prefer 2-3 word descriptive phrases ('amber jar candle', 'self care gift') over single broad words ('candle', 'gift')",
       "Never exceed 20 characters on any single tag",
       "Mix product-type, material, aesthetic style, occasion, and recipient tags ('gift for her', 'housewarming gift')",
@@ -115,7 +115,7 @@
     "Recipient"
   ],
   "image_plan": [
-    "Photo 1 (Hero Thumbnail): Warm natural-light lifestyle shot cropped tightly for 4:3 / square Etsy grid — immediate stop-scroll appeal",
+    "Photo 1 (Hero Thumbnail): Warm natural-light lifestyle shot cropped tightly for 4:3 / square Etsy grid, immediate stop-scroll appeal",
     "Photo 2 (Scale in Hand / Room): Clearly shows true physical size in hand or next to everyday objects",
     "Photo 3 (Macro Texture & Craft): Close-up of material grain, finish, weave, clasp, or handmade detail",
     "Photo 4 (Alternate Angle / Styling): Styled in context showing how it looks worn or placed in a room",
@@ -124,7 +124,7 @@
     "Short 5-15s Listing Video: Natural-light 360-degree turn or movement showing true color and shimmer"
   ],
   "conversion_levers": [
-    "Thumbnail photo is the #1 CTR lever on Etsy — warm natural lifestyle beats sterile catalog cutouts",
+    "Thumbnail photo is the #1 CTR lever on Etsy, warm natural lifestyle beats sterile catalog cutouts",
     "Fill every Material, Color, Occasion, and Holiday attribute to unlock gift-filter traffic",
     "Offer transparent shipping expectations and exact inch/cm measurements to prevent drop-off",
     "Keep first 160 chars of description engaging because Etsy hides the full description behind a click on mobile",
@@ -132,8 +132,8 @@
   ],
   "anti_patterns": [
     "Never leave any of the 13 tag slots unused or waste slots on single-word generic tags like 'gift' or 'cute'",
-    "Never write a comma-salad title repeating the same noun 4+ times — Etsy penalizes unreadable titles",
-    "Never copy-paste the exact title as the first line of the description — write a natural 160-char sentence",
+    "Never write a comma-salad title repeating the same noun 4+ times, Etsy penalizes unreadable titles",
+    "Never copy-paste the exact title as the first line of the description, write a natural 160-char sentence",
     "Never ignore Materials and Occasion attributes (they act as extra searchable tags)",
     "Never use mass-market promo phrases ('Best Seller', 'Free Shipping', 'Guaranteed #1') in the title"
   ],

@@ -26,32 +26,30 @@ const webPageSchema = {
       <a href="/">Home</a><span>/</span><span aria-current="page">Privacy Policy</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 16px;">
-      <div style="display: flex; flex-direction: column; gap: 6px;">
-        <span class="bento-kicker">Last updated {lastUpdated} · GDPR, CCPA, India DPDP &amp; Chrome Web Store</span>
-        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">Privacy policy and extension data disclosure</h1>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
-          How ListLift handles data across listlift.com and the ListLift Chrome &amp; Edge Extension.
-        </p>
-      </div>
-    </section>
+    <header class="legal-head">
+      <span class="ll-label">Last updated {lastUpdated} · GDPR, CCPA, India DPDP &amp; Chrome Web Store</span>
+      <h1>Privacy policy and extension data disclosure</h1>
+      <p>
+        How ListLift handles data across listlift.com and the ListLift Chrome and Edge Extension.
+      </p>
+    </header>
 
-    <div class="bento-grid" style="margin-bottom: 20px;">
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">Zero photo retention</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">Uploaded photos are processed transiently and deleted immediately after generation.</span>
+    <div class="legal-facts">
+      <div class="legal-fact">
+        <strong>Zero photo retention</strong>
+        <span>Uploaded photos are processed transiently and deleted immediately after generation.</span>
       </div>
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">No AI training</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">We never sell your photos, SKUs, or drafts, and never train public models on them.</span>
+      <div class="legal-fact">
+        <strong>No AI training</strong>
+        <span>We never sell your photos, SKUs, or drafts, and never train public models on them.</span>
       </div>
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">On-click activeTab only</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">The browser extension runs only when clicked and skips password/payment inputs.</span>
+      <div class="legal-fact">
+        <strong>On-click activeTab only</strong>
+        <span>The browser extension runs only when clicked and skips password and payment inputs.</span>
       </div>
     </div>
 
-    <div class="bento-tile legal-body">
+    <div class="legal-body">
       <section>
         <h2>1. Data We Collect &amp; Why</h2>
         <p>We collect only the minimum data needed to run ListLift reliably and prevent abuse:</p>
@@ -120,55 +118,3 @@ const webPageSchema = {
     </div>
   </article>
 </BaseLayout>
-
-<style>
-  .legal-shell {
-    padding-top: var(--space-8);
-    max-width: 820px;
-  }
-  .legal-header {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    margin-bottom: var(--space-6);
-  }
-  .legal-header h1 {
-    margin: 0;
-  }
-  .legal-intro {
-    margin: 0;
-    font-size: 1.02rem;
-    line-height: 1.65;
-  }
-  .legal-body {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    padding: clamp(20px, 3vw, 34px);
-    font-size: 1rem;
-    line-height: 1.7;
-  }
-  .legal-body h2 {
-    margin: 0 0 10px;
-    font-size: 1.22rem;
-  }
-  .legal-body p {
-    margin: 0 0 10px;
-    color: var(--text-muted);
-  }
-  .legal-body p:last-child {
-    margin-bottom: 0;
-  }
-  .legal-body ul {
-    margin: 0 0 10px;
-    padding-left: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    color: var(--text-muted);
-  }
-  .legal-body strong {
-    color: var(--text);
-  }
-</style>

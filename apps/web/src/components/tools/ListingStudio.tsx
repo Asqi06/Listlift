@@ -80,6 +80,12 @@ export default function ListingStudio() {
   const [countryOfOrigin, setCountryOfOrigin] = useState('');
   const [condition, setCondition] = useState('');
   const [modelOrMpn, setModelOrMpn] = useState('');
+  const [gtin, setGtin] = useState('');
+  const [gender, setGender] = useState('');
+  const [ageGroup, setAgeGroup] = useState('');
+  const [sizeType, setSizeType] = useState('');
+  const [sizeSystem, setSizeSystem] = useState('');
+  const [itemGroupId, setItemGroupId] = useState('');
   const [audienceOrUseCase, setAudienceOrUseCase] = useState('');
   const [liveListedItems, setLiveListedItems] = useState<LiveSimilarSearchItem[]>([]);
   const [liveListedLoading, setLiveListedLoading] = useState(false);
@@ -97,22 +103,32 @@ export default function ListingStudio() {
   const [language, setLanguage] = useState<SupportedLanguageCode>('en');
   const [tone, setTone] = useState<'neutral' | 'premium' | 'playful'>('neutral');
   const [indiaGeo, setIndiaGeo] = useState(false);
-  const [unitCogs, setUnitCogs] = useState<number>(250);
-  const [targetMarginPct, setTargetMarginPct] = useState<number>(30);
+  const [unitCogsInput, setUnitCogsInput] = useState('250');
+  const [targetMarginInput, setTargetMarginInput] = useState('30');
   const [aiImgStyle, setAiImgStyle] = useState<'clean-white' | 'lifestyle-studio' | 'warm-editorial' | 'infographic-ready'>('clean-white');
   const [aiImgLoading, setAiImgLoading] = useState(false);
   const [aiImgUrl, setAiImgUrl] = useState<string | null>(null);
+  const [aiImgInfo, setAiImgInfo] = useState<string | null>(null);
   const [aiImgError, setAiImgError] = useState<string | null>(null);
 
   const [engineUsed, setEngineUsed] = useState<string>('');
   const [imageAnalysis, setImageAnalysis] = useState<string | null>(null);
   const [imageMismatch, setImageMismatch] = useState<string | null>(null);
   const [similarProducts, setSimilarProducts] = useState<SimilarProductInsight[]>([]);
-  const [usageQuota, setUsageQuota] = useState<{ used: number; limit: number; remaining: number; unlimited?: boolean }>({
+  const [usageQuota, setUsageQuota] = useState<{
+    used: number;
+    limit: number;
+    remaining: number;
+    unlimited?: boolean;
+    plan?: string;
+    creditsBalance?: number;
+    maxMarketplaces?: number;
+  }>({
     used: 0,
     limit: IS_DEV ? 999999 : 3,
     remaining: IS_DEV ? 999999 : 3,
     unlimited: IS_DEV,
+    maxMarketplaces: IS_DEV ? SKILLS.length : FREE_MAX_MARKETS,
   });
   const [limitReached, setLimitReached] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -142,17 +158,26 @@ export default function ListingStudio() {
         }
       }
 
-      // Hydrate exact server multi-signal daily quota so Incognito/VPN/refresh stay accurate
+      // Hydrate exact server multi-signal daily quota so upgrades, credits, Incognito & refresh stay accurate
+      type UsagePayload = {
+        used: number;
+        limit: number;
+        remaining: number;
+        unlimited?: boolean;
+        vpnRestricted?: boolean;
+        plan?: string;
+        creditsBalance?: number;
+        maxMarketplaces?: number;
+      };
       void apiFetch('/api/v1/usage')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((u: { used: number; limit: number; remaining: number; unlimited?: boolean; vpnRestricted?: boolean } | null) => {
+        .then((r) => (r.ok ? (r.json() as Promise<UsagePayload>) : null))
+        .then((u) => {
           if (!u) return;
-          setUsageQuota((prev) => {
-            const merged = u.unlimited || u.remaining <= prev.remaining || u.used >= prev.used ? u : prev;
-            try { localStorage.setItem(todayKey, JSON.stringify(merged)); } catch {}
-            if (!merged.unlimited && merged.remaining <= 0) setLimitReached(true);
-            return merged;
-          });
+          setUsageQuota(u);
+          try {
+            localStorage.setItem(todayKey, JSON.stringify(u));
+          } catch {}
+          setLimitReached(!u.unlimited && u.remaining <= 0);
         })
         .catch(() => {});
 
@@ -220,7 +245,9 @@ export default function ListingStudio() {
       return;
     }
     if (val.trim().startsWith('http')) {
+      setProductName('');
       setUrlsText(val.trim());
+      setBenchmarkUrl(val.trim());
       return;
     }
     const parsed = parseQuickProductInput(val);
@@ -233,6 +260,8 @@ export default function ListingStudio() {
     setHardFactsText(parsed.hardFacts.join('\n'));
   };
 
+  const maxAllowedMarkets = usageQuota.maxMarketplaces ?? (IS_DEV || usageQuota.unlimited ? SKILLS.length : FREE_MAX_MARKETS);
+
   const toggleMarket = (id: MarketplaceId) => {
     const label = SKILLS.find((s) => s.marketplace === id)?.display_name ?? id;
     setSelectedMarkets((prev) => {
@@ -240,11 +269,11 @@ export default function ListingStudio() {
         setChannelLimitNudge(null);
         return prev.length > 1 ? prev.filter((m) => m !== id) : prev;
       }
-      if (!IS_DEV && !usageQuota.unlimited && prev.length >= FREE_MAX_MARKETS) {
-        // Auto-swap oldest selected marketplace so free users can try ANY marketplace effortlessly
-        const next = [...prev.slice(-(FREE_MAX_MARKETS - 1)), id];
+      if (prev.length >= maxAllowedMarkets && maxAllowedMarkets < SKILLS.length) {
+        // Auto-swap oldest selected marketplace so users can test any channel effortlessly
+        const next = [...prev.slice(-(Math.max(1, maxAllowedMarkets - 1))), id];
         setChannelLimitNudge(
-          `Switched to ${label} (Free runs ${FREE_MAX_MARKETS} marketplaces at a time). Upgrade to Pro (${proPrice}) to generate all ${PRODUCT_COUNTS.marketplaces} channels together.`,
+          `Switched to ${label} (current plan allows ${maxAllowedMarkets} marketplaces at a time). Upgrade to Pro (${proPrice}) to generate all ${PRODUCT_COUNTS.marketplaces} channels together.`,
         );
         trackEvent('paywall_view', { trigger: 'studio_channel_swap' });
         return next;
@@ -282,6 +311,12 @@ export default function ListingStudio() {
       countryOfOrigin: countryOfOrigin.trim() || undefined,
       condition: condition.trim() || undefined,
       modelOrMpn: modelOrMpn.trim() || undefined,
+      gtin: gtin.trim() || undefined,
+      gender: gender.trim() || undefined,
+      ageGroup: ageGroup.trim() || undefined,
+      sizeType: sizeType.trim() || undefined,
+      sizeSystem: sizeSystem.trim() || undefined,
+      itemGroupId: itemGroupId.trim() || undefined,
       audienceOrUseCase: audienceOrUseCase.trim(),
       hardFacts: hardFactsText.split('\n').map((s) => s.trim()).filter(Boolean),
       keywords: keywordsText.split(',').map((s) => s.trim()).filter(Boolean),
@@ -307,9 +342,14 @@ export default function ListingStudio() {
 
       if (res.status === 429 || data.limitReached) {
         setIsGenerating(false);
-        setLimitReached(true);
-        setUsageQuota({ used: data.usage?.used ?? 3, limit: data.usage?.limit ?? 3, remaining: 0 });
-        setErrorMsg(data.error || 'Daily free credits used. Upgrade to Pro for 300 listings per month.');
+        const reached = !(data.usage?.unlimited);
+        setLimitReached(reached);
+        if (data.usage) setUsageQuota((prev) => ({ ...prev, ...data.usage }));
+        else setUsageQuota((prev) => ({ ...prev, used: prev.limit, remaining: 0 }));
+        setErrorMsg(
+          data.error ||
+            `Daily free credits used. Upgrade to Pro for ${PRO_PLAN.monthlyListings} listings per month.`,
+        );
         trackEvent('limit_hit', { tool: 'studio' });
         trackEvent('paywall_view', { trigger: 'limit_hit' });
         return;
@@ -348,7 +388,15 @@ export default function ListingStudio() {
       }
       const first = data.listings[0];
       setActiveMarket(first?.marketplace ?? 'etsy');
-      setEditableTitles({});
+      if (!mergeIntoExisting) {
+        setEditableTitles({});
+      } else {
+        setEditableTitles((prev) => {
+          const next = { ...prev };
+          for (const added of data.listings) delete next[added.marketplace];
+          return next;
+        });
+      }
       setIsGenerating(false);
       trackEvent('result_view', {
         markets: mergedResult.listings.length,
@@ -386,7 +434,7 @@ export default function ListingStudio() {
       showToast(
         mergeIntoExisting
           ? `Added ${first?.marketplaceName ?? 'new'} listing tab`
-          : `Generated ${data.listings.length} listing(s) — ready to copy or Auto-Fill`,
+          : `Generated ${data.listings.length} listing(s), ready to copy or Auto-Fill`,
       );
 
       // Fetch real live listed products for this product + primary marketplace (never fake mocks)
@@ -398,8 +446,8 @@ export default function ListingStudio() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: searchTerm, marketplace: first.marketplace }),
         })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d: { items?: LiveSimilarSearchItem[] } | null) => {
+          .then((r) => (r.ok ? (r.json() as Promise<{ items?: LiveSimilarSearchItem[] }>) : null))
+          .then((d) => {
             if (Array.isArray(d?.items)) setLiveListedItems(d.items);
           })
           .catch(() => {})
@@ -415,6 +463,7 @@ export default function ListingStudio() {
         setErrorMsg(msg);
         const fallback = generateStudioListings(reqPayload);
         setResult(fallback);
+        setEditableTitles({});
         setEngineUsed('ListLift Rules Engine');
         setActiveMarket(fallback.listings[0]?.marketplace ?? 'etsy');
       }
@@ -458,20 +507,51 @@ export default function ListingStudio() {
   const createShareLink = async () => {
     if (!result) return;
     trackEvent('share', { market: activeMarket });
+    const chosen = result.listings.find((l) => l.marketplace === activeMarket) ?? result.listings[0];
+    if (!chosen) return;
+    const editedTitle = editableTitles[chosen.marketplace] ?? chosen.title;
+    const editedCopyAll =
+      editedTitle !== chosen.title ? chosen.formattedCopyAll.split(chosen.title).join(editedTitle) : chosen.formattedCopyAll;
+    const listingForShare = {
+      ...chosen,
+      title: editedTitle,
+      formattedCopyAll: editedCopyAll,
+      productName: result.productName,
+      expiry: '7d',
+    };
+
     try {
-      const encoded = btoa(
-        unescape(
-          encodeURIComponent(
-            JSON.stringify({
-              id: result.id,
-              productName: result.productName,
-              expiry: '7d',
-              listing: result.listings.find((l) => l.marketplace === activeMarket) ?? result.listings[0],
-            }),
+      let url: string | null = null;
+      try {
+        const res = await apiFetch('/api/v1/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ listing: listingForShare, expiry: '7d' }),
+        });
+        if (res.ok) {
+          const body = (await res.json()) as { shareUrl?: string };
+          if (body.shareUrl) url = `${window.location.origin}${body.shareUrl}`;
+        }
+      } catch {
+        // Fallback below if offline or rate-limited
+      }
+
+      if (!url) {
+        const encoded = btoa(
+          unescape(
+            encodeURIComponent(
+              JSON.stringify({
+                id: result.id,
+                productName: result.productName,
+                expiry: '7d',
+                createdAt: Date.now(),
+                listing: listingForShare,
+              }),
+            ),
           ),
-        ),
-      );
-      const url = `${window.location.origin}/l/#${encoded}`;
+        );
+        url = `${window.location.origin}/l/#data=${encoded}`;
+      }
       setShareUrl(url);
       await navigator.clipboard.writeText(url);
       showToast('Read-only share link copied (expires 7d)');
@@ -525,7 +605,7 @@ export default function ListingStudio() {
         return;
       }
       if (!data.product.ok) {
-        showToast(data.product.warning || 'Store blocked automated fetch — open Compare 2 Listings to paste manually');
+        showToast(data.product.warning || 'Store blocked automated fetch, open Compare 2 Listings to paste manually');
         return;
       }
       setFetchedBenchmarks((prev) => [
@@ -570,23 +650,55 @@ export default function ListingStudio() {
 
   const activeListing =
     result?.listings.find((l) => l.marketplace === activeMarket) ?? result?.listings[0] ?? null;
+  const activeTitle = activeListing ? (editableTitles[activeListing.marketplace] ?? activeListing.title) : '';
+  const activeCopyAll = activeListing
+    ? activeTitle !== activeListing.title
+      ? activeListing.formattedCopyAll.split(activeListing.title).join(activeTitle)
+      : activeListing.formattedCopyAll
+    : '';
+  const activeScore = activeListing
+    ? scoreListing({
+        marketplace: activeListing.marketplace as MarketplaceId,
+        title: activeTitle,
+        description: activeListing.longDescription,
+        bullets: activeListing.bullets,
+        tags: activeListing.tags,
+        search_terms: activeListing.searchTerms,
+        seo_title: activeListing.seoMeta.seoTitle,
+        meta_description: activeListing.seoMeta.metaDescription,
+        target_keywords: [],
+      })
+    : null;
   const isUnlimitedDev = IS_DEV || Boolean(usageQuota.unlimited);
-  const displayLimit = PRODUCT_COUNTS.freeDailyRuns;
+  const displayLimit = usageQuota.limit > 0 && usageQuota.limit < 999999 ? usageQuota.limit : PRODUCT_COUNTS.freeDailyRuns;
   const displayRemaining = isUnlimitedDev
     ? displayLimit
     : Math.max(0, Math.min(displayLimit, usageQuota.limit - usageQuota.used));
   const proPrice = indiaGeo ? `₹${PRO_PLAN.priceInr.annual}/mo` : `$${PRO_PLAN.priceUsd.annual}/mo`;
   const currencySym = indiaGeo ? '₹' : '$';
   const activeFeePct = activeListing ? (MARKET_FEE_PCT[activeListing.marketplace] ?? 12) : 12;
-  const taxPct = indiaGeo ? 12 : 0;
-  const totalDeductFrac = (activeFeePct + taxPct + targetMarginPct) / 100;
-  const suggestedPrice = totalDeductFrac < 0.9 ? Math.ceil(unitCogs / (1 - totalDeductFrac)) : Math.ceil(unitCogs * 2.5);
-  const estimatedNetProfit = Math.max(0, Math.round(suggestedPrice * (1 - (activeFeePct + taxPct) / 100) - unitCogs));
+  const parsedCogs = Number(unitCogsInput);
+  const unitCogs = Number.isFinite(parsedCogs) && parsedCogs > 0 ? parsedCogs : 0;
+  const parsedMargin = Number(targetMarginInput);
+  const targetMarginPct = Number.isFinite(parsedMargin) ? Math.max(5, Math.min(70, parsedMargin)) : 30;
+  const taxFracOnSale = indiaGeo ? 0.12 / 1.12 : 0;
+  const totalDeductFrac = activeFeePct / 100 + taxFracOnSale + targetMarginPct / 100;
+  const suggestedPrice =
+    unitCogs > 0
+      ? totalDeductFrac < 0.9
+        ? Math.ceil(unitCogs / (1 - totalDeductFrac))
+        : Math.ceil(unitCogs * 2.5)
+      : 0;
+  const estimatedNetProfit =
+    unitCogs > 0
+      ? Math.max(0, Math.round(suggestedPrice * (1 - activeFeePct / 100 - taxFracOnSale) - unitCogs))
+      : 0;
 
   const generateAiStudioImage = async () => {
     if (!photo?.dataUrl) return;
     setAiImgLoading(true);
     setAiImgError(null);
+    setAiImgInfo(null);
     try {
       const res = await apiFetch('/api/v1/image-studio', {
         method: 'POST',
@@ -594,7 +706,7 @@ export default function ListingStudio() {
         body: JSON.stringify({
           imageDataUrl: photo.dataUrl,
           style: aiImgStyle,
-          productName: activeListing?.title || productName || 'Product',
+          productName: (activeTitle || productName || 'Product').slice(0, 160),
           marketplace: activeListing?.marketplace || 'amazon',
         }),
       });
@@ -610,15 +722,20 @@ export default function ListingStudio() {
         return;
       }
 
+      if (res.status === 401 || res.status === 402) {
+        setAiImgError(data.error || 'Sign in or upgrade to Pro/Credits for Cloud AI studio shots.');
+        return;
+      }
+
       // If cloud image-to-image models are cooling down or unavailable, run Exact-Product Local Studio (1600px)
       // so the seller's real product is 100% preserved and NEVER replaced by a hallucinated object.
       if (data.fallbackToLocal || res.status === 429 || res.status === 503) {
         const localUrl = await enhanceProductPhotoLocally(photo.originalUrl || photo.dataUrl, aiImgStyle);
         setAiImgUrl(localUrl);
-        setAiImgError(
+        setAiImgInfo(
           data.cooldown
-            ? 'Cloud AI image-edit quota is cooling down — enhanced your exact product locally at 1600×1600px.'
-            : 'Rendered with Exact-Product Local Studio (1600×1600px) to keep your real product unchanged.',
+            ? 'Cloud AI image-edit quota is cooling down, rendered your exact product locally at 1600×1600px.'
+            : 'Rendered with Exact-Product Local Studio (1600×1600px) so your real product stays unchanged.',
         );
         showToast('Exact-product studio shot ready (1600×1600px)');
         return;
@@ -630,7 +747,7 @@ export default function ListingStudio() {
       try {
         const localUrl = await enhanceProductPhotoLocally(photo.originalUrl || photo.dataUrl, aiImgStyle);
         setAiImgUrl(localUrl);
-        setAiImgError('Rendered locally at 1600×1600px so your exact product stays untouched.');
+        setAiImgInfo('Rendered locally at 1600×1600px while offline so your exact product stays untouched.');
       } catch {
         setAiImgError(err instanceof Error ? err.message : 'Image enhancement unavailable.');
       }
@@ -654,11 +771,25 @@ export default function ListingStudio() {
           align-items: center;
           justify-content: space-between;
           gap: 10px 16px;
-          padding: 12px 16px;
-          border-radius: var(--radius-sm);
-          background: var(--surface);
-          border: 1px solid var(--border);
+          padding: 12px 0;
+          border-radius: 0;
+          background: transparent;
+          border-top: 1px solid var(--border-strong);
+          border-bottom: 1px solid var(--border);
           font-size: 14px;
+        }
+        .studio-shell .card,
+        .studio-shell .card-elevated {
+          border-radius: 0;
+        }
+        .studio-shell .input,
+        .studio-shell .select,
+        .studio-shell .textarea {
+          border-radius: 0;
+        }
+        .studio-shell .input::placeholder,
+        .studio-shell .textarea::placeholder {
+          text-overflow: ellipsis;
         }
         .studio-mp-chip {
           display: inline-flex;
@@ -666,7 +797,7 @@ export default function ListingStudio() {
           gap: 8px;
           min-height: 40px;
           padding: 0 12px;
-          border-radius: var(--radius-sm);
+          border-radius: 0;
           border: 1px solid var(--border-strong);
           background: var(--elevated);
           color: var(--text);
@@ -691,7 +822,7 @@ export default function ListingStudio() {
         .studio-mp-check {
           width: 16px;
           height: 16px;
-          border-radius: 4px;
+          border-radius: 0;
           border: 1px solid var(--border-strong);
           display: grid;
           place-items: center;
@@ -700,21 +831,38 @@ export default function ListingStudio() {
           line-height: 1;
         }
         .studio-mp-chip[aria-pressed='true'] .studio-mp-check {
-          background: var(--volt);
-          border-color: var(--volt);
-          color: var(--volt-ink);
+          background: #ff9478;
+          border-color: #ff9478;
+          color: #171713;
           font-weight: 700;
         }
       `}</style>
 
       <div class="studio-shell">
-        {/* Clean Usage Status & Recent Runs Strip (Zero dev-mode leaks) */}
+        {/* Clean Usage Status & Recent Runs Strip */}
         <div class="studio-status-bar">
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
-            <span class="mono" style={{ fontWeight: 500, color: !isUnlimitedDev && displayRemaining === 0 ? 'var(--danger)' : 'var(--text)' }}>
-              {displayRemaining} of {displayLimit} free runs left today
-            </span>
-            <span class="meta">· Up to {FREE_MAX_MARKETS} marketplaces per free run</span>
+            {usageQuota.plan && usageQuota.plan !== 'free' ? (
+              <>
+                <span class="badge badge-pass mono">{usageQuota.plan.toUpperCase()}</span>
+                <span class="mono" style={{ fontWeight: 500, color: 'var(--text)' }}>
+                  {usageQuota.remaining} of {usageQuota.limit} runs left today · Up to {maxAllowedMarkets} channels/run
+                </span>
+              </>
+            ) : usageQuota.creditsBalance && usageQuota.creditsBalance > 0 ? (
+              <span class="mono" style={{ fontWeight: 500, color: 'var(--text)' }}>
+                {usageQuota.creditsBalance} credits ready · Up to {maxAllowedMarkets} channels/run
+              </span>
+            ) : (
+              <>
+                <span class="mono" style={{ fontWeight: 500, color: !isUnlimitedDev && displayRemaining === 0 ? 'var(--danger)' : 'var(--text)' }}>
+                  {isUnlimitedDev
+                    ? `All ${maxAllowedMarkets} marketplaces enabled`
+                    : `${displayRemaining} of ${displayLimit} free runs left today`}
+                </span>
+                <span class="meta">· Up to {maxAllowedMarkets} marketplaces per run</span>
+              </>
+            )}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
             {history.length > 0 && (
@@ -882,21 +1030,73 @@ export default function ListingStudio() {
                       </button>
                     ))}
                   </div>
-                  <a href="/contact?plan=pro&billing=annual" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--primary-text)', fontWeight: 500 }}>
+                  <a href="/pricing?plan=pro&billing=annual" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--primary-text)', fontWeight: 500 }}>
                     <LockIcon />
                     <span>Save custom Brand Voice in Pro</span>
                   </a>
                 </div>
+
+                {selectedMarkets.includes('custom') && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+                    <div class="field">
+                      <label for="st-gtin">GTIN (UPC/EAN/ISBN · optional)</label>
+                      <input id="st-gtin" class="input mono" placeholder="Blank sets identifier_exists=false" value={gtin} onInput={(e) => setGtin((e.target as HTMLInputElement).value)} />
+                    </div>
+                    <div class="field">
+                      <label for="st-gender">Google Gender</label>
+                      <select id="st-gender" class="select" value={gender} onChange={(e) => setGender((e.target as HTMLSelectElement).value)}>
+                        <option value="">Auto-detect</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                        <option value="Unisex">Unisex</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="st-age">Google Age Group</label>
+                      <select id="st-age" class="select" value={ageGroup} onChange={(e) => setAgeGroup((e.target as HTMLSelectElement).value)}>
+                        <option value="">Auto-detect</option>
+                        <option value="Adult">Adult</option>
+                        <option value="Kids">Kids</option>
+                        <option value="Toddler">Toddler</option>
+                        <option value="Infant">Infant</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="st-sizetype">Size Type / System</label>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <select aria-label="Size type" class="select" value={sizeType} onChange={(e) => setSizeType((e.target as HTMLSelectElement).value)}>
+                          <option value="">regular (auto)</option>
+                          <option value="regular">regular</option>
+                          <option value="petite">petite</option>
+                          <option value="plus">plus</option>
+                          <option value="big and tall">big and tall</option>
+                          <option value="maternity">maternity</option>
+                        </select>
+                        <select aria-label="Size system" class="select" style={{ maxWidth: '88px' }} value={sizeSystem} onChange={(e) => setSizeSystem((e.target as HTMLSelectElement).value)}>
+                          <option value="">Auto</option>
+                          <option value="IN">IN</option>
+                          <option value="US">US</option>
+                          <option value="UK">UK</option>
+                          <option value="EU">EU</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="st-groupid">item_group_id (optional)</label>
+                      <input id="st-groupid" class="input mono" placeholder="Auto parent SKU group" value={itemGroupId} onInput={(e) => setItemGroupId((e.target as HTMLInputElement).value)} />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Marketplace Picker — Uniform Chips with Clear Checkmark & Lock State */}
+            {/* Marketplace Picker, Uniform Chips with Clear Checkmark & Lock State */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text)' }}>
                   Target marketplaces{' '}
                   <span class="mono meta">
-                    ({selectedMarkets.length} / {FREE_MAX_MARKETS} on Free)
+                    ({selectedMarkets.length} / {maxAllowedMarkets}{usageQuota.plan && usageQuota.plan !== 'free' ? ` on ${usageQuota.plan}` : isUnlimitedDev ? ' unlocked' : ' on Free'})
                   </span>
                 </span>
                 <a
@@ -977,13 +1177,13 @@ export default function ListingStudio() {
                   flexDirection: 'column',
                   gap: '12px',
                   padding: '14px 16px',
-                  borderRadius: '10px',
+                  borderRadius: 0,
                   background: 'var(--subtle)',
                   border: '1px solid var(--border-strong)',
                 }}
               >
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 12px' }}>
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text)' }}>
                       Ranking &amp; required fields for{' '}
                       {selectedMarkets
@@ -994,30 +1194,30 @@ export default function ListingStudio() {
                       Filling these exact catalog attributes prevents upload errors and boosts sidebar-filter ranking.
                     </div>
                   </div>
-                  <span class="badge badge-neutral mono">
+                  <span class="badge badge-neutral mono" style={{ flexShrink: 0 }}>
                     {requiredMarketFields.filter((f) => getDynamicFieldValue(f.key).trim().length > 0).length} / {requiredMarketFields.length} filled
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
                   {requiredMarketFields.map((field) => {
                     const val = getDynamicFieldValue(field.key);
                     const isFilled = val.trim().length > 0;
                     return (
                       <div key={field.key} class="field" style={{ gap: '5px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                          <label for={`dyn-${field.key}`} style={{ fontSize: '12.5px', fontWeight: 500 }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '4px 6px' }}>
+                          <label for={`dyn-${field.key}`} style={{ flex: '1 1 130px', minWidth: 0, fontSize: '12.5px', fontWeight: 500 }}>
                             {field.label}
                             {field.required && <span style={{ color: 'var(--primary-text)', marginLeft: '3px' }}>*</span>}
                           </label>
                           {isFilled ? (
-                            <span class="badge badge-pass" style={{ fontSize: '10.5px', padding: '1px 6px' }}>✓ Ready</span>
+                            <span class="badge badge-pass" style={{ flexShrink: 0, fontSize: '10.5px', padding: '1px 6px' }}>✓ Ready</span>
                           ) : field.requiredBy.length > 0 ? (
-                            <span class="badge badge-warn" style={{ fontSize: '10.5px', padding: '1px 6px' }}>
+                            <span class="badge badge-warn" style={{ flexShrink: 0, fontSize: '10.5px', padding: '1px 6px' }}>
                               Required · {field.requiredBy.join(', ')}
                             </span>
                           ) : (
-                            <span class="badge badge-neutral" style={{ fontSize: '10.5px', padding: '1px 6px' }}>
+                            <span class="badge badge-neutral" style={{ flexShrink: 0, fontSize: '10.5px', padding: '1px 6px' }}>
                               Ranking boost
                             </span>
                           )}
@@ -1095,7 +1295,7 @@ export default function ListingStudio() {
                 <button
                   type="button"
                   class="btn btn-primary btn-sm"
-                  onClick={() => copyText(activeListing.formattedCopyAll, `all ${activeListing.marketplaceName} fields`)}
+                  onClick={() => copyText(activeCopyAll, `all ${activeListing.marketplaceName} fields`)}
                 >
                   Copy all ({activeListing.marketplaceName})
                 </button>
@@ -1147,25 +1347,13 @@ export default function ListingStudio() {
                     />
                   )}
                   <ScoreRing
-                    score={
-                      scoreListing({
-                        marketplace: activeListing.marketplace as MarketplaceId,
-                        title: editableTitles[activeListing.marketplace] ?? activeListing.title,
-                        description: activeListing.longDescription,
-                        bullets: activeListing.bullets,
-                        tags: activeListing.tags,
-                        search_terms: activeListing.searchTerms,
-                        seo_title: activeListing.seoMeta.seoTitle,
-                        meta_description: activeListing.seoMeta.metaDescription,
-                        target_keywords: [],
-                      }).score
-                    }
+                    score={activeScore?.score ?? activeListing.score.score}
                     from={42}
                     size={76}
                     label="Score"
                   />
                   <div>
-                    <div style={{ fontWeight: 500, fontSize: '15px' }}>Grade {activeListing.score.grade}</div>
+                    <div style={{ fontWeight: 500, fontSize: '15px' }}>Grade {activeScore?.grade ?? activeListing.score.grade}</div>
                     <div class="meta mono">SKU {activeListing.sku}</div>
                     {!limitReached && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
@@ -1218,10 +1406,9 @@ export default function ListingStudio() {
                   onInput={(e) => setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: (e.target as HTMLInputElement).value }))}
                 />
                 <ClaimSafetyHighlighter
-                  text={`${editableTitles[activeListing.marketplace] ?? activeListing.title} ${activeListing.shortDescription}`}
+                  text={activeTitle}
                   onSafeRewrite={(updated) => {
-                    const nextTitle = updated.slice(0, (editableTitles[activeListing.marketplace] ?? activeListing.title).length + 24);
-                    setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: nextTitle.trim() }));
+                    setEditableTitles((prev) => ({ ...prev, [activeListing.marketplace]: updated.trim() }));
                     showToast('Rewrote risky claim safely');
                   }}
                 />
@@ -1280,10 +1467,10 @@ export default function ListingStudio() {
                       <input
                         id="st-cogs"
                         type="number"
-                        min="1"
+                        min="0"
                         class="input mono"
-                        value={unitCogs}
-                        onInput={(e) => setUnitCogs(Math.max(1, Number((e.target as HTMLInputElement).value) || 0))}
+                        value={unitCogsInput}
+                        onInput={(e) => setUnitCogsInput((e.target as HTMLInputElement).value)}
                       />
                     </div>
                     <div class="field">
@@ -1294,14 +1481,14 @@ export default function ListingStudio() {
                         min="5"
                         max="70"
                         class="input mono"
-                        value={targetMarginPct}
-                        onInput={(e) => setTargetMarginPct(Math.max(5, Math.min(70, Number((e.target as HTMLInputElement).value) || 30)))}
+                        value={targetMarginInput}
+                        onInput={(e) => setTargetMarginInput((e.target as HTMLInputElement).value)}
                       />
                     </div>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 12px', borderRadius: '8px', background: 'var(--primary-soft)' }}>
                     <div>
-                      <div class="meta">Suggested listing price</div>
+                      <div class="meta">Suggested listing price{indiaGeo ? ' (GST-incl.)' : ''}</div>
                       <div class="mono" style={{ fontSize: '20px', fontWeight: 500, color: 'var(--primary-text)' }}>
                         {currencySym}{suggestedPrice}
                       </div>
@@ -1313,7 +1500,11 @@ export default function ListingStudio() {
                       </div>
                     </div>
                   </div>
-                  <a href="/tools/profit-calculator" class="meta" style={{ color: 'var(--primary-text)', fontWeight: 500 }}>
+                  <a
+                    href={`/tools/profit-calculator?m=${encodeURIComponent(activeListing.marketplace)}&cogs=${encodeURIComponent(String(unitCogs || 250))}&price=${encodeURIComponent(String(suggestedPrice || 699))}`}
+                    class="meta"
+                    style={{ color: 'var(--primary-text)', fontWeight: 500 }}
+                  >
                     Open full fee, GST/VAT &amp; ROAS calculator →
                   </a>
                 </div>
@@ -1341,6 +1532,11 @@ export default function ListingStudio() {
                     <button type="button" class="btn btn-secondary btn-sm" disabled={aiImgLoading} onClick={() => void generateAiStudioImage()}>
                       {aiImgLoading ? 'Rendering studio shot…' : 'Enhance product photo with AI'}
                     </button>
+                    {aiImgInfo && (
+                      <div class="meta" style={{ padding: '8px 10px', borderRadius: '8px', background: 'var(--subtle)', border: '1px solid var(--border)', color: 'var(--muted)' }}>
+                        {aiImgInfo}
+                      </div>
+                    )}
                     {aiImgError && <div class="meta" style={{ color: 'var(--danger)' }}>{aiImgError}</div>}
                     {aiImgUrl && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -1629,6 +1825,77 @@ export default function ListingStudio() {
                   </div>
                 </details>
 
+                {activeListing.googleMerchant && (
+                  <details class="card" open style={{ padding: '16px', borderColor: 'var(--primary)' }}>
+                    <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none', gap: '8px', flexWrap: 'wrap' }}>
+                      <span>Google Merchant Center &amp; AI Metadata Feed</span>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <span class="badge badge-pass mono">{activeListing.googleMerchant.structured_title.digital_source_type}</span>
+                        <span class="badge badge-neutral mono">70c mobile fold · ≤150c</span>
+                      </div>
+                    </summary>
+                    <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '13px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <span class="meta">
+                          Structured feed ready for Google Search, Shopping Ads &amp; Free Listings (zero ALL CAPS, zero promo claims, zero store URLs).
+                        </span>
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          onClick={() => copyText(JSON.stringify(activeListing.googleMerchant, null, 2), 'Google Merchant Feed JSON')}
+                        >
+                          Copy Google Feed JSON
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                        <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--subtle)', border: '1px solid var(--border)' }}>
+                          <div class="meta">structured_title (digital_source_type: {activeListing.googleMerchant.structured_title.digital_source_type})</div>
+                          <div style={{ marginTop: '4px', fontWeight: 500 }}>{activeListing.googleMerchant.structured_title.content}</div>
+                          <div class="meta mono" style={{ marginTop: '4px' }}>70c fold: {activeListing.googleMerchant.mobile_fold_preview}</div>
+                        </div>
+                        <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--subtle)', border: '1px solid var(--border)' }}>
+                          <div class="meta">Categorization &amp; Product IDs</div>
+                          <div style={{ marginTop: '4px' }}><strong>google_product_category:</strong> {activeListing.googleMerchant.google_product_category}</div>
+                          <div><strong>product_type:</strong> {activeListing.googleMerchant.product_type}</div>
+                          <div class="mono" style={{ marginTop: '4px', fontSize: '12px' }}>
+                            brand: {activeListing.googleMerchant.brand} · gtin: {activeListing.googleMerchant.gtin || '—'} · mpn: {activeListing.googleMerchant.mpn} · identifier_exists: {String(activeListing.googleMerchant.identifier_exists)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--subtle)', border: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }}>
+                        <span><strong>color:</strong> {activeListing.googleMerchant.color}</span>
+                        <span><strong>material:</strong> {activeListing.googleMerchant.material}</span>
+                        <span><strong>gender:</strong> {activeListing.googleMerchant.gender}</span>
+                        <span><strong>age_group:</strong> {activeListing.googleMerchant.age_group}</span>
+                        <span><strong>condition:</strong> {activeListing.googleMerchant.condition}</span>
+                        <span><strong>size:</strong> {activeListing.googleMerchant.size}</span>
+                        <span><strong>size_type:</strong> {activeListing.googleMerchant.size_type}</span>
+                        <span><strong>size_system:</strong> {activeListing.googleMerchant.size_system}</span>
+                        <span><strong>item_group_id:</strong> <code class="mono">{activeListing.googleMerchant.item_group_id}</code></span>
+                      </div>
+
+                      <div class="table-wrap">
+                        <table class="table">
+                          <thead>
+                            <tr><th>Section (product_detail)</th><th>Attribute Name</th><th>Attribute Value</th></tr>
+                          </thead>
+                          <tbody>
+                            {activeListing.googleMerchant.product_detail.map((d, idx) => (
+                              <tr key={`${d.section_name}-${d.attribute_name}-${idx}`}>
+                                <td>{d.section_name}</td>
+                                <td>{d.attribute_name}</td>
+                                <td>{d.attribute_value}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </details>
+                )}
+
                 {activeListing.optimizationPlan && (
                   <details class="card" style={{ padding: '16px' }}>
                     <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 500, fontSize: '15px', listStyle: 'none' }}>
@@ -1730,7 +1997,7 @@ export default function ListingStudio() {
                   >
                     Download CSV
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeListing.formattedCopyAll, `all ${activeListing.marketplaceName} fields`)}>
+                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyText(activeCopyAll, `all ${activeListing.marketplaceName} fields`)}>
                     Copy all
                   </button>
                   <button type="button" class="btn btn-secondary btn-sm" onClick={createShareLink}>

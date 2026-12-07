@@ -4,6 +4,7 @@ import {
   buildOptimizationPlan,
   enforceMarketplaceListingFormat,
 } from './ranking-rules.js';
+import { buildGoogleMerchantData } from './google-merchant.js';
 import {
   buildAbTitlePack,
   generateStudioListings,
@@ -210,6 +211,27 @@ interface RawAiMarketplaceCopy {
     secondary?: string[];
     longTail?: string[];
   };
+  googleMerchant?: {
+    structured_title?: { digital_source_type?: string; content?: string };
+    structured_description?: { digital_source_type?: string; content?: string };
+    product_highlight?: string[];
+    product_detail?: Array<{ section_name?: string; attribute_name?: string; attribute_value?: string }>;
+    google_product_category?: string;
+    product_type?: string;
+    brand?: string;
+    gtin?: string;
+    mpn?: string;
+    identifier_exists?: boolean;
+    color?: string;
+    material?: string;
+    gender?: string;
+    age_group?: string;
+    condition?: string;
+    size?: string;
+    size_type?: string;
+    size_system?: string;
+    item_group_id?: string;
+  };
 }
 
 export interface SimilarProductInsight {
@@ -257,13 +279,35 @@ function buildBatchedPrompt(
   if (req.countryOfOrigin) facts.push(`Country of Origin: ${req.countryOfOrigin}`);
   if (req.condition) facts.push(`Condition: ${req.condition}`);
   if (req.modelOrMpn) facts.push(`Model/MPN: ${req.modelOrMpn}`);
+  if (req.gtin) facts.push(`GTIN: ${req.gtin}`);
+  if (req.gender) facts.push(`Gender: ${req.gender}`);
+  if (req.ageGroup) facts.push(`Age Group: ${req.ageGroup}`);
+  if (req.sizeType) facts.push(`Size Type: ${req.sizeType}`);
+  if (req.sizeSystem) facts.push(`Size System: ${req.sizeSystem}`);
+  if (req.itemGroupId) facts.push(`item_group_id: ${req.itemGroupId}`);
   if (req.audienceOrUseCase) facts.push(`Use: ${req.audienceOrUseCase}`);
   if ((req.hardFacts?.length ?? 0) > 0) facts.push(`Locked facts: ${req.hardFacts.join('; ')}`);
   if ((req.keywords?.length ?? 0) > 0) facts.push(`Keywords: ${req.keywords.join(', ')}`);
 
+  const hasCustom = req.marketplaces.includes('custom');
+  const customJsonShape = hasCustom
+    ? `,"googleMerchant":{"structured_title":{"digital_source_type":"trained_algorithmic_media","content":""},"structured_description":{"digital_source_type":"trained_algorithmic_media","content":""},"product_highlight":[""],"product_detail":[{"section_name":"Specifications","attribute_name":"","attribute_value":""}],"google_product_category":"","product_type":"","brand":"","gtin":"","mpn":"","identifier_exists":false,"color":"","material":"","gender":"Female|Male|Unisex","age_group":"Adult|Kids|Toddler|Infant","condition":"new","size":"","size_type":"regular","size_system":"US|UK|EU|IN","item_group_id":""}`
+    : '';
+  const customGmcInstructions = hasCustom
+    ? [
+        ``,
+        `GOOGLE MERCHANT CENTER SPECIALIST SPEC (MANDATORY FOR listings.custom):`,
+        `- 1. Product Title (title / structured_title): Formula [Brand] + [Gender/Age Group] + [Product Type/Design Name] + [Primary Material/Finish] + [Key Attribute/Color/Size]. Max 150 chars; front-load crucial search keywords in the first 70 chars for mobile screens. NEVER use ALL CAPS, promotional claims ("Free Shipping", "Best Price"), store links, or decorative symbols. Set structured_title.digital_source_type="trained_algorithmic_media".`,
+        `- 2. Product Description (longDescription / structured_description): 500 to 1,000 characters recommended (max 5,000). Begin with a clear 2-sentence summary describing what the item is and who it is for, followed by explicit labeled sections for Build Material, Fit, Dimensions, Styling Tips, and Care Instructions. Set structured_description.digital_source_type="trained_algorithmic_media".`,
+        `- 3. Highlights & Technical Details: Put 4 to 6 concise bullet points (<150 chars each) in both bullets and googleMerchant.product_highlight focusing on unique selling features, durability, and key materials. Populate googleMerchant.product_detail as [{"section_name":"Specifications","attribute_name":"...","attribute_value":"..."}].`,
+        `- 4. Categorization & IDs: Set google_product_category (Google taxonomy path at least 2 to 3 levels deep), product_type (website breadcrumb hierarchy like "Apparel > Women > Jewelry > Rings"), brand, gtin (UPC/EAN/ISBN if supplied, else ""), mpn, and identifier_exists (false when GTIN is unavailable for custom/handmade items, true otherwise).`,
+        `- 5. Variant & Apparel Attributes: Populate exact values for color, material, gender (Female/Male/Unisex), age_group (Adult/Kids/Toddler/Infant), condition ("new"), size, size_type (regular/petite/plus/etc.), size_system (US/UK/EU/IN), and item_group_id linking variants of the same parent product.`,
+      ]
+    : [];
+
   return [
     `Return ONLY valid JSON (no markdown, no prose) with this exact structure:`,
-    `{"imageAnalysis":"1-sentence visual description of the product in the image","imageTextMismatch":"string or null if user text matches image","competitorPriceBand":{"min":0,"median":0,"max":0,"currency":"USD"},"keywordGaps":["term1","term2"],"similarProducts":[{"title":"Comparable top-selling product title","marketplace":"${req.marketplaces[0] ?? 'amazon'}","price":"$19.99","takeaways":["keyword or angle borrowed","formatting pattern"]}],"listings":{"<marketplace>":{"title":"","alternateTitles":["",""],"shortDescription":"","longDescription":"","bullets":[""],"tags":[""],"searchTerms":"","seoTitle":"","metaDescription":"","attributes":[{"key":"","value":""}],"primaryLever":"visibility|conversion|both","diagnosis":"1-sentence visibility vs conversion priority for this channel","keywordTiers":{"primary":["",""],"secondary":["",""],"longTail":["",""]}}}}`,
+    `{"imageAnalysis":"1-sentence visual description of the product in the image","imageTextMismatch":"string or null if user text matches image","competitorPriceBand":{"min":0,"median":0,"max":0,"currency":"USD"},"keywordGaps":["term1","term2"],"similarProducts":[{"title":"Comparable top-selling product title","marketplace":"${req.marketplaces[0] ?? 'amazon'}","price":"$19.99","takeaways":["keyword or angle borrowed","formatting pattern"]}],"listings":{"<marketplace>":{"title":"","alternateTitles":["",""],"shortDescription":"","longDescription":"","bullets":[""],"tags":[""],"searchTerms":"","seoTitle":"","metaDescription":"","attributes":[{"key":"","value":""}],"primaryLever":"visibility|conversion|both","diagnosis":"1-sentence visibility vs conversion priority for this channel","keywordTiers":{"primary":["",""],"secondary":["",""],"longTail":["",""]}${customJsonShape}}}}`,
     ``,
     `CORE MARKETPLACE RANKING & CONVERSION RULES (APPLY TO EVERY CHANNEL):`,
     hasImage
@@ -272,7 +316,7 @@ function buildBatchedPrompt(
     hasImage
       ? `2. COMPARE user text against the image. If user text names a DIFFERENT product than what is in the image, set "imageTextMismatch" explaining the conflict and generate ALL listing fields based on the IMAGE, NOT the conflicting text.`
       : `2. Set "imageTextMismatch": null.`,
-    `3. RANKING = RELEVANCE + CONVERSION. Write each marketplace NATIVELY using its exact specification below — NEVER copy-paste the same title, bullet length, or tone across different marketplaces (e.g. eBay must be <=80c factual specs, Walmart <=75c title & <=80c bullets, Amazon <=150c Title Case + 5 benefit-led bullets + comma-free <=250B backend with ZERO title-word repeats, Etsy front-loaded buyer phrase + 13 distinct multi-word tags <=20c + rich first 160c description, Flipkart/Meesho simple Indian shopper language + pack/material/care clarity, Shopify/Custom clean <=70c H1 + <=60c SEO Title + <=155c Meta Desc).`,
+    `3. RANKING = RELEVANCE + CONVERSION. Write each marketplace NATIVELY using its exact specification below — NEVER copy-paste the same title, bullet length, or tone across different marketplaces (e.g. eBay must be <=80c factual specs, Walmart <=75c title & <=80c bullets, Amazon <=150c Title Case + 5 benefit-led bullets + comma-free <=250B backend with ZERO title-word repeats, Etsy front-loaded buyer phrase + 13 distinct multi-word tags <=20c + rich first 160c description, Flipkart/Meesho simple Indian shopper language + pack/material/care clarity, Shopify clean <=70c H1 + <=60c SEO Title + <=155c Meta Desc, Custom Website full Google Merchant Center optimization).`,
     `4. KEYWORD PLACEMENT ARCHITECTURE (ZERO WASTE):`,
     `   - Primary keywords -> Front-load inside each marketplace's mobile-fold character window in natural readable order (NEVER unreadable keyword soup).`,
     `   - Secondary keywords -> Weave naturally into benefit-led bullets and structured filter attributes.`,
@@ -283,7 +327,8 @@ function buildBatchedPrompt(
     `   - STRICTLY BAN AI buzzwords: "elevate", "seamless", "timeless elegance", "crafted with precision", "unparalleled", "game-changer", "must-have", "effortlessly", "sleek design", "upgrade your", "delve", "boasts", "stunning", "ultimate", "revolutionary", "cutting-edge", "unlock", "empower".`,
     `   - NEVER use "It's not just X, it's Y", ALL CAPS shouting, promotional symbols (!, *, ~), or marketplace-banned phrases.`,
     `6. ATTRIBUTES & KEYWORD GAPS: Populate high-intent "keywordGaps" buyers search on ${req.marketplaces.join('/')}. Fill ALL Required Filter Attributes for each marketplace inside "attributes" using the user's supplied Brand, Color, Material, Size/Qty, Country of Origin, Condition, and Model/MPN verbatim (never overwrite them). Leave "similarProducts": [] unless real live web search results were provided — NEVER fabricate fake competitor listings or fake prices.`,
-    `7. COMPLETE EVERY FIELD strictly inside every character/byte limit (title, 2 distinct alternateTitles, shortDescription, longDescription <=140 words following the channel's first-160-char rule, exact bullet count, exact tag count, deduplicated searchTerms, seoTitle<=60c, metaDescription<=155c, attributes, primaryLever, diagnosis, keywordTiers).`,
+    `7. COMPLETE EVERY FIELD strictly inside every character/byte limit (title, 2 distinct alternateTitles, shortDescription, longDescription <=140 words for marketplaces or 500-1000c structured layout for Custom Website, exact bullet count, exact tag count, deduplicated searchTerms, seoTitle<=60c, metaDescription<=155c, attributes, primaryLever, diagnosis, keywordTiers).`,
+    ...customGmcInstructions,
     ``,
     `Tone: ${req.tone} | Target Output Language: ${SUPPORTED_LANGUAGES.find((l) => l.code === req.language)?.label ?? req.language} (write all copy naturally for local marketplace shoppers in this language)`,
     ``,
@@ -772,11 +817,66 @@ export async function generateStudioListingsWithAi(
       ...aiAttrs.filter((a) => !userKeys.has(a.key.toLowerCase())),
     ];
 
+    const googleMerchant =
+      mpId === 'custom'
+        ? buildGoogleMerchantData({
+            productName: req.productName,
+            brand: req.brand,
+            category: req.category,
+            material: req.material,
+            sizeOrQuantity: req.sizeOrQuantity,
+            color: req.color,
+            condition: req.condition,
+            modelOrMpn: req.modelOrMpn,
+            audienceOrUseCase: req.audienceOrUseCase,
+            sku: baseItem.sku,
+            gtin: req.gtin,
+            gender: req.gender,
+            ageGroup: req.ageGroup,
+            sizeType: req.sizeType,
+            sizeSystem: req.sizeSystem,
+            itemGroupId: req.itemGroupId,
+            title,
+            description: longDescription,
+            highlights: bullets,
+            aiOverride: ai.googleMerchant,
+          })
+        : undefined;
+
+    const finalTitle = googleMerchant ? googleMerchant.title : title;
+    const finalLongDesc = googleMerchant ? googleMerchant.description : longDescription;
+    const finalBullets = googleMerchant ? googleMerchant.product_highlight : bullets;
+
+    const gmcAttrMap: Array<{ key: string; value: string; source: 'user_input' | 'inferred' }> = googleMerchant
+      ? [
+          { key: 'Google Product Category', value: googleMerchant.google_product_category, source: 'inferred' },
+          { key: 'Product Type', value: googleMerchant.product_type, source: 'inferred' },
+          { key: 'Brand', value: googleMerchant.brand, source: req.brand ? 'user_input' : 'inferred' },
+          { key: 'GTIN', value: googleMerchant.gtin || 'Not provided', source: req.gtin ? 'user_input' : 'inferred' },
+          { key: 'MPN', value: googleMerchant.mpn, source: req.modelOrMpn ? 'user_input' : 'inferred' },
+          { key: 'identifier_exists', value: String(googleMerchant.identifier_exists), source: 'inferred' },
+          { key: 'Color', value: googleMerchant.color, source: req.color ? 'user_input' : 'inferred' },
+          { key: 'Material', value: googleMerchant.material, source: req.material ? 'user_input' : 'inferred' },
+          { key: 'Gender', value: googleMerchant.gender, source: req.gender ? 'user_input' : 'inferred' },
+          { key: 'Age Group', value: googleMerchant.age_group, source: req.ageGroup ? 'user_input' : 'inferred' },
+          { key: 'Condition', value: googleMerchant.condition, source: 'inferred' },
+          { key: 'Size', value: googleMerchant.size, source: req.sizeOrQuantity ? 'user_input' : 'inferred' },
+          { key: 'Size Type', value: googleMerchant.size_type, source: req.sizeType ? 'user_input' : 'inferred' },
+          { key: 'Size System', value: googleMerchant.size_system, source: req.sizeSystem ? 'user_input' : 'inferred' },
+          { key: 'item_group_id', value: googleMerchant.item_group_id, source: req.itemGroupId ? 'user_input' : 'inferred' },
+          { key: 'digital_source_type', value: googleMerchant.structured_title.digital_source_type, source: 'inferred' },
+        ]
+      : [];
+    const gmcKeys = new Set(gmcAttrMap.map((a) => a.key.toLowerCase()));
+    const finalAttributes = googleMerchant
+      ? [...gmcAttrMap, ...attributes.filter((a) => !gmcKeys.has(a.key.toLowerCase()))]
+      : attributes;
+
     const score = scoreListing({
       marketplace: mpId,
-      title,
-      description: longDescription,
-      bullets,
+      title: finalTitle,
+      description: finalLongDesc,
+      bullets: finalBullets,
       tags,
       search_terms: searchTerms,
       seo_title: seoTitle,
@@ -787,9 +887,9 @@ export async function generateStudioListingsWithAi(
     const optimizationPlan = buildOptimizationPlan(
       skill,
       {
-        title,
-        description: longDescription,
-        bullets,
+        title: finalTitle,
+        description: finalLongDesc,
+        bullets: finalBullets,
         tags,
         searchTerms,
         seoTitle,
@@ -806,38 +906,56 @@ export async function generateStudioListingsWithAi(
       },
     );
 
+    const gmcBlock = googleMerchant
+      ? [
+          '',
+          '=== GOOGLE MERCHANT CENTER FEED ===',
+          `structured_title (digital_source_type: ${googleMerchant.structured_title.digital_source_type}): ${googleMerchant.structured_title.content}`,
+          `structured_description (digital_source_type: ${googleMerchant.structured_description.digital_source_type}): ${googleMerchant.structured_description.content}`,
+          `google_product_category: ${googleMerchant.google_product_category}`,
+          `product_type: ${googleMerchant.product_type}`,
+          `brand: ${googleMerchant.brand} | gtin: ${googleMerchant.gtin || '(none)'} | mpn: ${googleMerchant.mpn} | identifier_exists: ${googleMerchant.identifier_exists}`,
+          `color: ${googleMerchant.color} | material: ${googleMerchant.material} | gender: ${googleMerchant.gender} | age_group: ${googleMerchant.age_group} | condition: ${googleMerchant.condition}`,
+          `size: ${googleMerchant.size} | size_type: ${googleMerchant.size_type} | size_system: ${googleMerchant.size_system} | item_group_id: ${googleMerchant.item_group_id}`,
+          `product_detail:\n${googleMerchant.product_detail.map((d) => `- [${d.section_name}] ${d.attribute_name}: ${d.attribute_value}`).join('\n')}`,
+        ]
+      : [];
+
     const formattedCopyAll = [
       `=== ${baseItem.marketplaceName.toUpperCase()} LISTING (SKU: ${baseItem.sku}) ===`,
-      `TITLE:\n${title}`,
+      `TITLE:\n${finalTitle}`,
       '',
       `SHORT DESCRIPTION:\n${shortDescription}`,
       '',
-      `BULLETS:\n${bullets.map((b) => `- ${b}`).join('\n')}`,
+      `BULLETS:\n${finalBullets.map((b) => `- ${b}`).join('\n')}`,
       '',
-      `DESCRIPTION:\n${longDescription}`,
+      `DESCRIPTION:\n${finalLongDesc}`,
       '',
       `TAGS:\n${tags.join(', ')}`,
       ...(searchTerms ? ['', `BACKEND SEARCH TERMS:\n${searchTerms}`] : []),
       '',
       `SEO TITLE: ${seoTitle}`,
       `SEO META: ${metaDescription}`,
+      ...gmcBlock,
     ].join('\n');
 
     const skillMax = skill.fields.title.max ?? 200;
     return {
       ...baseItem,
-      title,
+      title: finalTitle,
       alternateTitles,
-      abTitles: buildAbTitlePack([title, ...alternateTitles], skillMax),
+      abTitles: buildAbTitlePack([finalTitle, ...alternateTitles], skillMax),
       shortDescription,
-      longDescription,
-      bullets,
+      longDescription: finalLongDesc,
+      bullets: finalBullets,
       tags,
       searchTerms,
-      attributes,
+      categorySuggestion: googleMerchant ? googleMerchant.product_type : baseItem.categorySuggestion,
+      attributes: finalAttributes,
       seoMeta: { seoTitle, metaDescription },
       score,
       optimizationPlan,
+      googleMerchant,
       formattedCopyAll,
     };
   });

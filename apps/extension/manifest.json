@@ -7,7 +7,9 @@
   "host_permissions": [
     "http://localhost:*/*",
     "http://127.0.0.1:*/*",
-    "https://listlift.com/*"
+    "https://listlift.com/*",
+    "https://www.listlift.com/*",
+    "https://listlift-web.techmax1245-a47.workers.dev/*"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -18,7 +20,9 @@
       "matches": [
         "http://localhost:*/*",
         "http://127.0.0.1:*/*",
-        "https://listlift.com/*"
+        "https://listlift.com/*",
+        "https://www.listlift.com/*",
+        "https://listlift-web.techmax1245-a47.workers.dev/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

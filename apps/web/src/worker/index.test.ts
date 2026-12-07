@@ -641,4 +641,345 @@ describe('ListLift Hono Worker API', () => {
       fetchSpy.mockRestore();
     }
   });
+
+  async function signInDev(email: string, referralCode?: string) {
+    const devEnv = { APP_ENV: 'development' };
+    const magic = await app.request(
+      '/api/v1/auth/magic-link',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, ...(referralCode ? { referralCode } : {}) }),
+      },
+      devEnv,
+    );
+    const verifyUrl = new URL(((await magic.json()) as { devLoginUrl: string }).devLoginUrl);
+    const verifyRes = await app.request(`${verifyUrl.pathname}${verifyUrl.search}`, {}, devEnv);
+    return (
+      (verifyRes.headers.get('Set-Cookie') ?? '')
+        .split(/,\s*(?=ll_)/)
+        .find((c) => c.startsWith('ll_session='))
+        ?.split(';')[0] ?? ''
+    );
+  }
+
+  async function hmacHex(secret: string, body: string): Promise<string> {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
+    return Array.from(new Uint8Array(sig))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  it('prevents double-crediting when verify-payment or webhook fires twice for the same order', async () => {
+    const devEnv = { APP_ENV: 'development', RAZORPAY_WEBHOOK_SECRET: 'whsec_test_123' };
+    const cookie = await signInDev('idempotent@example.com');
+
+    const orderRes = await app.request(
+      '/api/v1/billing/create-order',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({ itemId: 'pack_150', currency: 'INR' }),
+      },
+      devEnv,
+    );
+    const order = (await orderRes.json()) as { orderId: string; devPaymentId: string; devSignature: string };
+
+    const verify1 = await app.request(
+      '/api/v1/billing/verify-payment',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          paymentId: order.devPaymentId,
+          signature: order.devSignature,
+        }),
+      },
+      devEnv,
+    );
+    expect(verify1.status).toBe(200);
+    expect(((await verify1.json()) as { user: { creditsBalance: number } }).user.creditsBalance).toBe(150);
+
+    // Second verify-payment call must be idempotent
+    const verify2 = await app.request(
+      '/api/v1/billing/verify-payment',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          paymentId: order.devPaymentId,
+          signature: order.devSignature,
+        }),
+      },
+      devEnv,
+    );
+    expect(verify2.status).toBe(200);
+    expect(((await verify2.json()) as { user: { creditsBalance: number } }).user.creditsBalance).toBe(150);
+
+    // Replay via webhook must not double-credit
+    const whBody = JSON.stringify({
+      event: 'order.paid',
+      payload: { payment: { entity: { id: order.devPaymentId, order_id: order.orderId } } },
+    });
+    const whSig = await hmacHex('whsec_test_123', whBody);
+    const whRes = await app.request(
+      '/api/v1/billing/webhook',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': whSig },
+        body: whBody,
+      },
+      devEnv,
+    );
+    expect(whRes.status).toBe(200);
+    const me = (await (await app.request('/api/v1/auth/me', { headers: { Cookie: cookie } }, devEnv)).json()) as {
+      user: { creditsBalance: number };
+    };
+    expect(me.user.creditsBalance).toBe(150);
+  });
+
+  it('activates 365-day annual subscription, returns billing history, and supports cancellation', async () => {
+    const devEnv = { APP_ENV: 'development' };
+    const cookie = await signInDev('annual-sub@example.com');
+
+    const orderRes = await app.request(
+      '/api/v1/billing/create-order',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({ itemId: 'pro_annual', currency: 'INR' }),
+      },
+      devEnv,
+    );
+    const order = (await orderRes.json()) as { orderId: string; devPaymentId: string; devSignature: string };
+
+    const verifyRes = await app.request(
+      '/api/v1/billing/verify-payment',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          paymentId: order.devPaymentId,
+          signature: order.devSignature,
+        }),
+      },
+      devEnv,
+    );
+    expect(verifyRes.status).toBe(200);
+    const verifyBody = (await verifyRes.json()) as {
+      user: { plan: string; subscription?: { billingInterval?: string; periodEnd?: string; status: string } };
+    };
+    expect(verifyBody.user.plan).toBe('pro');
+    expect(verifyBody.user.subscription?.billingInterval).toBe('annual');
+    const periodMs = new Date(verifyBody.user.subscription!.periodEnd!).getTime() - Date.now();
+    expect(periodMs).toBeGreaterThan(350 * 24 * 3600 * 1000);
+
+    const histRes = await app.request('/api/v1/billing/history', { headers: { Cookie: cookie } }, devEnv);
+    expect(histRes.status).toBe(200);
+    const histBody = (await histRes.json()) as { orders: Array<{ orderId: string; itemId: string }>; ledger: unknown[] };
+    expect(histBody.orders.some((o) => o.orderId === order.orderId && o.itemId === 'pro_annual')).toBe(true);
+    expect(histBody.ledger.length).toBeGreaterThan(0);
+
+    const cancelRes = await app.request(
+      '/api/v1/billing/cancel-subscription',
+      { method: 'POST', headers: { Cookie: cookie } },
+      devEnv,
+    );
+    expect(cancelRes.status).toBe(200);
+    const cancelBody = (await cancelRes.json()) as {
+      ok: boolean;
+      subscription: { status: string; cancelAtPeriodEnd?: boolean };
+    };
+    expect(cancelBody.ok).toBe(true);
+    expect(cancelBody.subscription.status).toBe('cancelled');
+  });
+
+  it('handles payment.failed and refund.processed webhooks safely', async () => {
+    const devEnv = { APP_ENV: 'development', RAZORPAY_WEBHOOK_SECRET: 'whsec_test_refund' };
+    const cookie = await signInDev('refund-buyer@example.com');
+
+    // 1. Order that fails via webhook
+    const ordFail = (await (
+      await app.request(
+        '/api/v1/billing/create-order',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: cookie },
+          body: JSON.stringify({ itemId: 'pack_150', currency: 'USD' }),
+        },
+        devEnv,
+      )
+    ).json()) as { orderId: string; devPaymentId: string };
+
+    const failBody = JSON.stringify({
+      event: 'payment.failed',
+      payload: { payment: { entity: { id: ordFail.devPaymentId, order_id: ordFail.orderId } } },
+    });
+    const failRes = await app.request(
+      '/api/v1/billing/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Razorpay-Signature': await hmacHex('whsec_test_refund', failBody),
+        },
+        body: failBody,
+      },
+      devEnv,
+    );
+    expect(failRes.status).toBe(200);
+
+    // 2. Paid order that gets refunded via webhook
+    const ordPaid = (await (
+      await app.request(
+        '/api/v1/billing/create-order',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: cookie },
+          body: JSON.stringify({ itemId: 'pack_150', currency: 'USD' }),
+        },
+        devEnv,
+      )
+    ).json()) as { orderId: string; devPaymentId: string; devSignature: string };
+
+    await app.request(
+      '/api/v1/billing/verify-payment',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({
+          orderId: ordPaid.orderId,
+          paymentId: ordPaid.devPaymentId,
+          signature: ordPaid.devSignature,
+        }),
+      },
+      devEnv,
+    );
+
+    const refBody = JSON.stringify({
+      event: 'refund.processed',
+      payload: { refund: { entity: { id: 'rfnd_1', payment_id: ordPaid.devPaymentId } } },
+    });
+    const refRes = await app.request(
+      '/api/v1/billing/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Razorpay-Signature': await hmacHex('whsec_test_refund', refBody),
+        },
+        body: refBody,
+      },
+      devEnv,
+    );
+    expect(refRes.status).toBe(200);
+
+    const hist = (await (await app.request('/api/v1/billing/history', { headers: { Cookie: cookie } }, devEnv)).json()) as {
+      orders: Array<{ orderId: string; status: string }>;
+    };
+    expect(hist.orders.find((o) => o.orderId === ordFail.orderId)?.status).toBe('failed');
+    expect(hist.orders.find((o) => o.orderId === ordPaid.orderId)?.status).toBe('refunded');
+  });
+
+  it('validates /api/v1/contact and returns 410 for expired shared listings', async () => {
+    const devEnv = { APP_ENV: 'development' };
+
+    const badContact = await app.request(
+      '/api/v1/contact',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'not-an-email', topic: 'Billing', notes: 'hi' }),
+      },
+      devEnv,
+    );
+    expect(badContact.status).toBe(400);
+
+    const goodContact = await app.request(
+      '/api/v1/contact',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'seller@example.com', topic: 'Billing & refunds', notes: 'Please check my invoice.' }),
+      },
+      devEnv,
+    );
+    expect(goodContact.status).toBe(200);
+    expect(((await goodContact.json()) as { ok: boolean }).ok).toBe(true);
+
+    const shareRes = await app.request(
+      '/api/v1/share',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listing: { title: 'Brass Diya Pair', marketplaceName: 'Amazon' }, expiry: '24h' }),
+      },
+      devEnv,
+    );
+    expect(shareRes.status).toBe(200);
+    const { slug } = (await shareRes.json()) as { slug: string };
+
+    const activeGet = await app.request(`/api/v1/listings/${slug}`, {}, devEnv);
+    expect(activeGet.status).toBe(200);
+
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 25 * 3600 * 1000);
+    try {
+      const expiredGet = await app.request(`/api/v1/listings/${slug}`, {}, devEnv);
+      expect(expiredGet.status).toBe(410);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('awards +50 referral credits to referrer when referred user completes a paid order', async () => {
+    const devEnv = { APP_ENV: 'development' };
+    const referrerCookie = await signInDev('referrer@example.com');
+    const refMe = (await (
+      await app.request('/api/v1/auth/me', { headers: { Cookie: referrerCookie } }, devEnv)
+    ).json()) as { user: { referralCode: string; creditsBalance: number } };
+    expect(refMe.user.referralCode).toBeTruthy();
+
+    const referredCookie = await signInDev('referred-buyer@example.com', refMe.user.referralCode);
+    const order = (await (
+      await app.request(
+        '/api/v1/billing/create-order',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: referredCookie },
+          body: JSON.stringify({ itemId: 'pack_150', currency: 'INR' }),
+        },
+        devEnv,
+      )
+    ).json()) as { orderId: string; devPaymentId: string; devSignature: string };
+
+    const verRes = await app.request(
+      '/api/v1/billing/verify-payment',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: referredCookie },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          paymentId: order.devPaymentId,
+          signature: order.devSignature,
+        }),
+      },
+      devEnv,
+    );
+    expect(verRes.status).toBe(200);
+
+    const refAfter = (await (
+      await app.request('/api/v1/auth/me', { headers: { Cookie: referrerCookie } }, devEnv)
+    ).json()) as { user: { creditsBalance: number } };
+    expect(refAfter.user.creditsBalance).toBe(refMe.user.creditsBalance + 50);
+  });
 });

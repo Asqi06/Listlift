@@ -35,7 +35,7 @@ export default function ListingLoadingCard({ photoPreviewUrl, marketplaceNames, 
 
   useEffect(() => {
     const stageTimer = setInterval(() => {
-      setStageIdx((prev) => (prev + 1) % FUN_STAGES.length);
+      setStageIdx((prev) => Math.min(prev + 1, FUN_STAGES.length - 1));
     }, 2300);
     const secTimer = setInterval(() => {
       setElapsedSec((prev) => prev + 1);

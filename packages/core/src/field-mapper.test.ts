@@ -59,4 +59,19 @@ describe('Universal Semantic Field Mapper', () => {
     expect(matches[0]?.slot).toBe('sku');
     expect(matches[0]?.confidence).toBe(1);
   });
+
+  it('distributes distinct bullets across multiple bullet inputs and skips leftover inputs', () => {
+    const multiBulletForm = [
+      { id: 'b1', tagName: 'input' as const, inputType: 'text', name: 'bullet_point1', labelText: 'Bullet Point 1' },
+      { id: 'b2', tagName: 'input' as const, inputType: 'text', name: 'bullet_point2', labelText: 'Bullet Point 2' },
+      { id: 'b3', tagName: 'input' as const, inputType: 'text', name: 'bullet_point3', labelText: 'Bullet Point 3' },
+      { id: 'b4', tagName: 'input' as const, inputType: 'text', name: 'bullet_point4', labelText: 'Bullet Point 4' },
+      { id: 'b5', tagName: 'input' as const, inputType: 'text', name: 'bullet_point5', labelText: 'Bullet Point 5' },
+      { id: 'b6', tagName: 'input' as const, inputType: 'text', name: 'bullet_point6', labelText: 'Bullet Point 6' },
+      { id: 'b7', tagName: 'input' as const, inputType: 'text', name: 'bullet_point7', labelText: 'Bullet Point 7' },
+    ];
+    const matches = mapFormFieldsSemantically(multiBulletForm, payload);
+    expect(matches.length).toBe(payload.bullets.length);
+    expect(matches.map((m) => m.value)).toEqual(payload.bullets);
+  });
 });

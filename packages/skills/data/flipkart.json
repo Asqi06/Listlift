@@ -74,7 +74,7 @@
     "primary_placement": "First 65 characters of Product Title + core catalog attributes (Ideal For, Fabric/Material, Color)",
     "secondary_placement": "5 Highlights shown next to the price on Flipkart mobile",
     "long_tail_placement": "Flipkart's 5 Search Keywords slots (Indian English + common regional/vernacular search terms like 'kurti', 'bottle', 'diwali gift')",
-    "repeat_policy": "Do not repeat exact title words in the 5 Search Keywords slots — use them for Indian synonyms, occasions, and alternate spellings."
+    "repeat_policy": "Do not repeat exact title words in the 5 Search Keywords slots, use them for Indian synonyms, occasions, and alternate spellings."
   },
   "bullets_format": {
     "style": "Mobile-first spec + practical benefit Highlights shown near price",
@@ -131,14 +131,14 @@
     "Image 6 (Box Contents / Pack View): Exact items received in the parcel"
   ],
   "conversion_levers": [
-    "Complete every Flipkart catalog filter attribute (Color, Material, Ideal For, Occasion) — huge share of Flipkart buyers browse via filter chips",
+    "Complete every Flipkart catalog filter attribute (Color, Material, Ideal For, Occasion), huge share of Flipkart buyers browse via filter chips",
     "Include an accurate Size Chart / Dimension graphic and exact Box Contents to lower customer returns (RTO/RVP)",
     "Keep Highlights crisp and honest near the price block so mobile shoppers decide in under 10 seconds",
     "Use regional/everyday Indian search phrases in the 5 Search Keywords field (e.g. 'kurti', 'steel flask', 'rakhi gift')"
   ],
   "anti_patterns": [
     "Never include 'Lowest Price', 'Free Delivery', 'Cash on Delivery', '100% Original Guaranteed', or 'First Copy'",
-    "Never leave mandatory attributes (Pack Of, Material, Color, Country of Origin) vague — Flipkart QC rejects incomplete catalogs",
+    "Never leave mandatory attributes (Pack Of, Material, Color, Country of Origin) vague, Flipkart QC rejects incomplete catalogs",
     "Never exaggerate material purity or dimensions (high return rates tank Flipkart search visibility)",
     "Never write overly long 200-char keyword-stuffed titles that get cut off on 5-inch mobile screens"
   ],

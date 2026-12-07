@@ -27,7 +27,7 @@ export default function HomePricingFunnel() {
       <div class="hpf-free-banner">
         <div class="hpf-free-copy">
           <div class="hpf-free-head">
-            <h3>Start free forever — zero signup</h3>
+            <h3>Start free forever, zero signup</h3>
             <span class="mono hpf-free-price">{isInr ? '₹0' : '$0'}</span>
           </div>
           <p>
@@ -41,7 +41,7 @@ export default function HomePricingFunnel() {
             class="btn btn-primary"
             onClick={() => trackEvent('upgrade_click', { plan: 'free', source: 'home_free_banner' })}
           >
-            Try free — no signup
+            Try free, no signup
           </a>
         </div>
       </div>

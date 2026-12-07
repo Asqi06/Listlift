@@ -77,7 +77,7 @@ export default function AutoFillStudioGuide() {
           <h1 class="display-serif afg-h1">Fill your seller portal in one click.</h1>
           <p class="afg-sub">
             A tiny {PRODUCT_COUNTS.extensionSizeKb} KB browser add-on that pastes your ListLift
-            title, SKU, bullets, tags, and price straight into your logged-in seller form — with
+            title, SKU, bullets, description, and tags straight into your logged-in seller form, with
             zero passwords stored and instant Undo.
           </p>
           <div class="afg-cta-row">

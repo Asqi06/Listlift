@@ -189,7 +189,7 @@ export default function WhyBentoInteractive() {
         </div>
       </a>
 
-      {/* 03: Universal 1-Click Auto-Fill Agent — Signature Jet-Black Monolith */}
+      {/* 03: Universal 1-Click Auto-Fill Agent, Signature Jet-Black Monolith */}
       <a href="/autofill" class="ll-wb-card is-dark">
         <div class="ll-wb-copy">
           <h3 class="ll-wb-title">1-Click Auto-Fill Agent</h3>

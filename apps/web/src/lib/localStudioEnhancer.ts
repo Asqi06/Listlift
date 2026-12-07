@@ -58,109 +58,132 @@ function cutOutProductSubject(img: HTMLImageElement): {
   const imageData = ctx.getImageData(0, 0, w, h);
   const d = imageData.data;
 
-  // Sample border pixels around all 4 edges
+  // Sample opaque border pixels around all 4 edges (skip transparent pixels so transparent PNGs aren't treated as black)
   const samples: Rgb[] = [];
+  let transparentBorderPixels = 0;
+  let totalBorderSamples = 0;
   const step = Math.max(1, Math.floor(Math.min(w, h) / 40));
+  const collectSample = (p: number) => {
+    totalBorderSamples++;
+    if ((d[p + 3] ?? 255) < 200) {
+      transparentBorderPixels++;
+      return;
+    }
+    samples.push({ r: d[p]!, g: d[p + 1]!, b: d[p + 2]! });
+  };
   for (let x = 0; x < w; x += step) {
-    const topIdx = x * 4;
-    const botIdx = ((h - 1) * w + x) * 4;
-    samples.push({ r: d[topIdx]!, g: d[topIdx + 1]!, b: d[topIdx + 2]! });
-    samples.push({ r: d[botIdx]!, g: d[botIdx + 1]!, b: d[botIdx + 2]! });
+    collectSample(x * 4);
+    collectSample(((h - 1) * w + x) * 4);
   }
   for (let y = 0; y < h; y += step) {
-    const leftIdx = y * w * 4;
-    const rightIdx = (y * w + (w - 1)) * 4;
-    samples.push({ r: d[leftIdx]!, g: d[leftIdx + 1]!, b: d[leftIdx + 2]! });
-    samples.push({ r: d[rightIdx]!, g: d[rightIdx + 1]!, b: d[rightIdx + 2]! });
+    collectSample(y * w * 4);
+    collectSample((y * w + (w - 1)) * 4);
   }
 
-  // Median-like robust border reference color
-  const medR = [...samples].sort((a, b) => a.r - b.r)[Math.floor(samples.length / 2)]!.r;
-  const medG = [...samples].sort((a, b) => a.g - b.g)[Math.floor(samples.length / 2)]!.g;
-  const medB = [...samples].sort((a, b) => a.b - b.b)[Math.floor(samples.length / 2)]!.b;
+  let bgRemovedRatio = transparentBorderPixels / Math.max(1, totalBorderSamples);
 
-  // Compute border variance to pick a safe tolerance (tighter for busy backgrounds, wider for smooth backdrops)
-  const avgVar =
-    samples.reduce((acc, s) => acc + colorDist(s.r, s.g, s.b, medR, medG, medB), 0) /
-    Math.max(1, samples.length);
-  const hardTol = Math.min(46, Math.max(20, avgVar * 1.45 + 14));
-  const softTol = hardTol + 14;
+  // Only run opaque-color flood-fill if the image has mostly opaque border pixels
+  if (samples.length >= Math.max(4, Math.floor(totalBorderSamples * 0.25))) {
+    // Median-like robust border reference color
+    const medR = [...samples].sort((a, b) => a.r - b.r)[Math.floor(samples.length / 2)]!.r;
+    const medG = [...samples].sort((a, b) => a.g - b.g)[Math.floor(samples.length / 2)]!.g;
+    const medB = [...samples].sort((a, b) => a.b - b.b)[Math.floor(samples.length / 2)]!.b;
 
-  // BFS flood-fill strictly from image perimeter
-  const visited = new Uint8Array(w * h);
-  const bgMask = new Uint8Array(w * h); // 2 = sure bg, 1 = soft edge
-  const queue = new Int32Array(w * h);
-  let qHead = 0;
-  let qTail = 0;
+    // Compute border variance to pick a safe tolerance (tighter for busy backgrounds, wider for smooth backdrops)
+    const avgVar =
+      samples.reduce((acc, s) => acc + colorDist(s.r, s.g, s.b, medR, medG, medB), 0) /
+      Math.max(1, samples.length);
+    const hardTol = Math.min(46, Math.max(20, avgVar * 1.45 + 14));
+    const softTol = hardTol + 14;
 
-  const trySeed = (x: number, y: number) => {
-    const idx = y * w + x;
-    if (visited[idx]) return;
-    const p = idx * 4;
-    const dist = colorDist(d[p]!, d[p + 1]!, d[p + 2]!, medR, medG, medB);
-    if (dist <= hardTol + 6) {
-      visited[idx] = 1;
-      bgMask[idx] = 2;
-      queue[qTail++] = idx;
+    // BFS flood-fill strictly from image perimeter
+    const visited = new Uint8Array(w * h);
+    const bgMask = new Uint8Array(w * h); // 2 = sure bg, 1 = soft edge
+    const queue = new Int32Array(w * h);
+    let qHead = 0;
+    let qTail = 0;
+
+    const trySeed = (x: number, y: number) => {
+      const idx = y * w + x;
+      if (visited[idx]) return;
+      const p = idx * 4;
+      if ((d[p + 3] ?? 255) < 200) {
+        visited[idx] = 1;
+        bgMask[idx] = 2;
+        queue[qTail++] = idx;
+        return;
+      }
+      const dist = colorDist(d[p]!, d[p + 1]!, d[p + 2]!, medR, medG, medB);
+      if (dist <= hardTol + 6) {
+        visited[idx] = 1;
+        bgMask[idx] = 2;
+        queue[qTail++] = idx;
+      }
+    };
+
+    for (let x = 0; x < w; x++) {
+      trySeed(x, 0);
+      trySeed(x, h - 1);
     }
-  };
+    for (let y = 0; y < h; y++) {
+      trySeed(0, y);
+      trySeed(w - 1, y);
+    }
 
-  for (let x = 0; x < w; x++) {
-    trySeed(x, 0);
-    trySeed(x, h - 1);
-  }
-  for (let y = 0; y < h; y++) {
-    trySeed(0, y);
-    trySeed(w - 1, y);
-  }
+    let removedCount = 0;
+    while (qHead < qTail) {
+      const idx = queue[qHead++]!;
+      removedCount++;
+      const cx = idx % w;
+      const cy = (idx - cx) / w;
+      const p0 = idx * 4;
+      const r0 = d[p0]!;
+      const g0 = d[p0 + 1]!;
+      const b0 = d[p0 + 2]!;
 
-  let removedCount = 0;
-  while (qHead < qTail) {
-    const idx = queue[qHead++]!;
-    removedCount++;
-    const cx = idx % w;
-    const cy = (idx - cx) / w;
-    const p0 = idx * 4;
-    const r0 = d[p0]!;
-    const g0 = d[p0 + 1]!;
-    const b0 = d[p0 + 2]!;
+      const neighbors = [
+        cx > 0 ? idx - 1 : -1,
+        cx < w - 1 ? idx + 1 : -1,
+        cy > 0 ? idx - w : -1,
+        cy < h - 1 ? idx + w : -1,
+      ];
 
-    const neighbors = [
-      cx > 0 ? idx - 1 : -1,
-      cx < w - 1 ? idx + 1 : -1,
-      cy > 0 ? idx - w : -1,
-      cy < h - 1 ? idx + w : -1,
-    ];
-
-    for (const nIdx of neighbors) {
-      if (nIdx < 0 || visited[nIdx]) continue;
-      const np = nIdx * 4;
-      const distToMed = colorDist(d[np]!, d[np + 1]!, d[np + 2]!, medR, medG, medB);
-      const distToPrev = colorDist(d[np]!, d[np + 1]!, d[np + 2]!, r0, g0, b0);
-      if (distToMed <= hardTol || (distToMed <= softTol && distToPrev <= 14)) {
-        visited[nIdx] = 1;
-        bgMask[nIdx] = 2;
-        queue[qTail++] = nIdx;
-      } else if (distToMed <= softTol + 8) {
-        visited[nIdx] = 1;
-        bgMask[nIdx] = 1;
+      for (const nIdx of neighbors) {
+        if (nIdx < 0 || visited[nIdx]) continue;
+        const np = nIdx * 4;
+        if ((d[np + 3] ?? 255) < 200) {
+          visited[nIdx] = 1;
+          bgMask[nIdx] = 2;
+          queue[qTail++] = nIdx;
+          continue;
+        }
+        const distToMed = colorDist(d[np]!, d[np + 1]!, d[np + 2]!, medR, medG, medB);
+        const distToPrev = colorDist(d[np]!, d[np + 1]!, d[np + 2]!, r0, g0, b0);
+        if (distToMed <= hardTol || (distToMed <= softTol && distToPrev <= 14)) {
+          visited[nIdx] = 1;
+          bgMask[nIdx] = 2;
+          queue[qTail++] = nIdx;
+        } else if (distToMed <= softTol + 8) {
+          visited[nIdx] = 1;
+          bgMask[nIdx] = 1;
+        }
       }
     }
-  }
 
-  const bgRemovedRatio = removedCount / (w * h);
+    bgRemovedRatio = removedCount / (w * h);
 
-  // Only apply cutout transparency if flood-fill safely removed background without eating the whole product
-  if (bgRemovedRatio > 0.04 && bgRemovedRatio < 0.88) {
-    for (let i = 0; i < w * h; i++) {
-      const p = i * 4;
-      if (bgMask[i] === 2) {
-        d[p + 3] = 0;
-      } else if (bgMask[i] === 1) {
-        d[p + 3] = Math.round((d[p + 3] ?? 255) * 0.45);
+    // Only apply cutout transparency if flood-fill safely removed background without eating the whole product
+    if (bgRemovedRatio > 0.04 && bgRemovedRatio < 0.88) {
+      for (let i = 0; i < w * h; i++) {
+        const p = i * 4;
+        if (bgMask[i] === 2) {
+          d[p + 3] = 0;
+        } else if (bgMask[i] === 1) {
+          d[p + 3] = Math.round((d[p + 3] ?? 255) * 0.45);
+        }
       }
+      ctx.putImageData(imageData, 0, 0);
     }
-    ctx.putImageData(imageData, 0, 0);
   }
 
   // Subtle commercial clarity + lighting balance on the preserved subject

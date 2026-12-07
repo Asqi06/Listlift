@@ -251,11 +251,20 @@ export function mapFormFieldsSemantically(
   const usedSlots = new Set<CanonicalFieldSlot>();
   const usedFields = new Set<string>();
   const matches: FieldMatch[] = [];
+  const totalBulletFields = candidates.filter((c) => c.slot === 'bullets').length;
+  let bulletFieldIndex = 0;
 
   for (const c of candidates) {
     if (usedFields.has(c.field.id)) continue;
     // Allow multiple separate bullet fields (e.g. Amazon bullet_point1..5)
     if (c.slot !== 'bullets' && usedSlots.has(c.slot)) continue;
+
+    let value = getValueForSlot(payload, c.slot);
+    if (c.slot === 'bullets' && totalBulletFields > 1) {
+      if (bulletFieldIndex >= payload.bullets.length) continue;
+      value = payload.bullets[bulletFieldIndex] ?? '';
+      bulletFieldIndex += 1;
+    }
 
     usedFields.add(c.field.id);
     usedSlots.add(c.slot);
@@ -264,7 +273,7 @@ export function mapFormFieldsSemantically(
       slot: c.slot,
       confidence: Math.min(1, Number((c.score / 100).toFixed(2))),
       reason: c.reason,
-      value: getValueForSlot(payload, c.slot),
+      value,
     });
   }
 

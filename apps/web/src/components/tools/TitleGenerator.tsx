@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { generateTitleOptions, type TitleGenerateResult } from '@listlift/core';
@@ -25,6 +25,13 @@ export default function TitleGenerator({ compact = false }: Props) {
   const [engineUsed, setEngineUsed] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [result, setResult] = useState<TitleGenerateResult | null>(null);
+
+  useEffect(() => {
+    try {
+      const m = new URLSearchParams(window.location.search).get('m') as MarketplaceId | null;
+      if (m && SKILLS.some((s) => s.marketplace === m)) setMarketplace(m);
+    } catch {}
+  }, []);
 
   const runGenerate = async (e?: Event) => {
     e?.preventDefault();
@@ -75,7 +82,8 @@ export default function TitleGenerator({ compact = false }: Props) {
       }
 
       const item = data.listings[0];
-      const limit = item.score.fields.find((f) => f.field === 'title')?.limit ?? 140;
+      const skill = SKILLS.find((s) => s.marketplace === item.marketplace);
+      const limit = item.score.fields.find((f) => f.field === 'title')?.limit ?? skill?.fields.title.max ?? 140;
       const titles = [item.title, ...item.alternateTitles].filter(Boolean);
       setEngineUsed(data.engine || 'ListLift Vision Engine');
       setResult({
@@ -83,7 +91,9 @@ export default function TitleGenerator({ compact = false }: Props) {
         marketplaceName: item.marketplaceName,
         lastVerified: item.lastVerified,
         limit,
-        styleNotes: '',
+        mobileFoldChars: skill?.algorithm.mobile_fold_chars ?? 70,
+        titleFormula: skill?.title_formula.pattern ?? '',
+        styleNotes: skill?.fields.title.notes ?? skill?.title_formula.front_load_rule ?? '',
         options: titles.map((t, i) => ({
           id: `ai-${i}`,
           angle: i === 0 ? 'Primary Recommended' : `Alternate Angle ${i}`,
@@ -153,7 +163,7 @@ export default function TitleGenerator({ compact = false }: Props) {
           ))}
         </div>
 
-        <QuickPhotoBar photo={photo} onChange={setPhoto} />
+        <QuickPhotoBar photo={photo} onChange={setPhoto} disabled={loading} />
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
           <div class="field">
@@ -208,20 +218,49 @@ export default function TitleGenerator({ compact = false }: Props) {
 
       {result && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }} aria-live="polite">
-          {result.options.slice(0, compact ? 3 : 5).map((opt) => (
-            <div key={opt.id} class="card" style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'var(--subtle)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--muted)' }}>{opt.angle}</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span class={`badge badge-${opt.status}`}>{opt.length} / {opt.limit} chars</span>
-                  <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyTitle(opt.id, opt.title)}>
-                    {copiedId === opt.id ? 'Copied' : 'Copy'}
-                  </button>
+          {(() => {
+            const activeSkill = SKILLS.find((s) => s.marketplace === result.marketplace);
+            const minLen = activeSkill?.fields.title.min ?? 25;
+            const recMax = activeSkill?.fields.title.recommended_max;
+            return result.options.slice(0, compact ? 3 : 5).map((opt) => {
+              const badgeClass =
+                opt.length > opt.limit || opt.length < minLen
+                  ? 'badge badge-fail'
+                  : recMax && opt.length > recMax
+                    ? 'badge badge-warn'
+                    : `badge badge-${opt.status}`;
+              return (
+                <div key={opt.id} class="card" style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'var(--subtle)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--muted)' }}>{opt.angle}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span class={badgeClass}>
+                        {opt.length} / {opt.limit} chars{recMax ? ` (sweet spot ≤${recMax})` : ''}
+                      </span>
+                      <button type="button" class="btn btn-secondary btn-sm" onClick={() => copyTitle(opt.id, opt.title)}>
+                        {copiedId === opt.id ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  </div>
+                  <p style={{ margin: 0, fontWeight: 500, fontSize: '0.98rem' }}>{opt.title}</p>
                 </div>
-              </div>
-              <p style={{ margin: 0, fontWeight: 500, fontSize: '0.98rem' }}>{opt.title}</p>
+              );
+            });
+          })()}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px' }}>
+            <span class="meta">Mobile fold cutoff: first {result.mobileFoldChars} chars</span>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <a
+                href={`/studio?m=${encodeURIComponent(result.marketplace)}&q=${encodeURIComponent(productName.trim() || result.options[0]?.title.slice(0, 60) || '')}`}
+                class="btn btn-secondary btn-sm"
+              >
+                Open full Studio →
+              </a>
+              <a href={`/tools/listing-score?m=${encodeURIComponent(result.marketplace)}`} class="btn btn-ghost btn-sm">
+                Score full listing →
+              </a>
             </div>
-          ))}
+          </div>
         </div>
       )}
     </div>

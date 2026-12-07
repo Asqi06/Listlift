@@ -16,6 +16,7 @@ interface Props {
   noindex?: boolean;
   minimalFooter?: boolean;
   hideFooter?: boolean;
+  preloadImage?: string;
 }
 
 const {
@@ -27,6 +28,7 @@ const {
   noindex = false,
   minimalFooter = false,
   hideFooter = false,
+  preloadImage,
 } = Astro.props;
 
 const rawPath = canonicalPath ?? canonical ?? Astro.url.pathname;
@@ -39,13 +41,62 @@ const canonicalUrl = `${origin}${normalizedPath}`;
 const ogImageUrl = `${origin}/images/card-studio.webp`;
 const fullTitle = title.includes('ListLift') ? title : `${title} | ListLift`;
 
+const BREADCRUMB_LABELS: Record<string, string> = {
+  pricing: 'Pricing',
+  tools: 'Free Tools',
+  marketplaces: 'Marketplaces',
+  guides: 'Seller Guides',
+  about: 'About',
+  compare: 'Why ListLift',
+  solutions: 'Who it is for',
+  contact: 'Support',
+  privacy: 'Privacy Policy',
+  terms: 'Terms of Service',
+  refunds: 'Refund Policy',
+  cookies: 'Cookie Policy',
+  autofill: '1-Click Auto-Fill',
+  'cross-list': 'Cross-List CSV',
+  doctor: 'Listing Doctor',
+  studio: 'Listing Studio',
+  account: 'Account',
+  l: 'Shared Listing',
+};
+
+function humanize(segment: string): string {
+  return BREADCRUMB_LABELS[segment] ?? segment.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+const pageSegments = normalizedPath.split('/').filter(Boolean);
+const autoBreadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+    ...pageSegments.map((segment, index) => ({
+      '@type': 'ListItem',
+      position: index + 2,
+      name: humanize(segment),
+      item: `${origin}/${pageSegments.slice(0, index + 1).join('/')}`,
+    })),
+  ],
+};
+
+const providedSchemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const hasBreadcrumbSchema = providedSchemas.some((schema) => schema['@type'] === 'BreadcrumbList');
+const hasWebPageSchema = providedSchemas.some((schema) =>
+  ['WebPage', 'ContactPage', 'AboutPage', 'FAQPage', 'Article'].includes(String(schema['@type'])),
+);
+
 const globalOrgSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   '@id': `${origin}/#organization`,
   name: 'ListLift',
   url: origin,
-  logo: `${origin}/favicon.svg`,
+  logo: {
+    '@type': 'ImageObject',
+    url: `${origin}/favicon.svg`,
+  },
   description:
     'Photo-to-listing software for Indian and global marketplace sellers across Flipkart, Meesho, Amazon, Shopify, Etsy, eBay, Walmart, Shopee, and custom stores, with 1-click portal Auto-Fill.',
   areaServed: ['IN', 'US', 'GB', 'EU', 'CA', 'AU', 'SG'],
@@ -57,6 +108,12 @@ const globalOrgSchema = {
     'Etsy 13-Tag SEO and eBay 80-Character Titles',
     'Shopify and Walmart Multi-Channel Cross-Listing',
   ],
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'customer support',
+    email: 'support@listlift.com',
+    availableLanguage: ['English', 'Hindi'],
+  },
 };
 
 const websiteSchema = {
@@ -69,28 +126,52 @@ const websiteSchema = {
   publisher: { '@id': `${origin}/#organization` },
 };
 
-const combinedJsonLd = jsonLd
-  ? [globalOrgSchema, websiteSchema, ...(Array.isArray(jsonLd) ? jsonLd : [jsonLd])]
-  : [globalOrgSchema, websiteSchema];
+const webPageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${canonicalUrl}#webpage`,
+  url: canonicalUrl,
+  name: fullTitle,
+  description,
+  inLanguage: 'en',
+  isPartOf: { '@id': `${origin}/#website` },
+  about: { '@id': `${origin}/#organization` },
+  primaryImageOfPage: {
+    '@type': 'ImageObject',
+    url: ogImageUrl,
+  },
+};
+
+const combinedJsonLd = [
+  globalOrgSchema,
+  websiteSchema,
+  ...(hasWebPageSchema ? [] : [webPageSchema]),
+  ...(pageSegments.length > 0 && !hasBreadcrumbSchema ? [autoBreadcrumb] : []),
+  ...providedSchemas,
+];
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#121210" />
-    <meta name="theme-color" content="#f8f6f1" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f2f5f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#07080c" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <meta name="author" content="ListLift" />
+    <meta name="application-name" content="ListLift" />
+    <meta name="apple-mobile-web-app-title" content="ListLift" />
     <meta http-equiv="content-language" content="en" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
     <link rel="alternate" hreflang="en" href={canonicalUrl} />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
     <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
+    {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
     <meta
       name="robots"
       content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}
@@ -106,6 +187,7 @@ const combinedJsonLd = jsonLd
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/webp" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={fullTitle} />
@@ -117,7 +199,7 @@ const combinedJsonLd = jsonLd
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <ClientRouter />
@@ -126,7 +208,14 @@ const combinedJsonLd = jsonLd
         function applyTheme() {
           try {
             var match = document.cookie.match(/(?:^|;\s*)ll_theme=(light|dark)/);
-            document.documentElement.setAttribute('data-theme', match ? match[1] : 'dark');
+            var next = match ? match[1] : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            var metas = document.querySelectorAll('meta[name="theme-color"]');
+            metas.forEach(function (meta) {
+              var media = meta.getAttribute('media') || '';
+              if (media.indexOf('dark') > -1) meta.setAttribute('content', '#07080c');
+              if (media.indexOf('light') > -1) meta.setAttribute('content', '#f2f5f9');
+            });
           } catch (_) {
             document.documentElement.setAttribute('data-theme', 'dark');
           }
@@ -139,16 +228,21 @@ const combinedJsonLd = jsonLd
   </head>
   <body>
     <a class="sr-only skip-link" href="#main-content">Skip to content</a>
+    <div class="fx-backdrop" aria-hidden="true">
+      <span class="fx-orb fx-orb-a"></span>
+      <span class="fx-orb fx-orb-b"></span>
+      <span class="fx-grid"></span>
+    </div>
     <div class="ll-scroll-progress" aria-hidden="true"></div>
 
     <Header />
-    <main id="main-content">
+    <main id="main-content" tabindex="-1">
       <slot />
     </main>
     {!hideFooter && <Footer minimal={minimalFooter} />}
 
-    <CommandPalette client:idle />
-    <CookieConsent client:idle />
+    <CommandPalette client:load transition:persist />
+    <CookieConsent client:idle transition:persist />
     <script>
       import '../scripts/motion.ts';
     </script>

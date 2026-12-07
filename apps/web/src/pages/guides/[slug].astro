@@ -14,6 +14,7 @@ interface Props {
 }
 
 const { guide } = Astro.props;
+const related = SELLER_GUIDES.filter((g) => g.slug !== guide.slug).slice(0, 3);
 
 const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
 const seoGuideTitle = guide.title.length > 48 ? `${guide.title.slice(0, 47).trim().replace(/[,:;-]+$/, '')}` : guide.title;
@@ -28,6 +29,7 @@ const jsonLd = [
     datePublished: guide.updatedAt,
     dateModified: guide.updatedAt,
     inLanguage: 'en',
+    articleSection: guide.category,
     image: `${origin}/images/card-studio.webp`,
     mainEntityOfPage: `${origin}/guides/${guide.slug}`,
     author: { '@type': 'Organization', name: 'ListLift', url: origin },
@@ -56,43 +58,269 @@ const jsonLd = [
   canonicalPath={`/guides/${guide.slug}`}
   jsonLd={jsonLd}
 >
-  <article class="container page-bento-head" style="max-width: 860px;">
-    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><a href="/guides/">Guides</a><span>/</span><span aria-current="page">{guide.category}</span>
+  <article class="container guide-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">{guide.category}</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 20px;">
-      <div style="display: flex; flex-direction: column; gap: 6px;">
-        <span class="bento-kicker">{guide.category} · {guide.readTime} · Updated {guide.updatedAt}</span>
-        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.12;">
-          {guide.title}
-        </h1>
-        <p class="muted" style="margin: 0; font-size: 14.5px; line-height: 22px;">
-          {guide.description}
-        </p>
+    <header class="guide-head">
+      <div class="guide-meta">
+        <span class="mono">{guide.category}</span>
+        <span class="mono guide-sep" aria-hidden="true">/</span>
+        <span class="mono">{guide.readTime}</span>
+        <span class="mono guide-sep" aria-hidden="true">/</span>
+        <span class="mono">Updated {guide.updatedAt}</span>
       </div>
+      <h1>{guide.title}</h1>
+      <p>{guide.description}</p>
+    </header>
+
+    <div class="guide-body">
+      <aside class="guide-aside" aria-label="On this page">
+        <span class="mono guide-aside-label">In this playbook</span>
+        <ol>
+          {guide.sections.map((s, idx) => (
+            <li><a href={`#section-${idx + 1}`}><span class="mono">{String(idx + 1).padStart(2, '0')}</span>{s.heading}</a></li>
+          ))}
+        </ol>
+        <a href={guide.relatedToolHref} class="btn btn-secondary btn-sm guide-aside-cta">{guide.relatedToolLabel}</a>
+      </aside>
+
+      <div class="guide-sections">
+        {guide.sections.map((s, idx) => (
+          <section id={`section-${idx + 1}`} class="guide-section">
+            <span class="mono guide-section-index">{String(idx + 1).padStart(2, '0')}</span>
+            <div>
+              <h2>{s.heading}</h2>
+              <p>{s.body}</p>
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+
+    <section class="guide-tool-band">
+      <div>
+        <span class="mono">Put this playbook into practice</span>
+        <h2>Measure the exact limit on your own copy.</h2>
+        <p>Free to run, no signup, no card.</p>
+      </div>
+      <a href={guide.relatedToolHref} class="btn btn-primary">{guide.relatedToolLabel}</a>
     </section>
 
-    <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
-      {
-        guide.sections.map((s, idx) => (
-          <section class="bento-tile">
-            <div style="display: flex; align-items: baseline; gap: 10px;">
-              <span class="mono meta">{String(idx + 1).padStart(2, '0')}</span>
-              <h2 style="font-size: 18px; line-height: 1.25; margin: 0;">{s.heading}</h2>
-            </div>
-            <p class="muted" style="margin: 0; font-size: 14.5px; line-height: 22px;">{s.body}</p>
-          </section>
-        ))
-      }
-    </div>
-
-    <div class="bento-tile bento-tile-dark" style="flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
-      <div>
-        <strong style="font-size: 16px; display: block;">Put this playbook into practice now</strong>
-        <span style="font-size: 13.5px; color: rgba(247,248,250,0.72);">Free to run with zero signup required.</span>
+    <section class="guide-related" aria-labelledby="guide-related-heading">
+      <div class="guide-related-head">
+        <h2 id="guide-related-heading">More playbooks</h2>
+        <a href="/guides/" class="inline-link">All guides <span aria-hidden="true">→</span></a>
       </div>
-      <a href={guide.relatedToolHref} class="btn btn-primary btn-sm">{guide.relatedToolLabel} →</a>
-    </div>
+      {related.map((g, idx) => (
+        <a href={`/guides/${g.slug}`} class="guide-related-row">
+          <span class="mono">{String(idx + 1).padStart(2, '0')}</span>
+          <span>{g.title}</span>
+          <span class="mono guide-related-meta">{g.readTime}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      ))}
+    </section>
   </article>
 </BaseLayout>
+
+<style>
+  .guide-shell {
+    max-width: 980px;
+    padding-top: var(--space-8);
+  }
+  .guide-head {
+    padding: 18px 0 34px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .guide-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--primary-text);
+  }
+  .guide-sep { color: var(--muted); }
+  .guide-head h1 {
+    margin: 18px 0 14px;
+    max-width: 19ch;
+    font-size: clamp(2.35rem, 5vw, 3.8rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+  .guide-head p {
+    margin: 0;
+    max-width: 68ch;
+    font-size: 16px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+
+  .guide-body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  @media (min-width: 900px) {
+    .guide-body {
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 64px;
+      align-items: start;
+    }
+  }
+  .guide-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 6px;
+  }
+  @media (min-width: 900px) {
+    .guide-aside {
+      position: sticky;
+      top: calc(var(--header-h) + 24px);
+      padding-top: 34px;
+    }
+  }
+  .guide-aside-label {
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .guide-aside ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border);
+  }
+  .guide-aside li { border-bottom: 1px solid var(--border); }
+  .guide-aside li a {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+  .guide-aside li a .mono { font-size: 9px; color: var(--muted); padding-top: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .guide-aside li a:hover { color: var(--primary-text); }
+  }
+  .guide-aside-cta { align-self: flex-start; margin-top: 4px; }
+
+  .guide-sections { display: flex; flex-direction: column; }
+  .guide-section {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 30px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 640px) {
+    .guide-section { grid-template-columns: 44px minmax(0, 1fr); gap: 22px; }
+  }
+  .guide-section:first-child { padding-top: 34px; }
+  .guide-section-index { padding-top: 5px; font-size: 10.5px; color: var(--primary-text); }
+  .guide-section h2 {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-size: clamp(1.55rem, 2.6vw, 2rem);
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+  }
+  .guide-section p {
+    margin: 0;
+    max-width: 66ch;
+    font-size: 16px;
+    line-height: 1.66;
+    color: var(--text-secondary);
+  }
+
+  .guide-tool-band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 40px;
+    margin-top: 52px;
+    padding: 28px;
+    background: var(--obsidian);
+    color: #f4f1e7;
+  }
+  .guide-tool-band .mono {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(244, 241, 231, 0.54);
+  }
+  .guide-tool-band h2 {
+    margin: 10px 0 8px;
+    max-width: 22ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2.15rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: #f4f1e7;
+  }
+  .guide-tool-band p {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(244, 241, 231, 0.64);
+  }
+
+  .guide-related { margin-top: 56px; }
+  .guide-related-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .guide-related-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+  }
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary-text);
+  }
+  .inline-link span { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover span { transform: translateX(3px); }
+  }
+  .guide-related-row {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto 22px;
+    gap: 12px;
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  .guide-related-row .mono { font-size: 9px; color: var(--muted); }
+  .guide-related-meta { font-size: 9px; color: var(--muted); white-space: nowrap; }
+  .guide-related-row > span:last-child {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    color: var(--muted);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .guide-related-row:hover { color: var(--primary-text); }
+  }
+</style>

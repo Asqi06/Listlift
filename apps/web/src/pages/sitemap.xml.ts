@@ -21,6 +21,7 @@ export const GET: APIRoute = ({ site }) => {
     { path: '/doctor', priority: '0.85', changefreq: 'weekly' },
     { path: '/solutions', priority: '0.85', changefreq: 'monthly' },
     { path: '/compare', priority: '0.8', changefreq: 'monthly' },
+    { path: '/marketplaces/', priority: '0.9', changefreq: 'weekly' },
     { path: '/tools/', priority: '0.9', changefreq: 'weekly' },
     { path: '/tools/profit-calculator', priority: '0.85', changefreq: 'monthly' },
     { path: '/tools/image-checker', priority: '0.85', changefreq: 'monthly' },

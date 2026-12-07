@@ -108,7 +108,7 @@
   },
   "backend_rules": {
     "format": "Lowercase single-space-separated unique words",
-    "max_budget": "250 UTF-8 bytes (hard ceiling — exceeding 250B can drop the entire field from indexing)",
+    "max_budget": "250 UTF-8 bytes (hard ceiling, exceeding 250B can drop the entire field from indexing)",
     "dedupe_against_title": true,
     "forbid_commas": true,
     "rules": [
@@ -145,7 +145,7 @@
     "Add A+ Content modules with alt-text keywords to lift conversion and cross-sell variants"
   ],
   "anti_patterns": [
-    "Never stuff the title with repetitive synonym soup — Amazon discounts unreadable keyword-stuffed titles",
+    "Never stuff the title with repetitive synonym soup, Amazon discounts unreadable keyword-stuffed titles",
     "Never repeat title words inside the 250-byte Backend Search Terms field",
     "Never include commas, brand names, or promotional phrases ('Free Shipping', 'Best Seller', '100% Guaranteed')",
     "Never write vague spec-dump bullets without explaining the real buyer benefit",

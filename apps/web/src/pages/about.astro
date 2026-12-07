@@ -1,56 +1,373 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRODUCT_COUNTS } from '../data/catalog';
+
+const principles = [
+  {
+    index: '01',
+    title: 'Why we built it',
+    body: 'Writing one compliant marketplace listing by hand takes 20 to 40 minutes: checking character and UTF-8 byte caps, auditing banned claims, and rewriting everything for each channel. That is catalog labor, not creative work, and it should not consume a seller week.',
+  },
+  {
+    index: '02',
+    title: 'Show your homework',
+    body: 'Every marketplace rule lives in a versioned, verified file with a visible date. Every factual claim traces back to your locked product facts instead of invented features that risk suppression. If a limit changes, the rule file changes with it.',
+  },
+  {
+    index: '03',
+    title: 'Honest software',
+    body: 'ListLift saves catalog labor and catches policy errors before upload. It never stores seller passwords, never keeps uploaded photos, and never promises fake number one rankings. The tool should earn trust by being checkable.',
+  },
+];
+
+const boundaries = [
+  'No seller passwords stored',
+  'No product photos retained after generation',
+  'No invented materials, sizes, or certifications',
+  'No guaranteed rankings or made-up reviews',
+];
 ---
 
 <BaseLayout
   title="About ListLift: Multi-Marketplace Listing Software"
   description="Why we built ListLift: practical, claim-safe product listing software and browser utilities for Indian and global marketplace sellers."
+  canonicalPath="/about"
 >
-  <div class="container page-bento-head">
-    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><span aria-current="page">About</span>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">About</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 20px;">
-      <div style="display: flex; flex-direction: column; gap: 6px; max-width: 42rem;">
-        <span class="bento-kicker">Evidence-based ecommerce catalog tooling</span>
-        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">
-          About ListLift
-        </h1>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
-          Built around one rule: show your homework on every marketplace limit, factual claim, and character cap.
+    <header class="about-head">
+      <div class="about-head-copy">
+        <span class="ll-label">Evidence-based catalog tooling</span>
+        <h1>Built to show its work.</h1>
+        <p>
+          ListLift is a working instrument for marketplace listings. It measures each portal cap, checks each
+          claim against your product facts, and leaves a trace you can inspect.
         </p>
       </div>
-      <div class="page-bento-aside">
-        <a href="/studio" class="btn btn-primary btn-sm">Open Listing Studio</a>
-        <a href="/contact" class="btn btn-secondary btn-sm">Contact support</a>
+      <div class="about-head-actions">
+        <a href="/studio" class="btn-glow-pill">
+          <span>Create a free listing</span>
+          <span class="btn-disc" aria-hidden="true">
+            <svg class="arrow-out" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+            <svg class="arrow-in" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </span>
+        </a>
+        <a href="/contact" class="btn btn-secondary">Contact support</a>
+      </div>
+    </header>
+
+    <section class="about-statement" aria-label="Why ListLift exists">
+      <span class="mono about-mark">The premise</span>
+      <p>
+        Marketplaces publish hard rules. Most listing tools ignore them and hand you copy to trim by hand.
+        ListLift starts from the rule, then writes the listing.
+      </p>
+    </section>
+
+    <section class="about-principles" aria-labelledby="about-principles-heading">
+      <div class="about-section-head">
+        <h2 id="about-principles-heading">Three principles</h2>
+        <span class="mono">No shortcuts around the rulebook</span>
+      </div>
+      <div class="about-rows" data-stagger>
+        {principles.map((item) => (
+          <article class="about-row">
+            <span class="mono about-index">{item.index}</span>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+          </article>
+        ))}
       </div>
     </section>
 
-    <div class="bento-grid">
-      <article class="bento-tile bento-span-4">
-        <span class="mono meta">01</span>
-        <h2 style="margin: 0; font-size: 18px;">Why we built it</h2>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 21px;">
-          Writing one compliant marketplace listing by hand takes 20 to 40 minutes: checking character and UTF-8 byte caps, auditing banned claims, and rewriting everything for each channel.
+    <section class="about-boundaries" aria-labelledby="about-boundaries-heading">
+      <div class="about-boundary-copy">
+        <span class="ll-label">Boundaries</span>
+        <h2 id="about-boundaries-heading">What the tool will not do.</h2>
+        <p>
+          A listing tool earns trust by refusing the shortcuts that put a seller account at risk. These
+          boundaries are product rules, not marketing lines.
         </p>
-      </article>
+        <a href="/privacy" class="inline-link">Read the privacy policy <span aria-hidden="true">→</span></a>
+      </div>
+      <ul class="boundary-list">
+        {boundaries.map((item, i) => (
+          <li>
+            <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-      <article class="bento-tile bento-tile-dark bento-span-4">
-        <span class="mono meta" style="color: var(--volt);">02</span>
-        <h2 style="margin: 0; font-size: 18px;">Show your homework</h2>
-        <p style="margin: 0; font-size: 14px; line-height: 21px;">
-          Every marketplace rule lives in a versioned, verified file with a visible date. Every factual claim traces back to your locked product facts instead of invented features that risk suppression.
-        </p>
-      </article>
+    <section class="about-facts" aria-label="Product facts">
+      <div>
+        <span class="mono">Marketplaces</span>
+        <strong>{String(PRODUCT_COUNTS.marketplaces).padStart(2, '0')}</strong>
+      </div>
+      <div>
+        <span class="mono">Languages</span>
+        <strong>{String(PRODUCT_COUNTS.languages).padStart(2, '0')}</strong>
+      </div>
+      <div>
+        <span class="mono">Free daily runs</span>
+        <strong>{String(PRODUCT_COUNTS.freeDailyRuns).padStart(2, '0')}</strong>
+      </div>
+      <div>
+        <span class="mono">Browser tools</span>
+        <strong>{PRODUCT_COUNTS.freeBrowserTools}</strong>
+      </div>
+    </section>
 
-      <article class="bento-tile bento-span-4">
-        <span class="mono meta">03</span>
-        <h2 style="margin: 0; font-size: 18px;">Honest software</h2>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 21px;">
-          ListLift saves catalog labor and catches policy errors before upload. It never stores seller passwords, never keeps uploaded photos permanently, and never promises fake "#1 rankings".
-        </p>
-      </article>
-    </div>
+    <section class="about-cta">
+      <h2>Test it on a product you already sell.</h2>
+      <p>One photo, one free run, and the exact caps for each channel.</p>
+      <div>
+        <a href="/studio" class="btn btn-ink">Open Listing Studio</a>
+        <a href="/compare" class="btn btn-secondary">Read why ListLift</a>
+      </div>
+    </section>
   </div>
 </BaseLayout>
+
+<style>
+  .about-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-bottom: 34px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  @media (min-width: 920px) {
+    .about-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 56px;
+    }
+  }
+  .about-head-copy h1 {
+    margin: 16px 0 14px;
+    font-size: clamp(3rem, 6vw, 5.2rem);
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+  .about-head-copy p {
+    margin: 0;
+    max-width: 56ch;
+    font-size: 16.5px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .about-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .about-statement {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 64px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 860px) {
+    .about-statement {
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 40px;
+      padding: 86px 0;
+    }
+  }
+  .about-mark {
+    padding-top: 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .about-statement p {
+    margin: 0;
+    max-width: 28ch;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.1vw, 3.4rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .about-principles { padding: 64px 0 0; }
+  .about-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .about-section-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+  }
+  .about-section-head .mono {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .about-rows { display: flex; flex-direction: column; }
+  .about-row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 820px) {
+    .about-row {
+      grid-template-columns: 60px 260px minmax(0, 1fr);
+      gap: 28px;
+      padding: 28px 0;
+    }
+  }
+  .about-index { padding-top: 3px; font-size: 10.5px; color: var(--primary-text); }
+  .about-row h3 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+  .about-row p {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .about-boundaries {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    margin-top: 64px;
+    padding: 34px 28px;
+    border-radius: var(--radius-xl);
+    background: var(--obsidian);
+    color: #f4f1e7;
+  }
+  @media (min-width: 900px) {
+    .about-boundaries {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 56px;
+      padding: 44px 40px;
+    }
+  }
+  .about-boundary-copy .ll-label { color: rgba(244, 241, 231, 0.56); margin-bottom: 14px; }
+  .about-boundary-copy .ll-label::before { background: #f26a45; }
+  .about-boundary-copy h2 {
+    margin: 0 0 12px;
+    max-width: 14ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    color: #f4f1e7;
+  }
+  .about-boundary-copy p {
+    margin: 0 0 16px;
+    max-width: 44ch;
+    font-size: 14px;
+    line-height: 1.58;
+    color: rgba(244, 241, 231, 0.66);
+  }
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--primary-text);
+  }
+  .about-boundary-copy .inline-link { color: #ff9478; }
+  .inline-link span { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover span { transform: translateX(3px); }
+  }
+
+  .boundary-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    align-self: center;
+    border-top: 1px solid rgba(244, 241, 231, 0.18);
+  }
+  .boundary-list li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid rgba(244, 241, 231, 0.18);
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: rgba(244, 241, 231, 0.88);
+  }
+  .boundary-list .mono { font-size: 9px; color: rgba(244, 241, 231, 0.42); padding-top: 3px; }
+
+  .about-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 56px;
+    border-top: 1px solid var(--border-strong);
+    border-left: 1px solid var(--border);
+  }
+  @media (min-width: 760px) {
+    .about-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .about-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .about-facts .mono {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .about-facts strong {
+    font-family: var(--font-display);
+    font-size: 38px;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .about-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin-top: 56px;
+    padding-top: 34px;
+    border-top: 1px solid var(--border-strong);
+  }
+  .about-cta h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    letter-spacing: -0.03em;
+  }
+  .about-cta p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--text-secondary);
+  }
+  .about-cta > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+</style>

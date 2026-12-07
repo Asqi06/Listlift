@@ -1,5 +1,6 @@
-import { useState } from 'preact/hooks';
-import type { CurrencyCode } from '../../data/catalog';
+import { useEffect, useState } from 'preact/hooks';
+import { PLANS, formatMoney, type CurrencyCode } from '../../data/catalog';
+import { isIndiaGeo } from '../../lib/analytics';
 
 interface SimplePlan {
   id: string;
@@ -15,64 +16,55 @@ interface SimplePlan {
   primary?: boolean;
 }
 
+const FREE = PLANS[0]!;
+const PRO = PLANS[2]!;
+const GROWTH = PLANS[3]!;
+
 const SIMPLE_PLANS: readonly SimplePlan[] = [
   {
-    id: 'trial',
-    name: 'Free Forever',
-    badge: 'Start here',
-    priceInr: '₹0',
-    priceUsd: '$0',
+    id: 'free',
+    name: FREE.name,
+    badge: 'No card needed',
+    priceInr: formatMoney(0, 'INR'),
+    priceUsd: formatMoney(0, 'USD'),
     cadence: 'No login · No card required',
     summary: 'Try Listing Studio, Auto-Fill, and every browser utility on your real products.',
-    points: [
-      '3 generations per day free',
-      '2 marketplaces per photo run (swap anytime)',
-      '8 KB 1-Click Auto-Fill Chrome/Edge extension',
-      'All 12 browser seller tools included',
-    ],
+    points: [...FREE.outcomes],
     ctaLabel: 'Create free listing',
     ctaHref: '/studio',
   },
   {
     id: 'pro',
-    name: 'Pro',
-    badge: 'Most popular',
-    priceInr: '₹299',
-    priceUsd: '$9',
-    cadence: 'per month · Cancel anytime',
-    summary: 'For active sellers publishing weekly stock across India and global stores.',
-    points: [
-      '400 listing generations per month',
-      'All 9 marketplaces from a single photo',
-      'All 9 Indian and global languages',
-      'Unlimited Listing Doctor URL heals & 50-row CSV',
-      '10 AI studio product shots every month',
-    ],
+    name: PRO.name,
+    badge: 'Most picked',
+    priceInr: formatMoney(PRO.priceInr.annual, 'INR'),
+    priceUsd: formatMoney(PRO.priceUsd.annual, 'USD'),
+    cadence: 'per month billed yearly · 7-day refund',
+    summary: PRO.tagline,
+    points: [...PRO.outcomes],
     ctaLabel: 'Get Pro',
-    ctaHref: '/account?plan=pro',
+    ctaHref: '/account?plan=pro_annual',
     primary: true,
   },
   {
-    id: 'scale',
-    name: 'Scale',
-    priceInr: '₹999',
-    priceUsd: '$29',
-    cadence: 'per month · Cancel anytime',
-    summary: 'For growing brands and catalog agencies managing multi-channel stores.',
-    points: [
-      '2,000 listing generations per month',
-      '500-SKU Cross-List CSV conversion jobs',
-      'Saved Brand Voice presets & 3 team seats',
-      '50 AI studio product shots every month',
-      'Priority support & white-label CSV exports',
-    ],
-    ctaLabel: 'Get Scale',
-    ctaHref: '/account?plan=scale',
+    id: 'growth',
+    name: GROWTH.name,
+    priceInr: formatMoney(GROWTH.priceInr.annual, 'INR'),
+    priceUsd: formatMoney(GROWTH.priceUsd.annual, 'USD'),
+    cadence: 'per month billed yearly · 7-day refund',
+    summary: GROWTH.tagline,
+    points: [...GROWTH.outcomes],
+    ctaLabel: 'Get Growth',
+    ctaHref: '/account?plan=growth_annual',
   },
 ];
 
 export default function SimplePricingPlans() {
   const [currency, setCurrency] = useState<CurrencyCode>('INR');
+
+  useEffect(() => {
+    if (!isIndiaGeo()) setCurrency('USD');
+  }, []);
 
   return (
     <div class="ll-plans-wrap">

@@ -332,7 +332,7 @@ export function compareTwoListings(
       valueA: fmt(a.price, a.currency),
       valueB: fmt(b.price, b.currency),
       winner:
-        a.price && b.price && a.currency === b.currency
+        a.price !== undefined && b.price !== undefined && a.price > 0 && b.price > 0 && a.currency === b.currency
           ? a.price < b.price
             ? 'A'
             : b.price < a.price

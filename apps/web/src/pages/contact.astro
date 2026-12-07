@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+
 const webPageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ContactPage',
   name: 'Plan Activation, Billing & Support | ListLift',
-  url: 'https://listlift.com/contact',
+  url: `${origin}/contact`,
   description:
     'Activate ListLift Pro, Growth, or Agency plans, request invoice billing, or contact support for extension help and privacy requests.',
+  mainEntity: {
+    '@type': 'Organization',
+    '@id': `${origin}/#organization`,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: 'support@listlift.com',
+      availableLanguage: ['English', 'Hindi'],
+    },
+  },
 };
 ---
 
@@ -17,46 +29,47 @@ const webPageSchema = {
   canonicalPath="/contact"
   jsonLd={webPageSchema}
 >
-  <div class="container page-bento-head">
-    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><span aria-current="page">Support</span>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Support</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 20px;">
-      <div style="display: flex; flex-direction: column; gap: 6px; max-width: 42rem;">
-        <span class="bento-kicker">Billing, extension help, and privacy requests</span>
-        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">
-          Activate your plan or contact support
-        </h1>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
-          Email <a href="mailto:support@listlift.com">support@listlift.com</a> directly or send your details below. We respond within 24 hours on business days.
+    <header class="contact-head">
+      <div>
+        <span class="ll-label">Support and plan activation</span>
+        <h1>Tell us what broke, or what you want to launch.</h1>
+        <p>
+          Send your store details and the marketplaces involved. A person reads every message and replies
+          within 24 hours on business days.
         </p>
       </div>
-      <div class="page-bento-aside">
-        <a href="/pricing" class="btn btn-secondary btn-sm">View plans &amp; packs</a>
-      </div>
-    </section>
+      <a href="mailto:support@listlift.com" class="contact-email">
+        <span class="mono">Direct email</span>
+        <strong>support@listlift.com</strong>
+        <span class="mono">Typical reply under 24 hours</span>
+      </a>
+    </header>
 
-    <div class="bento-grid">
-      <div class="bento-span-8" style="display: flex; flex-direction: column; gap: 12px;">
-        <div id="plan-summary" class="bento-tile bento-tile-volt" style="display: none;">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px;">
+    <div class="contact-grid">
+      <div class="contact-main">
+        <div id="plan-summary" class="plan-summary">
+          <div class="plan-summary-head">
             <div>
-              <div class="meta">Selected plan</div>
-              <h2 id="plan-summary-title" style="font-size: 18px; margin: 2px 0 0;">ListLift Pro Annual</h2>
+              <span class="mono">Selected plan</span>
+              <h2 id="plan-summary-title">ListLift Pro Annual</h2>
             </div>
-            <div class="mono" id="plan-summary-price" style="font-size: 18px; font-weight: 600; color: var(--primary-text);">₹299 / $9 mo</div>
+            <span class="mono plan-summary-price" id="plan-summary-price">₹299 / $9 mo</span>
           </div>
-          <p id="plan-summary-meta" class="muted" style="margin: 0; font-size: 13.5px;">
+          <p id="plan-summary-meta">
             400 listings/mo across all 9 channels · 50-row Cross-List CSV · 7-day refund window
           </p>
         </div>
 
-        <div class="bento-tile">
-          <form id="contact-form" style="display: flex; flex-direction: column; gap: 14px;">
+        <form id="contact-form" class="contact-form">
+          <div class="contact-fields-row">
             <div class="field">
               <label for="c-email">Work email address</label>
-              <input id="c-email" type="email" required class="input" placeholder="you@store.com" />
+              <input id="c-email" type="email" required class="input" placeholder="you@store.com" autocomplete="email" />
             </div>
             <div class="field">
               <label for="c-topic">Topic</label>
@@ -70,40 +83,54 @@ const webPageSchema = {
                 <option value="privacy">Privacy or data deletion request (GDPR, CCPA, DPDP)</option>
               </select>
             </div>
-            <div class="field">
-              <label for="c-notes">Store details and marketplaces</label>
-              <textarea
-                id="c-notes"
-                required
-                class="textarea"
-                rows={4}
-                placeholder="Share your marketplaces, monthly SKU count, and whether you prefer INR or USD billing"
-              ></textarea>
-            </div>
-            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
-              <button type="submit" class="btn btn-primary" id="c-submit">Send message</button>
-              <span class="meta">7-day full refund on paid plans</span>
-            </div>
-            <p id="c-msg" class="badge badge-pass" style="margin: 0; width: fit-content; display: none;" aria-live="polite"></p>
-          </form>
-        </div>
+          </div>
+
+          <div class="field">
+            <label for="c-notes">Store details and marketplaces</label>
+            <textarea
+              id="c-notes"
+              required
+              class="textarea"
+              rows={6}
+              placeholder="Share your marketplaces, monthly SKU count, and whether you prefer INR or USD billing"
+            ></textarea>
+          </div>
+
+          <div class="contact-actions">
+            <button type="submit" class="btn btn-primary" id="c-submit">Send message</button>
+            <span class="mono contact-note">7-day full refund on paid plans</span>
+          </div>
+          <p id="c-msg" class="badge badge-pass" style="display: none;" aria-live="polite"></p>
+          <p id="c-err" class="badge badge-fail" style="display: none;" aria-live="polite"></p>
+        </form>
       </div>
 
-      <aside class="bento-span-4" style="display: flex; flex-direction: column; gap: 12px;">
-        <div class="bento-tile bento-tile-dark">
-          <span class="bento-kicker">Direct channels</span>
-          <strong style="font-size: 16px;">Fastest way to reach us</strong>
-          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13.5px;">
-            <a href="mailto:support@listlift.com" style="color: var(--volt);">support@listlift.com</a>
-            <span style="color: rgba(247,248,250,0.72);">Typical reply under 24 hours on business days.</span>
-          </div>
+      <aside class="contact-aside">
+        <div class="contact-aside-ink">
+          <span class="mono contact-aside-label">Fastest path</span>
+          <h2>For urgent portal or extension problems.</h2>
+          <p>
+            Include your browser, the seller portal, and a screenshot if possible. Do not send passwords,
+            OTPs, or payment details.
+          </p>
+          <a href="mailto:support@listlift.com">support@listlift.com</a>
         </div>
-        <div class="bento-tile bento-tile-soft">
-          <span class="bento-kicker">Policies</span>
-          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13.5px;">
-            <a href="/refunds">7-day refund policy →</a>
-            <a href="/privacy">Privacy &amp; extension disclosure →</a>
-            <a href="/account">Manage subscription &amp; credits →</a>
+
+        <div class="contact-aside-block">
+          <span class="mono contact-aside-label">Before you write</span>
+          <ul class="contact-checklist">
+            <li><span class="mono">01</span><span>Plan activation: include your checkout email.</span></li>
+            <li><span class="mono">02</span><span>Extension help: name the portal and browser version.</span></li>
+            <li><span class="mono">03</span><span>Privacy requests: tell us what to delete or export.</span></li>
+          </ul>
+        </div>
+
+        <div class="contact-aside-block">
+          <span class="mono contact-aside-label">Policies</span>
+          <div class="contact-policy-links">
+            <a href="/refunds">7-day refund policy <span aria-hidden="true">→</span></a>
+            <a href="/privacy">Privacy and extension disclosure <span aria-hidden="true">→</span></a>
+            <a href="/account">Manage subscription and credits <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </aside>
@@ -154,15 +181,265 @@ const webPageSchema = {
       }
 
       var form = document.getElementById('contact-form');
+      var submitBtn = document.getElementById('c-submit');
+      var emailInput = document.getElementById('c-email');
       var msg = document.getElementById('c-msg');
+      var errEl = document.getElementById('c-err');
       if (form && msg) {
-        form.addEventListener('submit', function (e) {
+        form.addEventListener('submit', async function (e) {
           e.preventDefault();
-          msg.style.display = 'inline-flex';
-          msg.textContent = 'Request recorded. You can also email support@listlift.com for immediate help.';
-          form.reset();
+          if (errEl) errEl.style.display = 'none';
+          msg.style.display = 'none';
+          var emailVal = emailInput ? emailInput.value.trim() : '';
+          var topicVal = topicEl ? topicEl.value : 'pro';
+          var notesVal = notesEl ? notesEl.value.trim() : '';
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sending…';
+          }
+          try {
+            var res = await fetch('/api/v1/contact', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: emailVal, topic: topicVal, notes: notesVal }),
+            });
+            var data = await res.json();
+            if (!res.ok || !data.ok) {
+              throw new Error(data.error || 'Could not send message.');
+            }
+            msg.style.display = 'inline-flex';
+            msg.textContent = 'Message received (Ref: ' + (data.id || 'recorded') + '). We reply within 24 hours.';
+            form.reset();
+          } catch (err) {
+            if (errEl) {
+              errEl.style.display = 'inline-flex';
+              errEl.textContent = (err && err.message ? err.message : 'Could not send right now.') + ' You can email support@listlift.com directly.';
+            }
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Send message';
+            }
+          }
         });
       }
     })();
   </script>
 </BaseLayout>
+
+<style>
+  .contact-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding-bottom: 32px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  @media (min-width: 940px) {
+    .contact-head {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: end;
+      gap: 56px;
+    }
+  }
+  .contact-head h1 {
+    margin: 16px 0 14px;
+    max-width: 17ch;
+    font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .contact-head p {
+    margin: 0;
+    max-width: 54ch;
+    font-size: 16px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .contact-email {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--border-strong);
+    color: var(--text);
+  }
+  .contact-email .mono {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .contact-email strong {
+    font-family: var(--font-ui);
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--primary-text);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .contact-email:hover strong { color: var(--primary-dark); }
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  @media (min-width: 940px) {
+    .contact-grid { grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr); gap: 40px; }
+  }
+  .contact-main { display: flex; flex-direction: column; gap: 14px; }
+
+  .plan-summary {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px;
+    border: 1px solid var(--border-accent);
+    border-radius: var(--radius-md);
+    background: var(--primary-soft);
+  }
+  .plan-summary-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+  }
+  .plan-summary .mono {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--primary-text);
+  }
+  .plan-summary h2 { margin: 3px 0 0; font-size: 17px; }
+  .plan-summary-price { font-size: 13px; }
+  .plan-summary p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-container);
+    background: var(--elevated);
+  }
+  .contact-fields-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  @media (min-width: 720px) {
+    .contact-fields-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .contact-form .field label {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .contact-form .input,
+  .contact-form .select,
+  .contact-form .textarea { background: var(--bg); }
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+  .contact-note {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .contact-aside { display: flex; flex-direction: column; gap: 14px; }
+  .contact-aside-ink {
+    padding: 24px;
+    border-radius: var(--radius-container);
+    background: var(--obsidian);
+    color: #f4f1e7;
+  }
+  .contact-aside-label {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .contact-aside-ink .contact-aside-label { color: rgba(244, 241, 231, 0.48); }
+  .contact-aside-ink h2 {
+    margin: 0 0 10px;
+    max-width: 20ch;
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    color: #f4f1e7;
+  }
+  .contact-aside-ink p {
+    margin: 0 0 16px;
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: rgba(244, 241, 231, 0.68);
+  }
+  .contact-aside-ink a {
+    display: inline-block;
+    padding-bottom: 2px;
+    border-bottom: 1px solid rgba(244, 241, 231, 0.36);
+    color: #f4f1e7;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .contact-aside-ink a:hover { color: #ff9478; border-color: #ff9478; }
+  }
+
+  .contact-aside-block {
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-container);
+    background: var(--elevated);
+  }
+  .contact-checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .contact-checklist li {
+    display: grid;
+    grid-template-columns: 25px minmax(0, 1fr);
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+  .contact-checklist .mono { font-size: 9px; color: var(--muted); padding-top: 2px; }
+
+  .contact-policy-links { display: flex; flex-direction: column; }
+  .contact-policy-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text);
+  }
+  .contact-policy-links a:last-child { border-bottom: none; padding-bottom: 0; }
+  .contact-policy-links a span { color: var(--muted); }
+  @media (hover: hover) and (pointer: fine) {
+    .contact-policy-links a:hover { color: var(--primary-text); }
+  }
+</style>

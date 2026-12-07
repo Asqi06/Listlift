@@ -81,8 +81,8 @@ export default function SmartCommandBar() {
   const modeMeta = {
     idle: { label: 'Photo, store URL, or product name', cta: 'Upload photo' },
     photo: { label: 'Inspecting image locally', cta: 'Opening Studio' },
-    url: { label: 'Live URL detected — opens Listing Score', cta: 'Audit URL' },
-    text: { label: 'Product name detected — opens Listing Studio', cta: 'Generate listing' },
+    url: { label: 'Live URL detected, opens Listing Score', cta: 'Audit URL' },
+    text: { label: 'Product name detected, opens Listing Studio', cta: 'Generate listing' },
   }[mode];
 
   const handlePhotoFile = async (file: File) => {

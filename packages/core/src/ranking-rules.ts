@@ -73,13 +73,17 @@ export function tokenizeNormalized(text: string): string[] {
 export function sanitizeCopyText(
   text: string,
   bannedPatterns: readonly string[],
-  options?: { stripPromoSymbols?: boolean },
+  options?: { stripPromoSymbols?: boolean; stripUrls?: boolean },
 ): string {
   let clean = text
     .replace(/\s*—\s*/g, ', ')
     .replace(/\s*--\s*/g, ', ')
     .replace(/!{2,}/g, '')
-    .replace(/\s+([,.;:])/g, '$1');
+    .replace(/[ \t]+([,.;:])/g, '$1');
+
+  if (options?.stripUrls) {
+    clean = clean.replace(/https?:\/\/\S+|www\.\S+/gi, '');
+  }
 
   if (options?.stripPromoSymbols) {
     clean = clean.replace(/[!*~]+/g, '');
@@ -93,8 +97,8 @@ export function sanitizeCopyText(
 
   return clean
     .replace(/,\s*,+/g, ',')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/^[\s,|:/-]+|[\s,|:/-]+$/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/^\s*[,|:/-]+|\s*[,|:/-]+$/g, '')
     .trim();
 }
 
@@ -265,9 +269,13 @@ export function enforceMarketplaceListingFormat(
   const seoTitleCap = skill.fields.seo_title?.recommended_max ?? skill.fields.seo_title?.max ?? 60;
   const metaDescCap = skill.fields.meta_description?.recommended_max ?? skill.fields.meta_description?.max ?? 155;
 
+  const isCustomGoogle = skill.marketplace === 'custom';
   const cleanTitle = trimAtWordBoundary(
     fixAllCapsTitle(
-      sanitizeCopyText(raw.title || fallback.title, skill.banned_patterns, { stripPromoSymbols: true }),
+      sanitizeCopyText(raw.title || fallback.title, skill.banned_patterns, {
+        stripPromoSymbols: true,
+        stripUrls: isCustomGoogle,
+      }),
     ),
     titleMax,
   ) || trimAtWordBoundary(fallback.title, titleMax);
@@ -277,7 +285,12 @@ export function enforceMarketplaceListingFormat(
   for (const alt of [...raw.alternateTitles, ...fallback.alternateTitles]) {
     if (cleanAlts.length >= 2) break;
     const c = trimAtWordBoundary(
-      fixAllCapsTitle(sanitizeCopyText(alt, skill.banned_patterns, { stripPromoSymbols: true })),
+      fixAllCapsTitle(
+        sanitizeCopyText(alt, skill.banned_patterns, {
+          stripPromoSymbols: true,
+          stripUrls: isCustomGoogle,
+        }),
+      ),
       titleMax,
     );
     if (c && !altSeen.has(c.toLowerCase())) {
@@ -292,7 +305,10 @@ export function enforceMarketplaceListingFormat(
   for (const b of rawBullets) {
     if (cleanBullets.length >= bulletCountMax) break;
     const c = trimAtWordBoundary(
-      sanitizeCopyText(b, skill.banned_patterns, { stripPromoSymbols: true }),
+      sanitizeCopyText(b, skill.banned_patterns, {
+        stripPromoSymbols: true,
+        stripUrls: isCustomGoogle,
+      }),
       bulletEachMax,
     );
     if (c && !bulletSeen.has(c.toLowerCase())) {
@@ -302,12 +318,17 @@ export function enforceMarketplaceListingFormat(
   }
 
   const cleanShortDesc = trimAtWordBoundary(
-    sanitizeCopyText(raw.shortDescription || fallback.shortDescription, skill.banned_patterns),
+    sanitizeCopyText(raw.shortDescription || fallback.shortDescription, skill.banned_patterns, {
+      stripUrls: isCustomGoogle,
+    }),
     240,
   );
 
   const cleanLongDesc = trimAtWordBoundary(
-    sanitizeCopyText(raw.longDescription || fallback.longDescription, skill.banned_patterns),
+    sanitizeCopyText(raw.longDescription || fallback.longDescription, skill.banned_patterns, {
+      stripUrls: isCustomGoogle,
+      stripPromoSymbols: isCustomGoogle,
+    }),
     descMax,
   );
 

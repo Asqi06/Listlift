@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import SimplePricingPlans from '../components/apple/SimplePricingPlans.tsx';
-import { PRODUCT_COUNTS } from '../data/catalog';
+import PricingSection from '../components/funnel/PricingSection.tsx';
+import { GUARANTEES, PRODUCT_COUNTS } from '../data/catalog';
 
 const included = [
   {
@@ -24,16 +24,16 @@ const included = [
 
 const billingFaqs = [
   {
-    q: 'What is included in the 14-day free trial?',
-    a: 'Every new user gets 14 days with 3 listing generations per day, 1-click Auto-Fill, and all 12 browser seller utilities with no credit card required.',
+    q: 'What is included in the Free Forever plan?',
+    a: 'Every seller gets 3 photo-to-listing Studio runs every day (2 marketplaces per run), 1-click Auto-Fill, and all 12 browser seller utilities with no signup or credit card required.',
   },
   {
     q: 'Do I need to enter a credit card to start?',
-    a: 'No. Every seller gets 3 free Listing Studio generations every day, 1-Click Auto-Fill, and all 12 browser seller utilities without creating an account or entering card details.',
+    a: 'No. All 12 free tools and 3 daily Studio runs work right away with zero signup and zero card details.',
   },
   {
     q: 'Can I cancel or switch plans anytime?',
-    a: 'Yes. Subscriptions can be switched or cancelled anytime from your Account page with zero lock-in.',
+    a: 'Yes. Subscriptions can be cancelled anytime in one click from your Account page with zero lock-in, and paid plans carry a 7-day full refund guarantee.',
   },
   {
     q: 'What happens to uploaded product photos?',
@@ -53,7 +53,7 @@ const pricingJsonLd = [
       '@type': 'Offer',
       price: '0',
       priceCurrency: 'USD',
-      description: '14-day free trial with 3 listing generations per day, 1-Click Auto-Fill, and 12 browser seller utilities.',
+      description: 'Free forever tier with 3 listing generations per day, 1-Click Auto-Fill, and 12 browser seller utilities.',
     },
   },
   {
@@ -77,8 +77,8 @@ const pricingJsonLd = [
 ---
 
 <BaseLayout
-  title="Pricing & 14-Day Free Trial Plans"
-  description="Try ListLift free for 14 days with 3 daily listing generations and no card required. Compare simple plans for solo sellers, D2C brands, and agencies."
+  title="Pricing, Plans & Never-Expiring Credit Packs"
+  description="Start free forever with 3 daily listing generations and no card required. Compare Starter, Pro, Growth, Agency plans and never-expiring credit packs."
   canonicalPath="/pricing"
   jsonLd={pricingJsonLd}
 >
@@ -88,18 +88,18 @@ const pricingJsonLd = [
     </nav>
 
     <header class="ap-page-head" data-hero-in>
-      <span class="chip badge-primary">14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day free</span>
+      <span class="chip badge-primary">Free forever · {PRODUCT_COUNTS.freeDailyRuns} runs/day · {GUARANTEES.refundWindow}</span>
       <h1>
         Simple plans, built for <em class="ll-accent-em">seller margins.</em>
       </h1>
       <p>
-        Try Listing Studio, 1-Click Auto-Fill, and all {PRODUCT_COUNTS.freeBrowserTools} free browser tools for 14 days without entering a card.
+        Start free with no card required, or pick a monthly/annual plan or never-expiring credit pack via Razorpay UPI and international cards.
       </p>
     </header>
 
-    <section class="pr-block" data-reveal>
-      <h2 class="sr-only">Subscription plans</h2>
-      <SimplePricingPlans client:load />
+    <section class="pr-block">
+      <h2 class="sr-only">Subscription plans and credit packs</h2>
+      <PricingSection client:load />
     </section>
 
     <section class="pr-block" data-reveal>

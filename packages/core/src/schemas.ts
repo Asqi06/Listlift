@@ -24,6 +24,9 @@ export const TitleGenerateRequestSchema = z.object({
   material: z.string().trim().max(80).optional().default(''),
   sizeOrQuantity: z.string().trim().max(60).optional().default(''),
   audienceOrUseCase: z.string().trim().max(80).optional().default(''),
+  color: z.string().trim().max(60).optional(),
+  gender: z.string().trim().max(24).optional(),
+  ageGroup: z.string().trim().max(24).optional(),
   keywords: z.array(z.string().trim().min(1).max(60)).max(15).optional().default([]),
   tone: z.enum(['neutral', 'premium', 'playful']).optional().default('neutral'),
 });

@@ -3,33 +3,36 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 type Theme = 'light' | 'dark';
 
 function detectInitialTheme(): Theme {
-  if (typeof document === 'undefined') return 'dark';
+  if (typeof document === 'undefined') return 'light';
   const attr = document.documentElement.getAttribute('data-theme');
   if (attr === 'light' || attr === 'dark') return attr;
-  return 'dark';
+  return 'light';
 }
 
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>('light');
   const btnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setTheme(detectInitialTheme());
 
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onSystemChange = (e: MediaQueryListEvent) => {
-      if (!document.documentElement.getAttribute('data-theme')) {
-        setTheme(e.matches ? 'dark' : 'light');
+    const onThemeSync = (e: Event) => {
+      const next = (e as CustomEvent<Theme>).detail;
+      if (next === 'light' || next === 'dark') {
+        setTheme(next);
       }
     };
-    mq.addEventListener('change', onSystemChange);
-    return () => mq.removeEventListener('change', onSystemChange);
+    window.addEventListener('listlift:theme-change', onThemeSync);
+    return () => window.removeEventListener('listlift:theme-change', onThemeSync);
   }, []);
 
   const applyNextTheme = (next: Theme) => {
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     document.cookie = `ll_theme=${next}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.content = next === 'dark' ? '#121210' : '#f8f6f1';
+    window.dispatchEvent(new CustomEvent('listlift:theme-change', { detail: next }));
   };
 
   const toggle = () => {

@@ -116,7 +116,7 @@ export default function CompetitorCompare() {
           fetchBadge: `Blocked by ${prod.hostname}`,
           fetchError:
             prod.warning ||
-            'This portal blocked automated server fetch. Paste the listing title, bullets, and description manually below — scoring still runs 100% accurately.',
+            'This portal blocked automated server fetch. Paste the listing title, bullets, and description manually below, scoring still runs 100% accurately.',
         }));
         return;
       }
@@ -125,14 +125,15 @@ export default function CompetitorCompare() {
         ...prev,
         loading: false,
         marketplace: prod.detectedMarketplace,
-        title: prod.title || prev.title,
-        price: prod.price !== undefined ? String(prod.price) : prev.price,
+        title: prod.title || '',
+        price: prod.price !== undefined ? String(prod.price) : '',
         currency: prod.currency || prev.currency,
-        description: prod.description || prev.description,
-        bulletsText: prod.bullets.length > 0 ? prod.bullets.join('\n') : prev.bulletsText,
-        tagsText: prod.tags.length > 0 ? prod.tags.join(', ') : prev.tagsText,
-        seoTitle: prod.seoTitle || prev.seoTitle,
-        metaDescription: prod.metaDescription || prev.metaDescription,
+        description: prod.description || '',
+        bulletsText: prod.bullets.join('\n'),
+        tagsText: prod.tags.join(', '),
+        searchTerms: '',
+        seoTitle: prod.seoTitle || '',
+        metaDescription: prod.metaDescription || '',
         imageCount: prod.imageCount,
         fetchBadge: `Live · ${prod.extractionMethod.replace('_', ' ')} (${prod.hostname})`,
         fetchError: null,
@@ -194,6 +195,11 @@ export default function CompetitorCompare() {
           }));
         }
       }
+      const params = new URLSearchParams(window.location.search);
+      const urlA = params.get('urlA');
+      const urlB = params.get('urlB');
+      if (urlA && urlA.startsWith('https://')) void fetchSideFromUrl('A', urlA);
+      if (urlB && urlB.startsWith('https://')) void fetchSideFromUrl('B', urlB);
     } catch {}
   }, []);
 
@@ -262,6 +268,7 @@ export default function CompetitorCompare() {
           <input
             id={`cmp-price-${side}`}
             type="number"
+            min="0"
             step="0.01"
             class="input mono"
             value={draft.price}
@@ -281,6 +288,9 @@ export default function CompetitorCompare() {
             <option value="USD">USD</option>
             <option value="GBP">GBP</option>
             <option value="EUR">EUR</option>
+            <option value="CAD">CAD</option>
+            <option value="AUD">AUD</option>
+            <option value="SGD">SGD</option>
           </select>
         </div>
       </div>
@@ -328,6 +338,17 @@ export default function CompetitorCompare() {
           value={draft.tagsText}
           placeholder="e.g. cotton kurta, indigo kurta, office wear"
           onInput={(e) => setDraft((p) => ({ ...p, tagsText: (e.target as HTMLInputElement).value }))}
+        />
+      </div>
+
+      <div class="field">
+        <label for={`cmp-search-${side}`}>Backend Search Terms (optional)</label>
+        <input
+          id={`cmp-search-${side}`}
+          class="input"
+          value={draft.searchTerms}
+          placeholder="Amazon/Flipkart backend search terms"
+          onInput={(e) => setDraft((p) => ({ ...p, searchTerms: (e.target as HTMLInputElement).value }))}
         />
       </div>
 

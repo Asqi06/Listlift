@@ -36,7 +36,7 @@ function CheckMark({ inverted = false }: { inverted?: boolean }) {
       style={{
         flexShrink: 0,
         marginTop: '3px',
-        color: inverted ? '#C7F449' : 'var(--primary-text)',
+        color: inverted ? '#ff9478' : 'var(--primary-text)',
       }}
     >
       <path d="M20 6 9 17l-5-5" />
@@ -53,7 +53,57 @@ export default function PricingSection() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isIndiaGeo()) setCurrency('USD');
+    const isIn = isIndiaGeo();
+    let activeCur: CurrencyCode = isIn ? 'INR' : 'USD';
+    let activeBilling: 'annual' | 'monthly' = 'annual';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const curParam = params.get('currency')?.toUpperCase();
+      if (curParam === 'INR' || curParam === 'USD') {
+        activeCur = curParam;
+      }
+      const billParam = params.get('billing')?.toLowerCase();
+      if (billParam === 'monthly' || billParam === 'annual') {
+        activeBilling = billParam;
+        setBilling(billParam);
+      }
+      const planParam = params.get('plan')?.toLowerCase() as VolumeBracket | undefined;
+      if (planParam && ['starter', 'pro', 'growth', 'agency'].includes(planParam)) {
+        setVolume(planParam);
+      }
+      const checkoutParam = params.get('checkout')?.trim();
+      if (checkoutParam) {
+        const matchedPlan = PAID_PLANS.find(
+          (p) => `${p.id}_annual` === checkoutParam || `${p.id}_monthly` === checkoutParam,
+        );
+        const matchedPack = CREDIT_PACKS.find((p) => p.id === checkoutParam);
+        const matchedAddon = ADDONS.find((a) => a.id === checkoutParam);
+        if (matchedPlan) {
+          const isAnn = checkoutParam.endsWith('_annual');
+          const po = activeCur === 'INR' ? matchedPlan.priceInr : matchedPlan.priceUsd;
+          const display = isAnn
+            ? `${formatMoney(po.annualTotal, activeCur)}/yr (${formatMoney(po.annual, activeCur)}/mo)`
+            : `${formatMoney(po.monthly, activeCur)}/mo`;
+          setCheckoutTarget({
+            itemId: checkoutParam,
+            label: `${matchedPlan.name} (${isAnn ? 'annual' : 'monthly'})`,
+            priceDisplay: display,
+            currency: activeCur,
+          });
+          setModalOpen(true);
+        } else if (matchedPack) {
+          const display = formatMoney(activeCur === 'INR' ? matchedPack.priceInr : matchedPack.priceUsd, activeCur);
+          setCheckoutTarget({ itemId: matchedPack.id, label: matchedPack.name, priceDisplay: display, currency: activeCur });
+          setModalOpen(true);
+        } else if (matchedAddon) {
+          const display = activeCur === 'INR' ? matchedAddon.priceInr : matchedAddon.priceUsd;
+          setCheckoutTarget({ itemId: matchedAddon.id, label: matchedAddon.name, priceDisplay: display, currency: activeCur });
+          setModalOpen(true);
+        }
+      }
+    } catch {}
+    setCurrency(activeCur);
+    void activeBilling;
   }, []);
 
   const openCheckout = (itemId: string, label: string, priceDisplay: string) => {
@@ -194,7 +244,13 @@ export default function PricingSection() {
               <button
                 type="button"
                 class={isDark ? 'btn btn-primary ps-cta' : 'btn btn-secondary ps-cta'}
-                onClick={() => openCheckout(itemId, `${plan.name} (${billing})`, `${priceStr}/mo`)}
+                onClick={() => {
+                  const chargeLabel =
+                    billing === 'annual'
+                      ? `${formatMoney(priceObj.annualTotal, currency)}/yr (${priceStr}/mo)`
+                      : `${priceStr}/mo`;
+                  openCheckout(itemId, `${plan.name} (${billing})`, chargeLabel);
+                }}
               >
                 {plan.cta}
               </button>
@@ -203,11 +259,11 @@ export default function PricingSection() {
         })}
       </div>
 
-      {/* Free Tier — Quiet row right beneath the 4 paid cards */}
+      {/* Free tier: quiet row right beneath the 4 paid cards */}
       <div class="ps-free-row">
         <div class="ps-free-copy">
           <div class="ps-free-title">
-            <strong>{FREE_PLAN.name} — {formatMoney(0, currency)}</strong>
+            <strong>{FREE_PLAN.name}: {formatMoney(0, currency)}</strong>
             <span class="badge badge-pass">No signup · no card</span>
           </div>
           <p class="muted">
@@ -231,7 +287,7 @@ export default function PricingSection() {
         <div class="ps-guarantee-item">
           <strong>{GUARANTEES.refundWindow}</strong>
           <p>
-            Not happy with a paid plan? Write to us within 7 days of checkout for a full refund — no
+            Not happy with a paid plan? Write to us within 7 days of checkout for a full refund, with no
             retention hoops. Razorpay UPI, cards, and international cards supported.
           </p>
         </div>
@@ -323,6 +379,11 @@ export default function PricingSection() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         checkoutTarget={checkoutTarget}
+        resumePath={
+          checkoutTarget
+            ? `/pricing?checkout=${encodeURIComponent(checkoutTarget.itemId)}&currency=${checkoutTarget.currency}`
+            : '/pricing'
+        }
         onSuccess={(msg) => {
           setToast(msg);
           setTimeout(() => setToast(null), 3500);

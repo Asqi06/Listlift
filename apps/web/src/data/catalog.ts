@@ -67,7 +67,7 @@ export const PLANS: readonly PlanSpec[] = [
       '1-click Chrome & Edge Auto-Fill extension included',
       'All 12 free browser seller tools with no signup',
     ],
-    cta: 'Try free — no signup',
+    cta: 'Try free, no signup',
   },
   {
     id: 'starter',
@@ -212,13 +212,6 @@ export const ADDONS = [
     priceInr: '₹99 one-time',
     priceUsd: '$2 one-time',
   },
-  {
-    id: 'addon_seat',
-    name: 'Extra Team Seat',
-    detail: 'Share workspaces, saved Brand Voices, and Auto-Fill history.',
-    priceInr: '₹199 / mo',
-    priceUsd: '$4 / mo',
-  },
 ] as const;
 
 export interface FreeToolLink {
@@ -303,8 +296,8 @@ export const FREE_BROWSER_TOOLS: readonly FreeToolLink[] = [
   {
     href: '/tools/competitor-compare',
     name: 'Competitor Price & Keyword Matrix',
-    outcome: 'Compare price bands and missing buyer keywords across 2 to 10 live URLs.',
-    spec: '2–10 URLs',
+    outcome: 'Compare price, rules, and missing buyer keywords head-to-head across 2 live URLs.',
+    spec: '2 live URLs',
     group: 'Copy & SEO',
   },
   {
@@ -325,7 +318,7 @@ export const MARKETPLACE_RULES_SUMMARY = [
   { id: 'ebay', name: 'eBay', titleCap: '80 chars', portalPath: 'Sell → Create listing', fills: 'Title, Custom Label SKU, Description', bulk: 'Listing CSV' },
   { id: 'walmart', name: 'Walmart', titleCap: '50–75 chars sweet spot', portalPath: 'Items → Add Items', fills: 'Item Name, SKU, Key Features', bulk: 'Item CSV' },
   { id: 'shopee', name: 'Shopee', titleCap: '120 chars', portalPath: 'Products → Add New', fills: 'Product Name, Parent SKU, Description', bulk: 'Catalog CSV' },
-  { id: 'custom', name: 'Custom Store', titleCap: '120 chars default', portalPath: 'Any web admin form', fills: 'Semantic match or data-listlift attributes', bulk: 'Generic CSV' },
+  { id: 'custom', name: 'Custom Store', titleCap: '150 chars (70c fold) · GMC feed', portalPath: 'Google Merchant Center / Custom store', fills: 'Structured title/desc, highlights, details, taxonomy & variants', bulk: 'GMC Feed CSV' },
 ] as const;
 
 export function formatMoney(amount: number, currency: CurrencyCode): string {

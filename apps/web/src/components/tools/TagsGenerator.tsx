@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { generateTagsAndKeywords, utf8ByteLength, type TagsGenerateResult } from '@listlift/core';
@@ -21,6 +21,13 @@ export default function TagsGenerator() {
   const [result, setResult] = useState<TagsGenerateResult | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
+  useEffect(() => {
+    try {
+      const m = new URLSearchParams(window.location.search).get('m') as MarketplaceId | null;
+      if (m && SKILLS.some((s) => s.marketplace === m)) setMarketplace(m);
+    } catch {}
+  }, []);
+
   const runGenerate = async (e: Event) => {
     e.preventDefault();
     const typed = productName.trim();
@@ -30,7 +37,12 @@ export default function TagsGenerator() {
     }
     setError(null);
     setLoading(true);
-    const seedKeywords = seedsText.split(',').map((s) => s.trim()).filter(Boolean);
+    const seedKeywords = seedsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 15)
+      .map((s) => s.slice(0, 60));
 
     try {
       const res = await apiFetch('/api/v1/generate', {
@@ -64,8 +76,10 @@ export default function TagsGenerator() {
       if (!res.ok || !data.listings?.[0]) throw new Error(data.error || 'Generation failed.');
       const item = data.listings[0];
       const skill = SKILLS.find((s) => s.marketplace === marketplace) ?? SKILLS[0]!;
-      const countMax = skill.fields.tags?.count_max ?? 13;
-      const eachMax = skill.fields.tags?.each_max ?? 20;
+      const tagRule = skill.fields.tags ?? skill.fields.search_terms;
+      const countMax = tagRule?.count_max ?? 13;
+      const eachMax = tagRule?.each_max ?? 20;
+      const displayedTags = item.tags.slice(0, countMax);
       setEngineUsed(data.engine || 'ListLift Vision Engine');
       setResult({
         marketplace: item.marketplace,
@@ -73,7 +87,7 @@ export default function TagsGenerator() {
         countMax,
         eachMax,
         maxBytes: skill.fields.search_terms?.max_bytes,
-        tags: item.tags.map((t) => ({
+        tags: displayedTags.map((t) => ({
           tag: t,
           length: Array.from(t).length,
           bytes: utf8ByteLength(t),
@@ -131,7 +145,7 @@ export default function TagsGenerator() {
           ))}
         </div>
 
-        <QuickPhotoBar photo={photo} onChange={setPhoto} />
+        <QuickPhotoBar photo={photo} onChange={setPhoto} disabled={loading} />
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
           <div class="field">
@@ -193,7 +207,11 @@ export default function TagsGenerator() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>Deduplicated Backend Search Terms</strong>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <span class="badge badge-neutral">{result.backendBytes} / {result.maxBytes ?? 250} UTF-8 bytes</span>
+                <span class="badge badge-neutral">
+                  {result.maxBytes !== undefined
+                    ? `${result.backendBytes} / ${result.maxBytes} UTF-8 bytes`
+                    : `${result.backendBytes} UTF-8 bytes`}
+                </span>
                 <button type="button" class="btn btn-secondary btn-sm" onClick={() => copy(result.backendSearchTerms, 'backend')}>
                   {copied === 'backend' ? 'Copied!' : 'Copy'}
                 </button>

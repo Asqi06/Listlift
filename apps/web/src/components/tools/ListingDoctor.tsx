@@ -23,6 +23,8 @@ export default function ListingDoctor() {
   const [description, setDescription] = useState(BROKEN_SAMPLE.description);
   const [bulletsText, setBulletsText] = useState(BROKEN_SAMPLE.bullets);
   const [tagsText, setTagsText] = useState(BROKEN_SAMPLE.tags);
+  const [brand, setBrand] = useState('');
+  const [searchTerms, setSearchTerms] = useState('');
   const [material, setMaterial] = useState('Brass with gold-tone finish');
   const [sizeOrQuantity, setSizeOrQuantity] = useState('1 Pair (Lightweight 6g)');
   const [report, setReport] = useState<ListingDoctorResult | null>(() =>
@@ -74,27 +76,29 @@ export default function ListingDoctor() {
       if (prod?.ok && prod.title) {
         setMarketplace(prod.detectedMarketplace);
         setTitle(prod.title);
-        if (prod.description) setDescription(prod.description);
-        if (prod.bullets.length > 0) setBulletsText(prod.bullets.join('\n'));
-        if (prod.tags.length > 0) setTagsText(prod.tags.join(', '));
+        setDescription(prod.description || '');
+        setBulletsText(prod.bullets.length > 0 ? prod.bullets.join('\n') : '');
+        setTagsText(prod.tags.length > 0 ? prod.tags.join(', ') : '');
+        setBrand(prod.brand || '');
+        setSearchTerms('');
+        setMaterial('');
+        setSizeOrQuantity('');
         const healed = diagnoseAndHealListing({
           marketplace: prod.detectedMarketplace,
           sourceUrl: liveUrl.trim(),
           title: prod.title,
           description: prod.description || '',
-          bullets: prod.bullets.length > 0 ? prod.bullets : bulletsText.split('\n').map((s) => s.trim()).filter(Boolean),
-          tags: prod.tags.length > 0 ? prod.tags : tagsText.split(',').map((s) => s.trim()).filter(Boolean),
+          bullets: prod.bullets,
+          tags: prod.tags,
           brand: prod.brand || undefined,
-          material,
-          sizeOrQuantity,
         });
         setReport(healed);
         showToast(`Fetched live product (${prod.extractionMethod.replace('_', ' ')}) & ran Listing Doctor`);
       } else {
-        showToast(prod?.warning || data.error || 'Store blocked automated fetch — paste your title & description below to heal instantly');
+        showToast(prod?.warning || data.error || 'Store blocked automated fetch, paste your title & description below to heal instantly');
       }
     } catch {
-      showToast('Could not fetch URL — paste your listing text below');
+      showToast('Could not fetch URL, paste your listing text below');
     } finally {
       setFetchingUrl(false);
     }
@@ -102,7 +106,10 @@ export default function ListingDoctor() {
 
   const runDoctor = (e: Event) => {
     e.preventDefault();
-    if (title.trim().length < 2) return;
+    if (title.trim().length < 2) {
+      showToast('Enter at least 2 characters in Title before healing');
+      return;
+    }
     const out = diagnoseAndHealListing({
       marketplace,
       sourceUrl: liveUrl.trim() || undefined,
@@ -110,6 +117,8 @@ export default function ListingDoctor() {
       description: description.trim(),
       bullets: bulletsText.split('\n').map((s) => s.trim()).filter(Boolean),
       tags: tagsText.split(',').map((s) => s.trim()).filter(Boolean),
+      searchTerms: searchTerms.trim(),
+      brand: brand.trim() || undefined,
       material: material.trim(),
       sizeOrQuantity: sizeOrQuantity.trim(),
     });
@@ -168,7 +177,7 @@ export default function ListingDoctor() {
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span class="meta">Demo broken listing loaded — replace with your own anytime:</span>
+            <span class="meta">Demo broken listing loaded, replace with your own anytime:</span>
             <button
               type="button"
               class="btn btn-ghost btn-sm"
@@ -179,10 +188,12 @@ export default function ListingDoctor() {
                 setDescription('');
                 setBulletsText('');
                 setTagsText('');
+                setBrand('');
+                setSearchTerms('');
                 setMaterial('');
                 setSizeOrQuantity('');
                 setReport(null);
-                showToast('Cleared sample — paste your own listing');
+                showToast('Cleared sample, paste your own listing');
               }}
             >
               Clear sample &amp; paste yours
@@ -201,6 +212,10 @@ export default function ListingDoctor() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
             <div class="field">
+              <label for="doc-brand">Brand name</label>
+              <input id="doc-brand" class="input" placeholder="e.g. Aura Studio" value={brand} onInput={(e) => setBrand((e.target as HTMLInputElement).value)} />
+            </div>
+            <div class="field">
               <label for="doc-mat">Verified material</label>
               <input id="doc-mat" class="input" value={material} onInput={(e) => setMaterial((e.target as HTMLInputElement).value)} />
             </div>
@@ -218,6 +233,11 @@ export default function ListingDoctor() {
           <div class="field">
             <label for="doc-tags">Current tags / keywords</label>
             <input id="doc-tags" class="input" value={tagsText} onInput={(e) => setTagsText((e.target as HTMLInputElement).value)} />
+          </div>
+
+          <div class="field">
+            <label for="doc-search">Current backend search terms (optional)</label>
+            <input id="doc-search" class="input" placeholder="Existing Amazon/Flipkart backend terms to deduplicate" value={searchTerms} onInput={(e) => setSearchTerms((e.target as HTMLInputElement).value)} />
           </div>
 
           <button type="submit" class="btn btn-primary" style={{ width: '100%' }}>
@@ -297,7 +317,7 @@ export default function ListingDoctor() {
 
             {/* Healed Copy Ready to Copy or Auto-Fill */}
             <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: '14px' }}>Healed {report.marketplaceName} listing</strong>
                 <button
                   type="button"
@@ -312,17 +332,42 @@ export default function ListingDoctor() {
                   Copy all
                 </button>
               </div>
-              <div style={{ padding: '12px', borderRadius: '8px', background: 'var(--primary-soft)', fontSize: '14px', fontWeight: 500 }}>
-                {report.healedListing.title}
+              <div style={{ padding: '12px', borderRadius: '8px', background: 'var(--primary-soft)', fontSize: '14px', fontWeight: 500, display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'flex-start' }}>
+                <span>{report.healedListing.title}</span>
+                <button type="button" class="btn btn-ghost btn-sm" style={{ minHeight: '26px', padding: '0 8px', fontSize: '11.5px', flexShrink: 0 }} onClick={() => void navigator.clipboard.writeText(report.healedListing.title).then(() => showToast('Copied healed title'))}>Copy</button>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span class="meta">Healed bullets ({report.healedListing.bullets.length})</span>
+                <button type="button" class="btn btn-ghost btn-sm" style={{ minHeight: '26px', padding: '0 8px', fontSize: '11.5px' }} onClick={() => void navigator.clipboard.writeText(report.healedListing.bullets.map((b) => `• ${b}`).join('\n')).then(() => showToast('Copied healed bullets'))}>Copy bullets</button>
               </div>
               <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {report.healedListing.bullets.map((b) => <li key={b}>{b}</li>)}
               </ul>
+              <div style={{ paddingTop: '8px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span class="meta">Healed description</span>
+                  <button type="button" class="btn btn-ghost btn-sm" style={{ minHeight: '26px', padding: '0 8px', fontSize: '11.5px' }} onClick={() => void navigator.clipboard.writeText(report.healedListing.longDescription).then(() => showToast('Copied healed description'))}>Copy description</button>
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', lineHeight: '19px', whiteSpace: 'pre-wrap' }}>{report.healedListing.longDescription}</p>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span class="meta">Tags ({report.healedListing.tags.length})</span>
+                <button type="button" class="btn btn-ghost btn-sm" style={{ minHeight: '26px', padding: '0 8px', fontSize: '11.5px' }} onClick={() => void navigator.clipboard.writeText(report.healedListing.tags.join(', ')).then(() => showToast('Copied tags'))}>Copy tags</button>
+              </div>
               <div class="chip-group">
-                {report.healedListing.tags.slice(0, 10).map((t) => (
+                {report.healedListing.tags.map((t) => (
                   <span key={t} class="badge badge-neutral">{t}</span>
                 ))}
               </div>
+              {report.healedListing.searchTerms && (
+                <div style={{ paddingTop: '8px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <div>
+                    <div class="meta">Backend search terms (deduplicated)</div>
+                    <div class="mono" style={{ fontSize: '12.5px' }}>{report.healedListing.searchTerms}</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" style={{ minHeight: '26px', padding: '0 8px', fontSize: '11.5px' }} onClick={() => void navigator.clipboard.writeText(report.healedListing.searchTerms).then(() => showToast('Copied search terms'))}>Copy</button>
+                </div>
+              )}
               <div class="meta">
                 Fixes applied: {report.fixesApplied.join(' ')}
               </div>

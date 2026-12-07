@@ -87,7 +87,7 @@
     ]
   },
   "backend_rules": {
-    "format": "Structured Item Specifics (key-value attributes) — eBay has no hidden backend keyword field",
+    "format": "Structured Item Specifics (key-value attributes), eBay has no hidden backend keyword field",
     "max_budget": "All required + recommended Item Specifics filled accurately",
     "dedupe_against_title": false,
     "forbid_commas": false,
@@ -115,14 +115,14 @@
     "Photo 5 (Everything Included): Flat-lay of item plus all accessories, box, or tags"
   ],
   "conversion_levers": [
-    "Complete every Recommended Item Specific — Cassini boosts listings that match buyer sidebar filters",
+    "Complete every Recommended Item Specific, Cassini boosts listings that match buyer sidebar filters",
     "Benchmark total price (item + shipping) against eBay Sold Comps, not just active listings",
     "Offer clear 30-day returns and fast dispatch handling to earn Top Rated Plus trust signals",
     "State exact measurements and condition up front to eliminate buyer hesitation and INAD returns"
   ],
   "anti_patterns": [
     "Never exceed 80 characters or waste characters on spammy words like 'L@@K', 'WOW!', 'MUST SEE', or 'FREE SHIPPING'",
-    "Never leave Recommended Item Specifics blank — filtered searches will completely hide your listing",
+    "Never leave Recommended Item Specifics blank, filtered searches will completely hide your listing",
     "Never omit condition or exact measurements",
     "Never use walls of tiny text or broken HTML tables that fail on the eBay mobile app"
   ],

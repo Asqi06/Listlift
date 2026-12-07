@@ -9,7 +9,7 @@ const workspaces = [
   {
     href: '/studio',
     name: 'Listing Studio',
-    tag: `14-day trial · ${PRODUCT_COUNTS.freeDailyRuns}/day free`,
+    tag: `Free forever · ${PRODUCT_COUNTS.freeDailyRuns}/day`,
     desc: `Turn one product photo into rule-checked titles, bullets, tags, and margin pricing for up to ${PRODUCT_COUNTS.marketplaces} marketplaces.`,
   },
   {
@@ -28,61 +28,122 @@ const workspaces = [
     href: '/autofill',
     name: '1-Click Auto-Fill',
     tag: `${PRODUCT_COUNTS.extensionSizeKb} KB · Free`,
-    desc: 'Fill title, SKU, bullets, tags, and price inside your logged-in seller portal without storing passwords.',
+    desc: 'Fill title, SKU, bullets, tags, and SEO fields inside your logged-in seller portal without storing passwords.',
   },
 ];
 
 const groups = ['Margin & tax', 'Images & SKU', 'Copy & SEO'] as const;
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${origin}/tools/#collection`,
+  name: `${PRODUCT_COUNTS.freeBrowserTools} free ecommerce seller tools`,
+  description: `Free browser tools for marketplace sellers: profit and fee calculator, HSN/GST helper, 1600px image resizer, EAN-13 barcode labels, volumetric weight, listing score, and character counters.`,
+  url: `${origin}/tools/`,
+  isPartOf: { '@id': `${origin}/#website` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: PRODUCT_COUNTS.totalTools,
+    itemListElement: [
+      ...workspaces.map((ws, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: ws.name,
+        url: `${origin}${ws.href}`,
+      })),
+      ...FREE_BROWSER_TOOLS.map((tool, index) => ({
+        '@type': 'ListItem',
+        position: workspaces.length + index + 1,
+        name: tool.name,
+        url: `${origin}${tool.href}`,
+      })),
+    ],
+  },
+};
 ---
 
 <BaseLayout
-  title={`12 Free Ecommerce Seller Tools & Calculators`}
+  title="12 Free Ecommerce Seller Tools & Calculators"
   description={`Use ${PRODUCT_COUNTS.freeBrowserTools} free browser seller tools: profit calculator, HSN/GST helper, 1600px image resizer, EAN-13 barcode, volumetric weight, and linters.`}
   canonicalPath="/tools/"
+  jsonLd={jsonLd}
 >
   <div class="container page-shell">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><span aria-current="page">Free Tools</span>
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Free Tools</span>
     </nav>
 
-    <header class="ap-page-head" data-hero-in>
-      <span class="chip">Always free in browser</span>
-      <h1>{PRODUCT_COUNTS.freeBrowserTools} free seller tools &amp; {PRODUCT_COUNTS.flagshipWorkspaces} workspaces.</h1>
-      <p>
-        Every profit calculator, HSN/GST helper, 1600px image resizer, barcode label generator, and character counter runs directly in your browser with no card required.
-      </p>
+    <header class="tl-head">
+      <div class="tl-head-copy">
+        <span class="ll-label">Free in browser</span>
+        <h1>{PRODUCT_COUNTS.freeBrowserTools} free seller tools, no account.</h1>
+        <p>
+          Profit math, HSN/GST lookup, image resizing, barcode labels, byte counters, and listing linters.
+          Everything runs in your browser, with no card and no signup.
+        </p>
+      </div>
+      <dl class="tl-head-spec">
+        <div>
+          <dt class="mono">Utilities</dt>
+          <dd>{PRODUCT_COUNTS.freeBrowserTools}</dd>
+        </div>
+        <div>
+          <dt class="mono">Workspaces</dt>
+          <dd>{PRODUCT_COUNTS.flagshipWorkspaces}</dd>
+        </div>
+        <div>
+          <dt class="mono">Account needed</dt>
+          <dd>0</dd>
+        </div>
+      </dl>
     </header>
 
-    <section class="tl-section" data-reveal>
-      <h2>Core workspaces</h2>
-      <div class="tl-ws-grid" data-stagger>
-        {workspaces.map((ws) => (
-          <a href={ws.href} class="ll-surface tl-ws-card">
-            <div class="tl-ws-top">
-              <strong>{ws.name}</strong>
-              <span class="chip">{ws.tag}</span>
-            </div>
-            <p>{ws.desc}</p>
-            <span class="tl-go">Open &rarr;</span>
+    <section class="tl-section" aria-labelledby="tl-workspaces">
+      <div class="tl-section-head">
+        <h2 id="tl-workspaces">Core workspaces</h2>
+        <span class="mono">4 tools that keep your catalog in one place</span>
+      </div>
+      <div class="tl-ws-list" data-stagger>
+        {workspaces.map((ws, i) => (
+          <a href={ws.href} class="tl-ws-row">
+            <span class="tl-index mono">{String(i + 1).padStart(2, '0')}</span>
+            <span class="tl-ws-copy">
+              <span class="tl-ws-title">
+                <strong>{ws.name}</strong>
+                <span class="mono tl-tag">{ws.tag}</span>
+              </span>
+              <span class="tl-ws-desc">{ws.desc}</span>
+            </span>
+            <span class="tl-arrow" aria-hidden="true">→</span>
           </a>
         ))}
       </div>
     </section>
 
-    <section class="tl-section" data-reveal>
-      <h2>{PRODUCT_COUNTS.freeBrowserTools} free browser utilities</h2>
+    <section class="tl-section" aria-labelledby="tl-utilities">
+      <div class="tl-section-head">
+        <h2 id="tl-utilities">Browser utilities</h2>
+        <span class="mono">Real inputs, real caps, 100% local</span>
+      </div>
+
       <div class="tl-groups">
         {groups.map((groupName) => (
           <div class="tl-group">
-            <h3>{groupName}</h3>
-            <div class="tl-group-grid" data-stagger>
+            <div class="tl-group-head">
+              <h3>{groupName}</h3>
+              <span class="mono">
+                {FREE_BROWSER_TOOLS.filter((t) => t.group === groupName).length} tools
+              </span>
+            </div>
+            <div class="tl-tool-list" data-stagger>
               {FREE_BROWSER_TOOLS.filter((t) => t.group === groupName).map((tool) => (
-                <a href={tool.href} class="ll-surface tl-tool-card">
-                  <div class="tl-ws-top">
-                    <strong>{tool.name}</strong>
-                    <span class="mono tl-spec">{tool.spec}</span>
-                  </div>
-                  <p>{tool.outcome}</p>
+                <a href={tool.href} class="tl-tool-row">
+                  <span class="tl-tool-name">{tool.name}</span>
+                  <span class="mono tl-spec">{tool.spec}</span>
+                  <span class="tl-tool-outcome">{tool.outcome}</span>
+                  <span class="tl-arrow" aria-hidden="true">→</span>
                 </a>
               ))}
             </div>
@@ -91,12 +152,15 @@ const groups = ['Margin & tax', 'Images & SKU', 'Copy & SEO'] as const;
       </div>
     </section>
 
-    <section class="tl-section" data-reveal>
-      <h2>Marketplace rule guides ({skills.length} channels)</h2>
+    <section class="tl-section tl-mp" aria-labelledby="tl-rules">
+      <div class="tl-section-head">
+        <h2 id="tl-rules">Marketplace rule guides</h2>
+        <a href="/marketplaces/" class="inline-link">Open the rule ledger <span aria-hidden="true">→</span></a>
+      </div>
       <div class="tl-mp-row">
         {skills.map((s) => (
-          <a href={`/marketplaces/${s.marketplace}`} class="chip">
-            <strong>{s.display_name}</strong>
+          <a href={`/marketplaces/${s.marketplace}`} class="tl-mp-item">
+            <span>{s.display_name}</span>
             <span class="mono">&le;{s.fields.title.max}c</span>
           </a>
         ))}
@@ -106,62 +170,227 @@ const groups = ['Margin & tax', 'Images & SKU', 'Copy & SEO'] as const;
 </BaseLayout>
 
 <style>
-  .tl-section { margin-top: 56px; }
-  .tl-section h2 { margin: 0 0 20px; font-size: 28px; }
-  .tl-ws-grid {
+  .tl-head {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 30px;
+    padding-bottom: 30px;
+    margin-bottom: 52px;
+    border-bottom: 1px solid var(--border-strong);
   }
-  @media (min-width: 720px) {
-    .tl-ws-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  .tl-ws-card,
-  .tl-tool-card {
-    padding: 22px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    text-decoration: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tl-ws-card:hover,
-    .tl-tool-card:hover {
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow-md);
+  @media (min-width: 900px) {
+    .tl-head {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: end;
+      gap: 56px;
     }
   }
-  .tl-ws-top {
+  .tl-head-copy h1 {
+    margin: 16px 0 14px;
+    max-width: 16ch;
+    font-size: clamp(2.6rem, 5vw, 4.2rem);
+    line-height: 1.01;
+    letter-spacing: -0.04em;
+  }
+  .tl-head-copy p {
+    margin: 0;
+    max-width: 58ch;
+    font-size: 16px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .tl-head-spec {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+  .tl-head-spec > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 12px 0 0;
+  }
+  .tl-head-spec dt {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tl-head-spec dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .tl-section { margin-top: 54px; }
+  .tl-section:first-of-type { margin-top: 0; }
+  .tl-section-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: 8px 24px;
+    padding-bottom: 12px;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-strong);
   }
-  .tl-ws-top strong { font-size: 16px; color: var(--text); }
-  .tl-ws-card p,
-  .tl-tool-card p {
+  .tl-section-head h2 {
     margin: 0;
-    font-size: 14px;
-    line-height: 1.52;
-    color: var(--text-secondary);
-    flex: 1;
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+    color: var(--text);
   }
-  .tl-spec { font-size: 12px; color: var(--primary-text); }
-  .tl-go { font-size: 14px; font-weight: 500; color: var(--primary-text); }
-  .tl-groups { display: flex; flex-direction: column; gap: 32px; }
-  .tl-group h3 { margin: 0 0 14px; font-size: 17px; color: var(--text-secondary); }
-  .tl-group-grid {
+  .tl-section-head > .mono {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary-text);
+  }
+  .inline-link span { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover span { transform: translateX(3px); }
+  }
+
+  .tl-ws-list { display: flex; flex-direction: column; }
+  .tl-ws-row {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: 30px minmax(0, 1fr) 24px;
+    gap: 10px;
+    align-items: start;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    transition: background-color 160ms var(--ease-out);
   }
   @media (min-width: 760px) {
-    .tl-group-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tl-ws-row {
+      grid-template-columns: 44px minmax(0, 1fr) 32px;
+      gap: 20px;
+      padding: 24px 12px;
+    }
   }
-  .tl-mp-row {
+  @media (hover: hover) and (pointer: fine) {
+    .tl-ws-row:hover { background: var(--bg-hover); }
+    .tl-ws-row:hover .tl-arrow { transform: translateX(3px); color: var(--primary-text); }
+  }
+  .tl-index { padding-top: 4px; font-size: 10.5px; color: var(--muted); }
+  .tl-ws-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .tl-ws-title {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    align-items: baseline;
+    gap: 6px 16px;
+  }
+  .tl-ws-title strong { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+  @media (min-width: 760px) {
+    .tl-ws-title strong { font-size: 24px; }
+  }
+  .tl-tag { font-size: 9.5px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--primary-text); }
+  .tl-ws-desc {
+    max-width: 66ch;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+  .tl-arrow {
+    color: var(--muted);
+    transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
+  }
+
+  .tl-groups { display: flex; flex-direction: column; gap: 30px; margin-top: 28px; }
+  .tl-group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 0 8px;
+  }
+  .tl-group-head h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .tl-group-head .mono { font-size: 9px; color: var(--muted); }
+  .tl-tool-list { border-top: 1px solid var(--border); }
+  .tl-tool-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 4px 12px;
+    align-items: start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  @media (min-width: 800px) {
+    .tl-tool-row {
+      grid-template-columns: 260px 170px minmax(0, 1fr) 24px;
+      align-items: baseline;
+      gap: 20px;
+      padding: 15px 8px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tl-tool-row:hover { background: var(--bg-hover); }
+    .tl-tool-row:hover .tl-tool-name { color: var(--primary-text); }
+    .tl-tool-row:hover .tl-arrow { transform: translateX(3px); color: var(--primary-text); }
+  }
+  .tl-tool-name { font-size: 15px; font-weight: 500; }
+  .tl-spec { font-size: 10px; letter-spacing: 0.01em; color: var(--primary-text); }
+  .tl-tool-outcome {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  @media (min-width: 800px) {
+    .tl-tool-outcome { grid-column: 3; font-size: 13.5px; }
+  }
+  .tl-tool-row .tl-arrow { grid-column: 2; grid-row: 1; text-align: right; }
+  @media (min-width: 800px) {
+    .tl-tool-row .tl-arrow { grid-column: 4; grid-row: auto; }
+  }
+
+  .tl-mp { padding-bottom: 12px; }
+  .tl-mp-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+  }
+  @media (min-width: 760px) {
+    .tl-mp-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1000px) {
+    .tl-mp-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  .tl-mp-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .tl-mp-item .mono { font-size: 9px; color: var(--muted); }
+  @media (hover: hover) and (pointer: fine) {
+    .tl-mp-item:hover { background: var(--bg-hover); color: var(--primary-text); }
   }
 </style>

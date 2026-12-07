@@ -29,7 +29,7 @@ const CHANNEL_DEMOS: readonly ChannelDemoSpec[] = [
     id: 'flipkart',
     label: 'Flipkart',
     portalName: 'Flipkart Seller Hub',
-    title: 'KalaVastra Men Handloom Pure Cotton Straight Kurta — Indigo Block Print, Full Sleeve',
+    title: 'KalaVastra Men Handloom Pure Cotton Straight Kurta, Indigo Block Print, Full Sleeve',
     titleCap: 200,
     score: 95,
     sku: 'KV-IND-KRT-M',
@@ -63,7 +63,7 @@ const CHANNEL_DEMOS: readonly ChannelDemoSpec[] = [
     id: 'meesho',
     label: 'Meesho',
     portalName: 'Meesho Supplier Panel',
-    title: 'Men Pure Cotton Indigo Hand Block Printed Straight Kurta — Festive & Daily Wear',
+    title: 'Men Pure Cotton Indigo Hand Block Printed Straight Kurta, Festive & Daily Wear',
     titleCap: 150,
     score: 96,
     sku: 'KV-MSH-KRT-M',
@@ -192,7 +192,7 @@ export default function HeroProductDemo() {
         </div>
       </div>
 
-      {/* Marketplace channel tabs — magnetic hover */}
+      {/* Marketplace channel tabs, magnetic hover */}
       <div ref={tabsRef} class="hpd-tabs" role="tablist" aria-label="Select marketplace preview" data-magnetic="true" data-magnetic-strength="0.15" data-magnetic-bounds="20">
         {CHANNEL_DEMOS.map((ch, index) => {
           const selected = ch.id === activeId;

@@ -18,8 +18,13 @@ const year = new Date().getFullYear();
           <a href="/tools/">12 Free Tools</a>
           <a href="/pricing">Pricing</a>
           <a href="/autofill">Auto-Fill</a>
+          <a href="/contact">Contact</a>
+          <a href="/refunds">Refunds</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
+          <button type="button" class="footer-link-btn" onclick="window.dispatchEvent(new Event('listlift:open-cookie-settings'))">
+            Cookie settings
+          </button>
         </div>
         <div class="fm-right">
           <span class="meta">Theme</span>
@@ -30,66 +35,84 @@ const year = new Date().getFullYear();
   ) : (
     <footer class="site-footer" data-transition-name="footer">
       <div class="container">
-        <div class="footer-grid">
+        <div class="footer-top">
           <div class="footer-brand-col">
             <a href="/" class="footer-brand" aria-label="ListLift home">
               <span class="footer-brand-mark" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                   <path d="M7 5.5v13h4.5M13.5 5.5v13H17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </span>
               <span>ListLift</span>
             </a>
             <p class="footer-tagline">
-              Practical catalog software for Indian and global marketplace sellers. Photo in, rule-checked listing out.
+              Catalog software for sellers who list across India and global marketplaces. One product photo in, rule-checked copy out.
             </p>
-            <div class="footer-theme-row">
-              <span class="meta">Theme</span>
-              <ThemeToggle client:load />
+            <a href="/studio" class="footer-cta">
+              <span>Create a free listing</span>
+              <span class="footer-cta-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+
+          <div class="footer-data" aria-label="Product facts">
+            <div>
+              <span class="footer-data-label mono">Marketplaces</span>
+              <strong>09</strong>
+            </div>
+            <div>
+              <span class="footer-data-label mono">Languages</span>
+              <strong>09</strong>
+            </div>
+            <div>
+              <span class="footer-data-label mono">Extension</span>
+              <strong>08 KB</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-index">
+          <div class="footer-index-row">
+            <span class="footer-index-label mono">Product</span>
+            <div class="footer-index-links">
+              <a href="/studio">Listing Studio</a>
+              <a href="/autofill">1-Click Auto-Fill</a>
+              <a href="/doctor">Listing Doctor</a>
+              <a href="/cross-list">Cross-List CSV</a>
+              <a href="/pricing">Pricing and credit packs</a>
+              <a href="/solutions">Who it is for</a>
             </div>
           </div>
 
-          <div>
-            <h3 class="footer-heading">Product</h3>
-            <ul class="footer-list">
-              <li><a href="/studio">Listing Studio</a></li>
-              <li><a href="/autofill">1-Click Auto-Fill</a></li>
-              <li><a href="/doctor">Listing Doctor</a></li>
-              <li><a href="/cross-list">Cross-List CSV</a></li>
-              <li><a href="/pricing">Pricing &amp; 14-Day Trial</a></li>
-              <li><a href="/solutions">Who it is for</a></li>
-            </ul>
+          <div class="footer-index-row">
+            <span class="footer-index-label mono">Free tools</span>
+            <div class="footer-index-links">
+              <a href="/tools/">All 12 browser tools</a>
+              <a href="/tools/profit-calculator">Profit and fee calculator</a>
+              <a href="/tools/image-checker">1600px image resizer</a>
+              <a href="/tools/hsn-gst-calculator">HSN and GST finder</a>
+              <a href="/tools/barcode-generator">EAN-13 barcodes</a>
+              <a href="/tools/volumetric-weight">Volumetric weight</a>
+            </div>
           </div>
 
-          <div>
-            <h3 class="footer-heading">Free Tools</h3>
-            <ul class="footer-list">
-              <li><a href="/tools/profit-calculator">Profit &amp; Fee Calculator</a></li>
-              <li><a href="/tools/image-checker">1600px Image Resizer</a></li>
-              <li><a href="/tools/hsn-gst-calculator">HSN &amp; GST / VAT</a></li>
-              <li><a href="/tools/barcode-generator">EAN-13 Barcodes</a></li>
-              <li><a href="/tools/volumetric-weight">Volumetric Weight</a></li>
-              <li><a href="/tools/">All 12 free tools</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 class="footer-heading">Marketplaces &amp; Guides</h3>
-            <ul class="footer-list">
-              <li><a href="/marketplaces/flipkart">Flipkart Rules</a></li>
-              <li><a href="/marketplaces/meesho">Meesho Rules</a></li>
-              <li><a href="/marketplaces/amazon">Amazon Rules</a></li>
-              <li><a href="/marketplaces/shopify">Shopify Rules</a></li>
-              <li><a href="/marketplaces/etsy">Etsy Rules</a></li>
-              <li><a href="/guides/">Seller Guides</a></li>
-            </ul>
+          <div class="footer-index-row">
+            <span class="footer-index-label mono">Reference</span>
+            <div class="footer-index-links">
+              <a href="/marketplaces/">Marketplace rules</a>
+              <a href="/marketplaces/flipkart">Flipkart</a>
+              <a href="/marketplaces/meesho">Meesho</a>
+              <a href="/marketplaces/amazon">Amazon</a>
+              <a href="/guides/">Seller guides</a>
+              <a href="/compare">Why ListLift</a>
+            </div>
           </div>
         </div>
+
+        <div class="footer-wordmark" aria-hidden="true">LISTLIFT</div>
 
         <div class="footer-bottom">
           <div class="footer-legal">
             <a href="/about">About</a>
-            <a href="/compare">Why ListLift</a>
             <a href="/contact">Contact</a>
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
@@ -98,14 +121,13 @@ const year = new Date().getFullYear();
             <button type="button" class="footer-link-btn" onclick="window.dispatchEvent(new Event('listlift:open-cookie-settings'))">
               Cookie settings
             </button>
+            <span class="footer-theme-row">
+              <span class="mono">Theme</span>
+              <ThemeToggle client:load />
+            </span>
           </div>
           <p class="footer-copy">&copy; {year} ListLift. Independent software. Marketplace names belong to their respective owners.</p>
         </div>
-      </div>
-
-      <div class="footer-aurora-band" aria-hidden="true">
-        <div class="footer-aurora-glow" />
-        <div class="footer-wordmark">LISTLIFT</div>
       </div>
     </footer>
   )
@@ -142,65 +164,47 @@ const year = new Date().getFullYear();
   .site-footer {
     position: relative;
     overflow: hidden;
-    margin-top: 80px;
-    border-top: 1px solid var(--border);
-    padding: 56px 0 0;
-    background: var(--surface);
-  }
-
-  .footer-aurora-band {
-    position: relative;
-    margin-top: 32px;
-    padding: 28px 16px calc(18px + env(safe-area-inset-bottom, 0px));
-    overflow: hidden;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    min-height: clamp(92px, 14vw, 178px);
-    pointer-events: none;
-    user-select: none;
-  }
-  .footer-aurora-glow {
-    position: absolute;
-    inset: 0;
+    margin-top: 88px;
+    padding: 0 0 calc(22px + env(safe-area-inset-bottom, 0px));
     background:
-      radial-gradient(ellipse 68% 95% at 50% 108%, var(--glow-emerald), transparent 70%),
-      radial-gradient(ellipse 46% 78% at 24% 102%, var(--glow-amber), transparent 72%),
-      radial-gradient(ellipse 46% 78% at 76% 102%, var(--glow-primary-soft), transparent 72%);
-    opacity: 0.9;
+      radial-gradient(720px 320px at 88% 0%, rgba(255, 106, 61, 0.09), transparent 68%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 22%),
+      var(--obsidian);
+    color: #f4f7fb;
+    border-top: 1px solid rgba(244, 247, 251, 0.14);
   }
-  .footer-wordmark {
-    position: relative;
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: clamp(3.6rem, 13.5vw, 10.5rem);
-    line-height: 0.82;
-    letter-spacing: 0.04em;
-    color: var(--text);
-    opacity: 0.085;
-    transform: translateY(10%);
-  }
-  [data-theme='dark'] .footer-wordmark {
-    opacity: 0.13;
+  .site-footer::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: min(420px, 40%);
+    height: 1px;
+    background: linear-gradient(90deg, var(--primary), rgba(255, 106, 61, 0));
+    pointer-events: none;
   }
 
-  .footer-grid {
+  .footer-top {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 24px;
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding: 48px 0 34px;
+    border-bottom: 1px solid rgba(244, 247, 251, 0.12);
   }
+  @media (min-width: 860px) {
+    .footer-top {
+      grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.6fr);
+      align-items: end;
+      gap: 56px;
+      padding-top: 58px;
+    }
+  }
+
   .footer-brand-col {
-    grid-column: 1 / -1;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-  }
-  @media (min-width: 820px) {
-    .footer-grid {
-      grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
-      gap: 40px;
-    }
-    .footer-brand-col { grid-column: auto; }
+    align-items: flex-start;
+    gap: 14px;
   }
 
   .footer-brand {
@@ -209,66 +213,143 @@ const year = new Date().getFullYear();
     gap: 9px;
     font-weight: 600;
     font-size: 16px;
-    color: var(--text);
+    color: #f4f7fb;
   }
   .footer-brand-mark {
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
-    background: var(--text);
-    color: var(--bg);
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    background: var(--gradient-ember);
+    color: var(--primary-ink);
     display: inline-grid;
     place-items: center;
+    box-shadow: 0 4px 16px rgba(255, 106, 61, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.24);
   }
 
   .footer-tagline {
     margin: 0;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.55;
-    color: var(--text-secondary);
-    max-width: 32ch;
+    color: rgba(244, 247, 251, 0.66);
+    max-width: 46ch;
   }
 
-  .footer-theme-row {
+  .footer-cta {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    margin-top: 4px;
+    margin-top: 2px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid rgba(244, 247, 251, 0.34);
+    color: #f4f7fb;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .footer-cta-arrow { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .footer-cta:hover { color: #ff9478; border-color: #ff9478; }
+    .footer-cta:hover .footer-cta-arrow { transform: translateX(3px); }
   }
 
-  .footer-heading {
-    font-family: var(--font-ui);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-    margin: 0 0 12px;
+  .footer-data {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid rgba(244, 247, 251, 0.16);
+    border-bottom: 1px solid rgba(244, 247, 251, 0.16);
   }
-
-  .footer-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .footer-data > div {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
+    padding: 16px 14px;
+    border-right: 1px solid rgba(244, 247, 251, 0.16);
+  }
+  .footer-data > div:first-child { padding-left: 0; }
+  .footer-data > div:last-child { border-right: none; padding-right: 0; }
+  .footer-data-label {
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(244, 247, 251, 0.48);
+  }
+  .footer-data strong {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: #f4f7fb;
+  }
+
+  .footer-index {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(244, 247, 251, 0.12);
+  }
+  .footer-index-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(244, 247, 251, 0.08);
+  }
+  .footer-index-row:last-child { border-bottom: none; }
+  @media (min-width: 780px) {
+    .footer-index-row {
+      grid-template-columns: 150px minmax(0, 1fr);
+      align-items: start;
+      gap: 24px;
+    }
+  }
+  .footer-index-label {
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(244, 247, 251, 0.48);
+    padding-top: 2px;
+  }
+  .footer-index-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .footer-index-links a {
+    color: rgba(244, 247, 251, 0.82);
     font-size: 13.5px;
   }
-  .footer-list a { color: var(--text-secondary); }
   @media (hover: hover) and (pointer: fine) {
-    .footer-list a:hover { color: var(--text); }
+    .footer-index-links a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+  }
+
+  .footer-wordmark {
+    margin: 30px 0 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(4.8rem, 17.4vw, 15rem);
+    line-height: 0.74;
+    letter-spacing: -0.05em;
+    font-weight: 600;
+    background: linear-gradient(180deg, rgba(244, 247, 251, 0.17), rgba(244, 247, 251, 0.03));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    opacity: 1;
+    user-select: none;
+    pointer-events: none;
+    transform: translateY(4%);
   }
 
   .footer-bottom {
-    margin-top: 40px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(244, 247, 251, 0.12);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 12px 24px;
-    font-size: 12.5px;
-    color: var(--muted);
+    font-size: 12px;
+    color: rgba(244, 247, 251, 0.48);
   }
   .footer-legal {
     display: flex;
@@ -278,7 +359,7 @@ const year = new Date().getFullYear();
   }
   .footer-legal a,
   .footer-link-btn {
-    color: var(--text-secondary);
+    color: rgba(244, 247, 251, 0.66) !important;
     background: none;
     border: none;
     padding: 0;
@@ -287,7 +368,18 @@ const year = new Date().getFullYear();
   }
   @media (hover: hover) and (pointer: fine) {
     .footer-legal a:hover,
-    .footer-link-btn:hover { color: var(--text); }
+    .footer-link-btn:hover { color: #ffffff !important; }
+  }
+  .footer-theme-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(244, 247, 251, 0.48) !important;
+  }
+  .footer-theme-row :global(button) {
+    color: rgba(244, 247, 251, 0.8) !important;
+    background: transparent !important;
+    border-color: transparent !important;
   }
   .footer-copy { margin: 0; }
 </style>

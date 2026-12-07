@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import {
   createAutoFillPayload,
   generateStudioListings,
@@ -55,16 +55,19 @@ export default function AutoFillSandbox() {
   const [layoutId, setLayoutId] = useState<DemoLayoutId>('custom');
   const [values, setValues] = useState<Record<string, string>>({});
   const [matches, setMatches] = useState<FieldMatch[]>([]);
+  const runIdRef = useRef(0);
 
   const layout = LAYOUTS[layoutId];
 
   const switchLayout = (id: DemoLayoutId) => {
+    runIdRef.current += 1;
     setLayoutId(id);
     setValues({});
     setMatches([]);
   };
 
   const runUniversalFill = async () => {
+    const runId = ++runIdRef.current;
     const sample = generateStudioListings({
       productName: 'Handloom Pure Cotton Straight Kurta',
       brand: 'KalaVastra',
@@ -88,8 +91,10 @@ export default function AutoFillSandbox() {
     setMatches([]);
 
     for (let i = 0; i < discovered.length; i++) {
+      if (runIdRef.current !== runId) return;
       const m = discovered[i]!;
       await new Promise((r) => setTimeout(r, 70));
+      if (runIdRef.current !== runId) return;
       setValues((prev) => ({ ...prev, [m.fieldId]: m.value }));
       setMatches((prev) => [...prev, m]);
     }
@@ -118,7 +123,7 @@ export default function AutoFillSandbox() {
             Test Auto-Fill Demo
           </button>
           {matches.length > 0 && (
-            <button type="button" class="btn btn-secondary btn-sm" onClick={() => { setValues({}); setMatches([]); }}>
+            <button type="button" class="btn btn-secondary btn-sm" onClick={() => { runIdRef.current += 1; setValues({}); setMatches([]); }}>
               Undo all
             </button>
           )}
@@ -193,7 +198,7 @@ export default function AutoFillSandbox() {
           }}
         >
           <span style={{ color: 'var(--primary-text)', fontWeight: 500 }}>
-            Mapped and filled {matches.length} fields semantically — sensitive fields skipped.
+            Mapped and filled {matches.length} fields semantically, sensitive fields skipped.
           </span>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <a href="/studio" class="btn btn-secondary btn-sm">Try in Studio</a>

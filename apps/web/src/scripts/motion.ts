@@ -103,6 +103,9 @@ function bindSmoothAnchorLinks(): void {
     if (!target) return;
 
     e.preventDefault();
+    if (anchor.classList.contains('skip-link') || hash === '#main-content') {
+      target.focus({ preventScroll: true });
+    }
     scrollTo(target, { offset: -84, duration: 0.95 });
     history.replaceState(null, '', hash);
   };
@@ -249,15 +252,22 @@ function initPageMotion(): void {
   }
 }
 
+let pageMotionLoadedOnce = false;
+
 if (typeof document !== 'undefined') {
   document.addEventListener('astro:before-swap', teardown);
-  document.addEventListener('astro:page-load', initPageMotion);
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPageMotion, { once: true });
-  } else {
+  document.addEventListener('astro:page-load', () => {
+    pageMotionLoadedOnce = true;
     initPageMotion();
-  }
+  });
+
+  // Fallback only if ClientRouter isn't present on a standalone page
+  window.setTimeout(() => {
+    if (!pageMotionLoadedOnce) {
+      pageMotionLoadedOnce = true;
+      initPageMotion();
+    }
+  }, 50);
 }
 
 export { initPageMotion, teardown, refresh };

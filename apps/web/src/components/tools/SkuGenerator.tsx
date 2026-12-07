@@ -22,19 +22,38 @@ export default function SkuGenerator() {
   const [uppercase, setUppercase] = useState(true);
   const [rows, setRows] = useState<DraftRow[]>(DEFAULT_ROWS);
   const [copied, setCopied] = useState(false);
+  const [copiedRow, setCopiedRow] = useState<number | null>(null);
 
-  const validItems = rows.filter((r) => r.category.trim() && r.product.trim());
+  const validIndexed = rows
+    .map((row, idx) => ({ row, idx }))
+    .filter(({ row }) => row.category.trim() && row.product.trim());
   const result =
-    validItems.length > 0
+    validIndexed.length > 0
       ? generateSkus({
           brand,
           separator,
           includeSequence,
           startSequence: 1,
           uppercase,
-          items: validItems,
+          items: validIndexed.map((v) => v.row),
         })
       : { rows: [], duplicateCount: 0, csv: '' };
+  const rowResultMap = new Map<number, (typeof result.rows)[number]>();
+  validIndexed.forEach((v, resIdx) => {
+    const skuRow = result.rows[resIdx];
+    if (skuRow) rowResultMap.set(v.idx, skuRow);
+  });
+
+  const downloadCsv = () => {
+    if (!result.csv) return;
+    const blob = new Blob([result.csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `listlift-skus-${brand.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'catalog'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const updateRow = (idx: number, field: keyof DraftRow, value: string) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, [field]: value } : r)));
@@ -126,7 +145,7 @@ export default function SkuGenerator() {
           </thead>
           <tbody>
             {rows.map((row, idx) => {
-              const generated = result.rows[idx];
+              const generated = rowResultMap.get(idx);
               return (
                 <tr key={idx}>
                   <td>
@@ -175,7 +194,21 @@ export default function SkuGenerator() {
                     />
                   </td>
                   <td class="mono" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    {generated?.sku ?? '—'}
+                    <span>{generated?.sku ?? '–'}</span>
+                    {generated?.sku && (
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        style={{ marginLeft: '6px', minHeight: '26px', padding: '0 6px', fontSize: '11px' }}
+                        onClick={() => {
+                          void navigator.clipboard.writeText(generated.sku);
+                          setCopiedRow(idx);
+                          setTimeout(() => setCopiedRow(null), 1400);
+                        }}
+                      >
+                        {copiedRow === idx ? 'Copied' : 'Copy'}
+                      </button>
+                    )}
                     {generated?.isDuplicate && (
                       <span class="badge badge-fail" style={{ marginLeft: '8px' }}>
                         DUPLICATE
@@ -204,8 +237,11 @@ export default function SkuGenerator() {
           <button type="button" class="btn btn-secondary" onClick={addRow}>
             + Add row
           </button>
-          <button type="button" class="btn btn-primary" onClick={copyCsv}>
+          <button type="button" class="btn btn-secondary" onClick={copyCsv} disabled={!result.csv}>
             {copied ? 'CSV Copied!' : 'Copy CSV'}
+          </button>
+          <button type="button" class="btn btn-primary" onClick={downloadCsv} disabled={!result.csv}>
+            Download CSV
           </button>
         </div>
         <span class={result.duplicateCount > 0 ? 'badge badge-fail' : 'badge badge-pass'}>

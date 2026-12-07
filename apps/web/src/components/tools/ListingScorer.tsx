@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import MarketplaceLogo from '../lift/MarketplaceLogo';
-import { createAutoFillPayload, scoreListing, type LiveStudioGenerateResult } from '@listlift/core';
+import { createAutoFillPayload, diagnoseAndHealListing, scoreListing, type LiveStudioGenerateResult } from '@listlift/core';
 import ListingLoadingCard from './ListingLoadingCard';
 import { apiFetch } from '../../lib/apiClient';
 
@@ -53,6 +53,7 @@ export default function ListingScorer() {
       const u = params.get('url');
       if (u && /^https?:\/\//i.test(u)) {
         setProductUrl(u);
+        void performUrlImport(u);
       }
       const raw = localStorage.getItem('listlift_autofill_latest');
       if (raw) {
@@ -102,10 +103,9 @@ export default function ListingScorer() {
       })
     : null;
 
-  const fetchFromUrl = async (e: Event) => {
-    e.preventDefault();
-    const cleaned = productUrl.trim();
-    if (!/^https:\/\//i.test(cleaned)) {
+  const performUrlImport = async (rawUrl: string) => {
+    const cleaned = rawUrl.trim();
+    if (!/^https?:\/\//i.test(cleaned)) {
       setUrlStatus('Enter a valid public https:// product URL.');
       return;
     }
@@ -114,34 +114,43 @@ export default function ListingScorer() {
     setOptimized(null);
 
     try {
-      const res = await apiFetch('/api/v1/research', {
+      const res = await apiFetch('/api/v1/fetch-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productName: 'Live Product Audit',
-          marketplace,
-          urls: [cleaned],
-        }),
+        body: JSON.stringify({ url: cleaned }),
       });
       const data = (await res.json()) as {
         error?: string;
-        competitors?: Array<{ title?: string; description?: string; price?: number; currency?: string }>;
+        product?: {
+          ok: boolean;
+          detectedMarketplace: MarketplaceId;
+          extractionMethod: string;
+          title: string;
+          description: string;
+          bullets: string[];
+          tags: string[];
+          price?: number;
+          currency?: string;
+          warning?: string;
+        };
       };
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not fetch this URL.');
-      }
-      const hit = data.competitors?.[0];
-      if (!hit || (!hit.title && !hit.description)) {
+      const prod = data.product;
+      if (!res.ok || !prod?.ok || (!prod.title && !prod.description)) {
         setUrlStatus(
-          'This website blocks automated readers or hides product text behind login/JS. Paste the title & description below to audit and optimize it.',
+          prod?.warning ||
+            data.error ||
+            'This website blocks automated readers or hides product text behind login/JS. Paste the title & description below to audit and optimize it.',
         );
       } else {
-        if (hit.title) setTitle(hit.title);
-        if (hit.description) setDescription(hit.description);
-        setSeoTitle((hit.title ?? '').slice(0, 60));
-        setMetaDescription((hit.description ?? '').slice(0, 155));
+        if (prod.detectedMarketplace) setMarketplace(prod.detectedMarketplace);
+        setTitle(prod.title || '');
+        setDescription(prod.description || '');
+        setBulletsText(prod.bullets.length > 0 ? prod.bullets.join('\n') : '');
+        setTagsText(prod.tags.length > 0 ? prod.tags.join(', ') : '');
+        setSeoTitle((prod.title ?? '').slice(0, 60));
+        setMetaDescription((prod.description ?? '').slice(0, 155));
         setUrlStatus(
-          `Imported live product data${hit.price ? ` (${hit.currency ?? 'USD'} ${hit.price})` : ''}. Review the rule audit on the right.`,
+          `Imported live product data (${prod.extractionMethod.replace('_', ' ')})${prod.price ? ` · ${prod.currency ?? 'USD'} ${prod.price}` : ''}. Review the rule audit on the right.`,
         );
       }
     } catch (err) {
@@ -149,6 +158,11 @@ export default function ListingScorer() {
     } finally {
       setFetchingUrl(false);
     }
+  };
+
+  const fetchFromUrl = async (e: Event) => {
+    e.preventDefault();
+    await performUrlImport(productUrl);
   };
 
   const runOptimize = async () => {
@@ -167,18 +181,18 @@ export default function ListingScorer() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sourceTool: 'title',
-          productName: title.trim() || description.trim().slice(0, 80),
+          productName: (title.trim() || description.trim() || 'Product Listing').slice(0, 200),
           hardFacts: [
-            ...(description.trim() ? [`Existing product info: ${description.trim().slice(0, 320)}`] : []),
-            ...(issueHints.length > 0 ? [`Fix these rule gaps: ${issueHints.join('; ')}`] : []),
-          ],
-          keywords: targetKeywords,
+            ...(description.trim() ? [`Existing product info: ${description.trim().slice(0, 120)}`] : []),
+            ...(issueHints.length > 0 ? [`Fix gaps: ${issueHints.join('; ')}`] : []),
+          ].map((f) => f.slice(0, 155)),
+          keywords: targetKeywords.slice(0, 15).map((k) => k.slice(0, 60)),
           marketplaces: [marketplace],
         }),
       });
-      const data = (await res.json()) as LiveStudioGenerateResult & { error?: string };
-      if (!res.ok || !data.listings?.[0]) {
-        throw new Error(data.error || 'Our optimizer is temporarily busy. Please retry in a moment.');
+      const data = (await res.json()) as LiveStudioGenerateResult & { error?: string; limitReached?: boolean };
+      if (res.status === 429 || data.limitReached || !res.ok || !data.listings?.[0]) {
+        throw new Error(data.error || 'Using deterministic rule heal fallback.');
       }
       const upgraded = data.listings[0];
       const afterAudit = scoreListing({
@@ -199,8 +213,21 @@ export default function ListingScorer() {
         listing: upgraded,
       });
       showToast(`Optimized listing ready (${beforeScore} → ${afterAudit.score}/100)`);
-    } catch (err) {
-      setOptimizeErr(err instanceof Error ? err.message : 'Optimization failed. Please try again.');
+    } catch {
+      const healed = diagnoseAndHealListing({
+        marketplace,
+        title: title.trim() || description.trim().slice(0, 120),
+        description: description.trim(),
+        bullets: bulletsList,
+        tags: tagsList,
+        searchTerms: searchTerms.trim(),
+      });
+      setOptimized({
+        beforeScore,
+        afterScore: healed.afterScore.score,
+        listing: healed.healedListing as LiveStudioGenerateResult['listings'][number],
+      });
+      showToast(`Rule-healed listing ready (${beforeScore} → ${healed.afterScore.score}/100)`);
     } finally {
       setOptimizing(false);
     }
@@ -367,7 +394,7 @@ export default function ListingScorer() {
                   {result.marketplaceName.toUpperCase()} RULE COMPLIANCE SCORE
                 </div>
                 <div style={{ fontSize: '2.5rem', fontWeight: 800, fontFamily: 'var(--font-mono)', lineHeight: 1.1 }}>
-                  {hasContent ? result.score : '—'}
+                  {hasContent ? result.score : '–'}
                   <span class="muted" style={{ fontSize: '1.1rem', fontWeight: 500 }}>/100</span>
                 </div>
               </div>
@@ -511,7 +538,13 @@ export default function ListingScorer() {
                     <span><strong>{f.label}</strong></span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span class="mono muted" style={{ fontSize: '0.78rem' }}>
-                        {f.limit ? `${f.length}/${f.limit}` : `${f.length}`}
+                        {f.byteLimit !== undefined
+                          ? `${f.bytes}/${f.byteLimit} B`
+                          : f.count !== undefined && f.countMax !== undefined
+                            ? `${f.count}/${f.countMax} items${f.limit ? ` (≤${f.limit}c)` : ''}`
+                            : f.limit !== undefined
+                              ? `${f.length}/${f.limit}`
+                              : `${f.length}`}
                       </span>
                       <span class={`badge badge-${f.status}`}>{f.status.toUpperCase()}</span>
                     </div>

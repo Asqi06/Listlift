@@ -15,12 +15,12 @@ const jsonLd = {
 
 <BaseLayout
   title="Listing Studio: Photo to 9-Marketplace Copy"
-  description="Upload one product photo to generate rule-checked titles, bullets, tags, and HSN/GST pricing across 9 marketplaces in 9 languages. Free 14-day trial."
+  description="Upload one product photo to generate rule-checked titles, bullets, tags, and HSN/GST pricing across 9 marketplaces in 9 languages. Free forever, 3 daily runs."
   canonicalPath="/studio"
   minimalFooter={true}
   jsonLd={jsonLd}
 >
-  <div class="container page-shell">
+  <div class="container page-shell tool-page">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span><span aria-current="page">Listing Studio</span>
     </nav>
@@ -28,7 +28,7 @@ const jsonLd = {
     <header class="operate-head" data-hero-in>
       <div>
         <span class="chip badge-primary" style="margin-bottom: 10px;">
-          14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day free
+          Free forever &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day free
         </span>
         <h1>Listing Studio</h1>
         <p class="operate-lead">
@@ -37,6 +37,8 @@ const jsonLd = {
         </p>
       </div>
       <div class="operate-head-meta">
+        <a href="/doctor" class="btn btn-secondary btn-sm">Listing Doctor</a>
+        <a href="/cross-list" class="btn btn-secondary btn-sm">Cross-List CSV</a>
         <a href="/autofill" class="btn btn-secondary btn-sm">1-Click Auto-Fill</a>
         <a href="/pricing" class="btn btn-ghost btn-sm">Pricing</a>
       </div>

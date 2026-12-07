@@ -42,7 +42,7 @@ const SAMPLES: readonly ProductSample[] = [
     priceUsd: '$28',
     channels: {
       flipkart: {
-        title: 'Handloom Pure Cotton Straight Kurta for Men — Indigo Block Print, Full Sleeve',
+        title: 'Handloom Pure Cotton Straight Kurta for Men, Indigo Block Print, Full Sleeve',
         used: 77,
         cap: 200,
         unit: 'chars',
@@ -66,7 +66,7 @@ const SAMPLES: readonly ProductSample[] = [
         extraTag: '238 / 250B terms',
       },
       meesho: {
-        title: 'Men Pure Cotton Indigo Hand Block Printed Straight Kurta — Festive & Daily Wear',
+        title: 'Men Pure Cotton Indigo Hand Block Printed Straight Kurta, Festive & Daily Wear',
         used: 79,
         cap: 150,
         unit: 'chars',
@@ -78,7 +78,7 @@ const SAMPLES: readonly ProductSample[] = [
         extraTag: 'Catalog CSV ready',
       },
       shopify: {
-        title: 'Indigo Handloom Cotton Kurta — Breathable Block Print',
+        title: 'Indigo Handloom Cotton Kurta, Breathable Block Print',
         used: 53,
         cap: 70,
         unit: 'SEO chars',
@@ -113,7 +113,7 @@ const SAMPLES: readonly ProductSample[] = [
     priceUsd: '$22',
     channels: {
       flipkart: {
-        title: 'Double-Wall 304 Stainless Steel Insulated Water Bottle 750 ml — Leakproof Matte Black',
+        title: 'Double-Wall 304 Stainless Steel Insulated Water Bottle 750 ml, Leakproof Matte Black',
         used: 85,
         cap: 200,
         unit: 'chars',
@@ -137,7 +137,7 @@ const SAMPLES: readonly ProductSample[] = [
         extraTag: '244 / 250B terms',
       },
       meesho: {
-        title: '750 ml Stainless Steel Insulated Leakproof Water Bottle Matte Black — Office & Gym',
+        title: '750 ml Stainless Steel Insulated Leakproof Water Bottle Matte Black, Office & Gym',
         used: 82,
         cap: 150,
         unit: 'chars',
@@ -149,7 +149,7 @@ const SAMPLES: readonly ProductSample[] = [
         extraTag: 'Catalog CSV ready',
       },
       shopify: {
-        title: '750 ml Matte Insulated Steel Bottle — Leakproof Everyday Carry',
+        title: '750 ml Matte Insulated Steel Bottle, Leakproof Everyday Carry',
         used: 62,
         cap: 70,
         unit: 'SEO chars',
@@ -184,7 +184,7 @@ const SAMPLES: readonly ProductSample[] = [
     priceUsd: '$19',
     channels: {
       flipkart: {
-        title: 'Stoneware Ceramic Coffee Mug 320 ml — Speckled Oat Glaze, Microwave & Dishwasher Safe',
+        title: 'Stoneware Ceramic Coffee Mug 320 ml, Speckled Oat Glaze, Microwave & Dishwasher Safe',
         used: 87,
         cap: 200,
         unit: 'chars',
@@ -208,7 +208,7 @@ const SAMPLES: readonly ProductSample[] = [
         extraTag: '232 / 250B terms',
       },
       meesho: {
-        title: 'Speckled Oat Ceramic Coffee & Tea Mug 320 ml — Microwave Safe Stoneware Cup',
+        title: 'Speckled Oat Ceramic Coffee & Tea Mug 320 ml, Microwave Safe Stoneware Cup',
         used: 75,
         cap: 150,
         unit: 'chars',
@@ -220,7 +220,7 @@ const SAMPLES: readonly ProductSample[] = [
         extraTag: 'Catalog CSV ready',
       },
       shopify: {
-        title: 'Speckled Oat Stoneware Mug (320 ml) — Everyday Pour-Over Cup',
+        title: 'Speckled Oat Stoneware Mug (320 ml), Everyday Pour-Over Cup',
         used: 60,
         cap: 70,
         unit: 'SEO chars',

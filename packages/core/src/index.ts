@@ -15,3 +15,4 @@ export * from './ai-provider.js';
 export * from './ranking-rules.js';
 export * from './cross-list.js';
 export * from './doctor.js';
+export * from './google-merchant.js';

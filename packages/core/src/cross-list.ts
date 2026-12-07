@@ -1,4 +1,4 @@
-import { requireMarketplaceSkill, type MarketplaceId } from '@listlift/skills';
+import { type MarketplaceId } from '@listlift/skills';
 import { generateStudioListings, type MarketplaceListingOutput } from './studio.js';
 import { buildMarketplaceUploadCsv } from './autofill.js';
 
@@ -109,11 +109,6 @@ function pickCol(headersLower: string[], row: string[], candidates: string[]): s
   return '';
 }
 
-function csvEscape(val: string): string {
-  if (/[",\r\n]/.test(val)) return `"${val.replace(/"/g, '""')}"`;
-  return val;
-}
-
 export function convertCatalogCsv(
   csvText: string,
   targetMarketplaces: MarketplaceId[],
@@ -196,55 +191,21 @@ export function convertCatalogCsv(
 
   const exportsByMarketplace: Record<string, { filename: string; csv: string; rowCount: number }> = {};
   for (const mp of targetMarketplaces) {
-    const skill = requireMarketplaceSkill(mp);
     const items = convertedRows
       .map((r) => r.targets[mp])
       .filter((x): x is MarketplaceListingOutput => Boolean(x));
 
     if (items.length === 0) continue;
 
-    // Build combined multi-row flat file using canonical columns per marketplace
-    const headerRow = [
-      'SKU',
-      `${skill.display_name} Title (max ${skill.fields.title.max}c)`,
-      'Short Hook',
-      'Bullet 1',
-      'Bullet 2',
-      'Bullet 3',
-      'Bullet 4',
-      'Bullet 5',
-      'Full Description',
-      'Tags',
-      'Backend Search Terms',
-      'SEO Title',
-      'Meta Description',
-      'Rule Score',
-    ];
-    const bodyRows = items.map((item) =>
-      [
-        item.sku,
-        item.title,
-        item.shortDescription,
-        item.bullets[0] ?? '',
-        item.bullets[1] ?? '',
-        item.bullets[2] ?? '',
-        item.bullets[3] ?? '',
-        item.bullets[4] ?? '',
-        item.longDescription,
-        item.tags.join(', '),
-        item.searchTerms,
-        item.seoMeta.seoTitle,
-        item.seoMeta.metaDescription,
-        String(item.score.score),
-      ]
-        .map(csvEscape)
-        .join(','),
-    );
-    // Keep single-row compatibility helper available when 1 row
+    // Assemble native per-marketplace upload CSV (multi-row when >1 item)
+    const first = buildMarketplaceUploadCsv(items[0]!);
     const csv =
       items.length === 1
-        ? buildMarketplaceUploadCsv(items[0]!).content
-        : [headerRow.map(csvEscape).join(','), ...bodyRows].join('\n');
+        ? first.content
+        : [
+            first.content.split('\n')[0]!,
+            ...items.map((item) => buildMarketplaceUploadCsv(item).content.split('\n')[1]!),
+          ].join('\n');
 
     exportsByMarketplace[mp] = {
       filename: `listlift-${mp}-crosslist-${items.length}skus.csv`,

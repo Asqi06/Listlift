@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import {
   getAllMarketplaceSkills,
   type MarketplaceId,
@@ -7,6 +7,7 @@ import MarketplaceLogo from '../lift/MarketplaceLogo';
 import {
   charLength,
   utf8ByteLength,
+  validateListField,
   validateTextField,
 } from '@listlift/core';
 
@@ -20,19 +21,50 @@ export default function CharacterCounter() {
   );
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    try {
+      const m = new URLSearchParams(window.location.search).get('m') as MarketplaceId | null;
+      if (m && SKILLS.some((s) => s.marketplace === m)) setMarketplace(m);
+    } catch {}
+  }, []);
+
   const skill = SKILLS.find((s) => s.marketplace === marketplace) ?? SKILLS[0]!;
   const availableFields = Object.entries(skill.fields).filter(
-    ([, rule]) => rule !== undefined && (rule.max !== undefined || rule.max_bytes !== undefined),
+    ([, rule]) =>
+      rule !== undefined &&
+      (rule.max !== undefined || rule.max_bytes !== undefined || rule.each_max !== undefined),
   );
   const activeEntry =
     availableFields.find(([k]) => k === fieldKey) ?? availableFields[0]!;
   const activeKey = activeEntry[0];
   const activeRule = activeEntry[1]!;
 
-  const check = validateTextField(activeKey, text, activeRule);
-  const limit = activeRule.max_bytes ?? activeRule.max ?? 140;
-  const current = activeRule.max_bytes ? check.bytes : check.length;
-  const unit = activeRule.max_bytes ? 'bytes' : 'chars';
+  const isListRule =
+    activeRule.each_max !== undefined &&
+    activeRule.max === undefined &&
+    activeRule.max_bytes === undefined;
+  const listItems = isListRule
+    ? text
+        .split(activeKey === 'bullets' ? /\r?\n/ : /[,;\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const check = isListRule
+    ? validateListField(activeKey, listItems, activeRule)
+    : validateTextField(activeKey, text, activeRule);
+  const limit = isListRule
+    ? (activeRule.count_max ?? activeRule.each_max ?? 20)
+    : (activeRule.max_bytes ?? activeRule.max ?? 140);
+  const current = isListRule
+    ? (check.count ?? listItems.length)
+    : activeRule.max_bytes
+      ? check.bytes
+      : check.length;
+  const unit = isListRule
+    ? `items (each ≤${activeRule.each_max}c)`
+    : activeRule.max_bytes
+      ? 'bytes'
+      : 'chars';
   const pct = Math.min(100, Math.round((current / limit) * 100));
   const meterColor =
     check.status === 'fail'
@@ -96,7 +128,7 @@ export default function CharacterCounter() {
 
       <div class="field">
         <label for="cc-input">
-          {skill.display_name} — {activeRule.label}
+          {skill.display_name}, {activeRule.label}
         </label>
         <textarea
           id="cc-input"
@@ -121,14 +153,27 @@ export default function CharacterCounter() {
               ({charLength(text.trim())} chars · {utf8ByteLength(text.trim())} UTF-8 bytes)
             </span>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" onClick={handleCopy}>
-            {copied ? 'Copied' : 'Copy text'}
-          </button>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {text && (
+              <button type="button" class="btn btn-ghost btn-sm" onClick={() => setText('')}>
+                Clear
+              </button>
+            )}
+            <button type="button" class="btn btn-secondary btn-sm" onClick={handleCopy}>
+              {copied ? 'Copied' : 'Copy text'}
+            </button>
+          </div>
         </div>
 
         <div class="meter-track" role="progressbar" aria-valuenow={current} aria-valuemin={0} aria-valuemax={limit}>
           <div class="meter-fill" style={{ transform: `scaleX(${Math.min(1, pct / 100)})`, background: meterColor }} />
         </div>
+
+        {activeKey === 'title' && (
+          <p class="muted" style={{ margin: 0, fontSize: '0.84rem' }}>
+            <strong>Mobile fold guide:</strong> First {skill.algorithm.mobile_fold_chars} characters stay visible on mobile search grids ({Math.min(charLength(text.trim()), skill.algorithm.mobile_fold_chars)}/{skill.algorithm.mobile_fold_chars}c used).
+          </p>
+        )}
 
         {activeRule.notes && (
           <p class="muted" style={{ margin: 0, fontSize: '0.875rem' }}>

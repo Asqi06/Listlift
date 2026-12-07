@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 export interface UploadedPhoto {
   dataUrl: string;
@@ -11,18 +11,22 @@ export interface UploadedPhoto {
 
 export async function resizeImageForVision(file: File, maxDim = 512): Promise<UploadedPhoto> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  ctx?.drawImage(bitmap, 0, 0, width, height);
-  const dataUrl = canvas.toDataURL('image/webp', 0.8);
-  const originalUrl = URL.createObjectURL(file);
-  const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
-  return { dataUrl, originalUrl, width, height, kb, name: file.name };
+  try {
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx?.drawImage(bitmap, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL('image/webp', 0.8);
+    const originalUrl = URL.createObjectURL(file);
+    const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+    return { dataUrl, originalUrl, width, height, kb, name: file.name };
+  } finally {
+    bitmap.close();
+  }
 }
 
 interface Props {
@@ -43,8 +47,23 @@ export default function QuickPhotoBar({
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  useEffect(() => {
+    const url = photo?.originalUrl;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [photo?.originalUrl]);
+
   const handleFile = async (file: File | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (disabled || !file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Please upload an image file (JPG, PNG, or WebP).');
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setError('Image is larger than 12 MB. Please pick a smaller file.');
+      return;
+    }
     setError(null);
     try {
       const resized = await resizeImageForVision(file, 512);
@@ -57,6 +76,7 @@ export default function QuickPhotoBar({
   return (
     <div
       onDragOver={(e) => {
+        if (disabled) return;
         e.preventDefault();
         setIsDragging(true);
       }}
@@ -64,10 +84,12 @@ export default function QuickPhotoBar({
       onDrop={(e) => {
         e.preventDefault();
         setIsDragging(false);
+        if (disabled) return;
         const file = e.dataTransfer?.files?.[0];
         if (file) void handleFile(file);
       }}
       onPaste={(e) => {
+        if (disabled) return;
         const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type.startsWith('image/'));
         if (item) void handleFile(item.getAsFile() ?? undefined);
       }}
@@ -77,7 +99,7 @@ export default function QuickPhotoBar({
         alignItems: 'center',
         gap: '18px',
         padding: photo ? '16px 20px' : '28px 24px',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 0,
         border: isDragging ? '2px dashed var(--primary)' : '1px dashed var(--border-strong)',
         background: isDragging ? 'var(--primary-soft)' : 'var(--surface)',
         transition: 'border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out)',
@@ -93,7 +115,7 @@ export default function QuickPhotoBar({
             width: '72px',
             height: '72px',
             objectFit: 'cover',
-            borderRadius: '8px',
+            borderRadius: 0,
             border: '1px solid var(--border)',
           }}
         />
@@ -102,7 +124,7 @@ export default function QuickPhotoBar({
           style={{
             width: '60px',
             height: '60px',
-            borderRadius: '8px',
+            borderRadius: 0,
             border: '1px solid var(--border)',
             background: 'var(--elevated)',
             display: 'grid',
@@ -131,23 +153,33 @@ export default function QuickPhotoBar({
           )}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-          <label class="btn btn-ink btn-sm" style={{ cursor: 'pointer' }}>
+          <label class="btn btn-ink btn-sm" style={{ cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}>
             {photo ? 'Change photo' : 'Upload photo'}
             <input
               type="file"
               accept="image/*"
+              disabled={disabled}
               style={{ display: 'none' }}
-              onChange={(e) => void handleFile((e.target as HTMLInputElement).files?.[0])}
+              onChange={(e) => {
+                const input = e.target as HTMLInputElement;
+                void handleFile(input.files?.[0]);
+                input.value = '';
+              }}
             />
           </label>
-          <label class="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+          <label class="btn btn-secondary btn-sm" style={{ cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}>
             Camera
             <input
               type="file"
               accept="image/*"
               capture="environment"
+              disabled={disabled}
               style={{ display: 'none' }}
-              onChange={(e) => void handleFile((e.target as HTMLInputElement).files?.[0])}
+              onChange={(e) => {
+                const input = e.target as HTMLInputElement;
+                void handleFile(input.files?.[0]);
+                input.value = '';
+              }}
             />
           </label>
           {!photo && onTrySample && (
@@ -161,7 +193,7 @@ export default function QuickPhotoBar({
             </button>
           )}
           {photo && (
-            <button type="button" class="btn btn-ghost btn-sm" onClick={() => onChange(null)}>
+            <button type="button" class="btn btn-ghost btn-sm" disabled={disabled} onClick={() => onChange(null)}>
               Remove
             </button>
           )}

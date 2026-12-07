@@ -8,7 +8,7 @@ const VERTEX_SHADER = `
   }
 `;
 
-// Minimal Apple Silk-Light Field — calm, slow-breathing atmospheric gradients with subtle pointer tilt
+// Minimal Apple Silk-Light Field, calm, slow-breathing atmospheric gradients with subtle pointer tilt
 const FRAGMENT_SHADER = `
   precision highp float;
 

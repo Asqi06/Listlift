@@ -168,6 +168,68 @@ export function buildMarketplaceUploadCsv(listing: MarketplaceListingOutput): {
     };
   }
 
+  if (listing.marketplace === 'custom' && listing.googleMerchant) {
+    const g = listing.googleMerchant;
+    const headers = [
+      'id',
+      'item_group_id',
+      'title',
+      'structured_title_digital_source_type',
+      'description',
+      'structured_description_digital_source_type',
+      'product_highlight',
+      'product_detail',
+      'google_product_category',
+      'product_type',
+      'brand',
+      'gtin',
+      'mpn',
+      'identifier_exists',
+      'color',
+      'material',
+      'gender',
+      'age_group',
+      'condition',
+      'size',
+      'size_type',
+      'size_system',
+      'seo_title',
+      'meta_description',
+    ];
+    const row = [
+      listing.sku,
+      g.item_group_id,
+      g.title,
+      g.structured_title.digital_source_type,
+      g.description,
+      g.structured_description.digital_source_type,
+      g.product_highlight.join(', '),
+      g.product_detail.map((d) => `${d.section_name}:${d.attribute_name}:${d.attribute_value}`).join(' | '),
+      g.google_product_category,
+      g.product_type,
+      g.brand,
+      g.gtin,
+      g.mpn,
+      String(g.identifier_exists),
+      g.color,
+      g.material,
+      g.gender,
+      g.age_group,
+      g.condition,
+      g.size,
+      g.size_type,
+      g.size_system,
+      listing.seoMeta.seoTitle,
+      listing.seoMeta.metaDescription,
+    ];
+    return {
+      filename: `google-merchant-custom-${listing.sku}.csv`,
+      mime: 'text/csv;charset=utf-8',
+      content: [headers.map(csvCell).join(','), row.map(csvCell).join(',')].join('\n'),
+      formatLabel: 'Google Merchant Center & Custom Store CSV',
+    };
+  }
+
   // Flipkart / Meesho / eBay / Walmart / Shopee structured upload sheet
   const headers = [
     'Seller SKU ID', 'Product Title', 'Short Description', 'Key Highlights',

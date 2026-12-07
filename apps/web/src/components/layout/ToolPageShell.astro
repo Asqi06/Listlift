@@ -37,6 +37,7 @@ const {
   canonicalPath,
   jsonLd,
   breadcrumb,
+  kicker,
   heading,
   lead,
   steps = [
@@ -89,7 +90,7 @@ const mergedJsonLd = jsonLd
   jsonLd={mergedJsonLd}
   minimalFooter={true}
 >
-  <div class="container page-shell">
+  <div class="container page-shell tool-page">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a href="/">Home</a>
       <span>/</span>
@@ -100,6 +101,7 @@ const mergedJsonLd = jsonLd
 
     <header class="operate-head">
       <div>
+        <span class="ll-label">{kicker ?? 'Free seller tool'}</span>
         <h1>{heading}</h1>
         <p class="operate-lead">{lead}</p>
       </div>
@@ -139,8 +141,9 @@ const mergedJsonLd = jsonLd
         <a href="/tools/" class="meta">Browse all {PRODUCT_COUNTS.freeBrowserTools} →</a>
       </div>
       <div class="tool-next-list">
-        {related.map((item) => (
+        {related.map((item, idx) => (
           <a href={item.href} class="tool-next-row">
+            <span class="mono tool-next-index">{String(idx + 1).padStart(2, '0')}</span>
             <div>
               <strong>{item.title}</strong>
               <span class="meta">{item.desc}</span>
@@ -161,7 +164,7 @@ const mergedJsonLd = jsonLd
     cursor: pointer;
     list-style: none;
     padding: 6px 10px;
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     border: 1px solid var(--border);
     background: var(--elevated);
     font-size: 13px;
@@ -173,13 +176,14 @@ const mergedJsonLd = jsonLd
   }
   .tool-steps-hint[open] ol {
     position: absolute;
-    right: 0;
+    left: 0;
+    right: auto;
     top: calc(100% + 8px);
     z-index: 30;
     width: min(320px, 86vw);
     margin: 0;
     padding: 16px 18px 16px 32px;
-    border-radius: var(--radius-md);
+    border-radius: 0;
     background: var(--elevated);
     border: 1px solid var(--border-strong);
     box-shadow: var(--shadow-lg);
@@ -189,6 +193,12 @@ const mergedJsonLd = jsonLd
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+  @media (min-width: 768px) {
+    .tool-steps-hint[open] ol {
+      left: auto;
+      right: 0;
+    }
   }
   .tool-note-disclosure {
     margin-top: 28px;
@@ -227,22 +237,29 @@ const mergedJsonLd = jsonLd
   }
   .tool-next-head h2 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 600;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--muted);
   }
   .tool-next-list {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--border-strong);
   }
   .tool-next-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 22px;
+    gap: 10px;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
     padding: 14px 0;
     border-bottom: 1px solid var(--border);
     color: var(--text);
     text-decoration: none;
+  }
+  .tool-next-index {
+    font-size: 9.5px;
+    color: var(--muted);
   }
   .tool-next-row > div {
     display: flex;
@@ -259,6 +276,11 @@ const mergedJsonLd = jsonLd
   .tool-next-row strong {
     font-size: 15px;
     font-weight: 500;
+  }
+  .tool-next-row > span:last-child {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    color: var(--muted);
   }
   .tool-next-row:hover strong {
     text-decoration: underline;

@@ -20,7 +20,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
   },
   {
     q: 'Are listings optimized for Amazon Rufus, COSMO, and AI shopping engines?',
-    a: 'Yes. Every run structures concrete material, dimensions, compatibility, care, and buyer use-case facts while stripping banned promotional claims — helping listings pass both traditional keyword indexing and AI shopping assistants like Amazon Rufus, Google AI Shopping, and ChatGPT Shopping.',
+    a: 'Yes. Every run structures concrete material, dimensions, compatibility, care, and buyer use-case facts while stripping banned promotional claims, helping listings pass both traditional keyword indexing and AI shopping assistants like Amazon Rufus, Google AI Shopping, and ChatGPT Shopping.',
   },
   {
     q: 'Which marketplaces and custom stores does ListLift support?',

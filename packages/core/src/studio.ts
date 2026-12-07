@@ -8,6 +8,7 @@ import { generateSkus } from './sku.js';
 import { scoreListing, type ListingScoreResult } from './scorer.js';
 import { compareCompetitors, type CompetitorEntry, type PriceBand } from './compare.js';
 import { buildOptimizationPlan, type MarketplaceOptimizationPlan } from './ranking-rules.js';
+import { buildGoogleMerchantData, type GoogleMerchantData } from './google-merchant.js';
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English (Global)' },
@@ -33,6 +34,12 @@ export const StudioGenerateRequestSchema = z.object({
   countryOfOrigin: z.string().trim().max(60).optional(),
   condition: z.string().trim().max(60).optional(),
   modelOrMpn: z.string().trim().max(80).optional(),
+  gtin: z.string().trim().max(32).optional(),
+  gender: z.string().trim().max(24).optional(),
+  ageGroup: z.string().trim().max(24).optional(),
+  sizeType: z.string().trim().max(24).optional(),
+  sizeSystem: z.string().trim().max(16).optional(),
+  itemGroupId: z.string().trim().max(60).optional(),
   audienceOrUseCase: z.string().trim().max(100).optional().default(''),
   hardFacts: z.array(z.string().trim().min(1).max(160)).max(10).optional().default([]),
   keywords: z.array(z.string().trim().min(1).max(60)).max(15).optional().default([]),
@@ -125,6 +132,7 @@ export interface MarketplaceListingOutput {
   altTextSuggestions: string[];
   score: ListingScoreResult;
   optimizationPlan?: MarketplaceOptimizationPlan;
+  googleMerchant?: GoogleMerchantData;
   claims: ClaimAudit[];
   uploadGuide: string[];
   formattedCopyAll: string;
@@ -236,6 +244,9 @@ export function generateStudioListings(
       material: req.material,
       sizeOrQuantity: req.sizeOrQuantity,
       audienceOrUseCase: req.audienceOrUseCase,
+      color: req.color,
+      gender: req.gender,
+      ageGroup: req.ageGroup,
       keywords: mergedKeywords,
       tone: req.tone,
     });
@@ -273,13 +284,40 @@ export function generateStudioListings(
       .join('')
       .trim();
 
-    const metaDescription = Array.from(descRes.shortDescription).slice(0, 158).join('').trim();
+    const metaDescription = Array.from(descRes.shortDescription).slice(0, 155).join('').trim();
+
+    const googleMerchant =
+      skill.marketplace === 'custom'
+        ? buildGoogleMerchantData({
+            productName: req.productName,
+            brand: req.brand,
+            category: req.category,
+            material: req.material,
+            sizeOrQuantity: req.sizeOrQuantity,
+            color: req.color,
+            condition: req.condition,
+            modelOrMpn: req.modelOrMpn,
+            audienceOrUseCase: req.audienceOrUseCase,
+            sku: baseSku,
+            gtin: req.gtin,
+            gender: req.gender,
+            ageGroup: req.ageGroup,
+            sizeType: req.sizeType,
+            sizeSystem: req.sizeSystem,
+            itemGroupId: req.itemGroupId,
+            title: primaryTitle,
+            description: descRes.longDescription,
+            highlights: descRes.bullets,
+          })
+        : undefined;
+
+    const finalBullets = googleMerchant ? googleMerchant.product_highlight : descRes.bullets;
 
     const score = scoreListing({
       marketplace: mp,
-      title: primaryTitle,
-      description: descRes.longDescription,
-      bullets: descRes.bullets,
+      title: googleMerchant ? googleMerchant.title : primaryTitle,
+      description: googleMerchant ? googleMerchant.description : descRes.longDescription,
+      bullets: finalBullets,
       tags: tagStrings,
       search_terms: tagsRes.backendSearchTerms,
       seo_title: seoTitle,
@@ -288,26 +326,44 @@ export function generateStudioListings(
     });
 
     const attributes: MarketplaceListingOutput['attributes'] = [
-      { key: 'Product Type', value: req.productName, source: 'user_input' },
-      ...(req.brand ? [{ key: 'Brand', value: req.brand, source: 'user_input' as const }] : []),
-      ...(req.color ? [{ key: 'Color', value: req.color, source: 'user_input' as const }] : []),
-      ...(req.material ? [{ key: 'Material', value: req.material, source: 'user_input' as const }] : []),
+      { key: 'Product Type', value: googleMerchant ? googleMerchant.product_type : req.productName, source: googleMerchant ? 'inferred' : 'user_input' },
+      ...(req.brand ? [{ key: 'Brand', value: req.brand, source: 'user_input' as const }] : googleMerchant ? [{ key: 'Brand', value: googleMerchant.brand, source: 'inferred' as const }] : []),
+      ...(req.color ? [{ key: 'Color', value: req.color, source: 'user_input' as const }] : googleMerchant ? [{ key: 'Color', value: googleMerchant.color, source: 'inferred' as const }] : []),
+      ...(req.material ? [{ key: 'Material', value: req.material, source: 'user_input' as const }] : googleMerchant ? [{ key: 'Material', value: googleMerchant.material, source: 'inferred' as const }] : []),
       ...(req.sizeOrQuantity
         ? [{ key: 'Size / Quantity', value: req.sizeOrQuantity, source: 'user_input' as const }]
-        : []),
+        : googleMerchant
+          ? [{ key: 'Size', value: googleMerchant.size, source: 'inferred' as const }]
+          : []),
       ...(req.countryOfOrigin
         ? [{ key: 'Country of Origin', value: req.countryOfOrigin, source: 'user_input' as const }]
         : []),
       ...(req.condition
         ? [{ key: 'Condition', value: req.condition, source: 'user_input' as const }]
-        : []),
+        : googleMerchant
+          ? [{ key: 'Condition', value: googleMerchant.condition, source: 'inferred' as const }]
+          : []),
       ...(req.modelOrMpn
         ? [{ key: 'Model / MPN', value: req.modelOrMpn, source: 'user_input' as const }]
-        : []),
+        : googleMerchant
+          ? [{ key: 'MPN', value: googleMerchant.mpn, source: 'inferred' as const }]
+          : []),
       ...(req.audienceOrUseCase
         ? [{ key: 'Use Case', value: req.audienceOrUseCase, source: 'user_input' as const }]
         : []),
-      { key: 'Category', value: req.category || 'General', source: 'user_input' },
+      { key: 'Category', value: googleMerchant ? googleMerchant.google_product_category : (req.category || 'General'), source: googleMerchant ? 'inferred' : 'user_input' },
+      ...(googleMerchant
+        ? [
+            { key: 'GTIN', value: googleMerchant.gtin || 'Not provided', source: req.gtin ? ('user_input' as const) : ('inferred' as const) },
+            { key: 'identifier_exists', value: String(googleMerchant.identifier_exists), source: 'inferred' as const },
+            { key: 'Gender', value: googleMerchant.gender, source: req.gender ? ('user_input' as const) : ('inferred' as const) },
+            { key: 'Age Group', value: googleMerchant.age_group, source: req.ageGroup ? ('user_input' as const) : ('inferred' as const) },
+            { key: 'Size Type', value: googleMerchant.size_type, source: req.sizeType ? ('user_input' as const) : ('inferred' as const) },
+            { key: 'Size System', value: googleMerchant.size_system, source: req.sizeSystem ? ('user_input' as const) : ('inferred' as const) },
+            { key: 'item_group_id', value: googleMerchant.item_group_id, source: req.itemGroupId ? ('user_input' as const) : ('inferred' as const) },
+            { key: 'digital_source_type', value: googleMerchant.structured_title.digital_source_type, source: 'inferred' as const },
+          ]
+        : []),
     ];
 
     const claims: ClaimAudit[] = [
@@ -342,20 +398,36 @@ export function generateStudioListings(
       `${req.productName} styled ${req.audienceOrUseCase ? `for ${req.audienceOrUseCase}` : 'in everyday setting'}`,
     ];
 
+    const gmcBlock = googleMerchant
+      ? [
+          '',
+          '=== GOOGLE MERCHANT CENTER FEED ===',
+          `structured_title (digital_source_type: ${googleMerchant.structured_title.digital_source_type}): ${googleMerchant.structured_title.content}`,
+          `structured_description (digital_source_type: ${googleMerchant.structured_description.digital_source_type}): ${googleMerchant.structured_description.content}`,
+          `google_product_category: ${googleMerchant.google_product_category}`,
+          `product_type: ${googleMerchant.product_type}`,
+          `brand: ${googleMerchant.brand} | gtin: ${googleMerchant.gtin || '(none)'} | mpn: ${googleMerchant.mpn} | identifier_exists: ${googleMerchant.identifier_exists}`,
+          `color: ${googleMerchant.color} | material: ${googleMerchant.material} | gender: ${googleMerchant.gender} | age_group: ${googleMerchant.age_group} | condition: ${googleMerchant.condition}`,
+          `size: ${googleMerchant.size} | size_type: ${googleMerchant.size_type} | size_system: ${googleMerchant.size_system} | item_group_id: ${googleMerchant.item_group_id}`,
+          `product_detail:\n${googleMerchant.product_detail.map((d) => `- [${d.section_name}] ${d.attribute_name}: ${d.attribute_value}`).join('\n')}`,
+        ]
+      : [];
+
     const formattedCopyAll = [
       `=== ${skill.display_name.toUpperCase()} LISTING (SKU: ${baseSku}) ===`,
-      `TITLE:\n${primaryTitle}`,
+      `TITLE:\n${googleMerchant ? googleMerchant.title : primaryTitle}`,
       '',
       `SHORT DESCRIPTION:\n${descRes.shortDescription}`,
       '',
-      `BULLETS:\n${descRes.bullets.map((b) => `- ${b}`).join('\n')}`,
+      `BULLETS:\n${finalBullets.map((b) => `- ${b}`).join('\n')}`,
       '',
-      `DESCRIPTION:\n${descRes.longDescription}`,
+      `DESCRIPTION:\n${googleMerchant ? googleMerchant.description : descRes.longDescription}`,
       '',
       `TAGS:\n${tagStrings.join(', ')}`,
       '',
       `SEO TITLE: ${seoTitle}`,
       `SEO META: ${metaDescription}`,
+      ...gmcBlock,
     ].join('\n');
 
     const csvEscape = (v: string) => `"${v.replace(/"/g, '""')}"`;
@@ -375,12 +447,15 @@ export function generateStudioListings(
         .join(','),
     ].join('\n');
 
+    const effectiveTitle = googleMerchant ? googleMerchant.title : primaryTitle;
+    const effectiveLongDesc = googleMerchant ? googleMerchant.description : descRes.longDescription;
+
     const optimizationPlan = buildOptimizationPlan(
       skill,
       {
-        title: primaryTitle,
-        description: descRes.longDescription,
-        bullets: descRes.bullets,
+        title: effectiveTitle,
+        description: effectiveLongDesc,
+        bullets: finalBullets,
         tags: tagStrings,
         searchTerms: tagsRes.backendSearchTerms,
         seoTitle,
@@ -393,21 +468,22 @@ export function generateStudioListings(
       marketplace: skill.marketplace,
       marketplaceName: skill.display_name,
       lastVerified: skill.last_verified,
-      title: primaryTitle,
+      title: effectiveTitle,
       alternateTitles,
-      abTitles: buildAbTitlePack([primaryTitle, ...alternateTitles], skill.fields.title.max ?? 200),
+      abTitles: buildAbTitlePack([effectiveTitle, ...alternateTitles], skill.fields.title.max ?? 200),
       sku: baseSku,
       shortDescription: descRes.shortDescription,
-      longDescription: descRes.longDescription,
-      bullets: descRes.bullets,
+      longDescription: effectiveLongDesc,
+      bullets: finalBullets,
       tags: tagStrings,
       searchTerms: tagsRes.backendSearchTerms,
-      categorySuggestion: `${req.category || 'General'} > ${req.productName}`,
+      categorySuggestion: googleMerchant ? googleMerchant.product_type : `${req.category || 'General'} > ${req.productName}`,
       attributes,
       seoMeta: { seoTitle, metaDescription },
       altTextSuggestions,
       score,
       optimizationPlan,
+      googleMerchant,
       claims,
       uploadGuide: buildUploadGuide(skill),
       formattedCopyAll,

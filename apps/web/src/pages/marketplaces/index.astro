@@ -1,0 +1,336 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MarketplaceLogo from '../../components/lift/MarketplaceLogo.tsx';
+import { getAllMarketplaceSkills } from '@listlift/skills';
+import { MARKETPLACE_RULES_SUMMARY, PRODUCT_COUNTS } from '../../data/catalog';
+
+const skills = getAllMarketplaceSkills();
+const summaryMap = Object.fromEntries(MARKETPLACE_RULES_SUMMARY.map((m) => [m.id, m]));
+
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${origin}/marketplaces/#collection`,
+  name: `All ${PRODUCT_COUNTS.marketplaces} marketplace listing rules and limits`,
+  description: `Verified title caps, backend search byte budgets, banned claims, and Auto-Fill portal mappings for all ${PRODUCT_COUNTS.marketplaces} marketplaces.`,
+  url: `${origin}/marketplaces/`,
+  isPartOf: { '@id': `${origin}/#website` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: skills.length,
+    itemListElement: skills.map((skill, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: `${skill.display_name} listing rules`,
+      url: `${origin}/marketplaces/${skill.marketplace}`,
+    })),
+  },
+};
+---
+
+<BaseLayout
+  title={`All ${PRODUCT_COUNTS.marketplaces} Marketplace Listing Rules & Limits`}
+  description={`Explore verified title caps, backend search byte budgets, banned claims, and Auto-Fill portal mappings for all ${PRODUCT_COUNTS.marketplaces} marketplaces.`}
+  canonicalPath="/marketplaces/"
+  jsonLd={jsonLd}
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Marketplaces</span>
+    </nav>
+
+    <header class="mp-head">
+      <div>
+        <span class="ll-label">{PRODUCT_COUNTS.marketplaces} verified rulebooks</span>
+        <h1>The rulebook, channel by channel.</h1>
+        <p>
+          Exact title caps, UTF-8 backend budgets, tag slots, required fields, and claim-safety rules
+          for every marketplace ListLift supports. Each rulebook carries a last-verified date.
+        </p>
+      </div>
+      <dl class="mp-head-spec">
+        <div><dt class="mono">Channels</dt><dd>{String(PRODUCT_COUNTS.marketplaces).padStart(2, '0')}</dd></div>
+        <div><dt class="mono">Auto-Fill</dt><dd>1 click</dd></div>
+        <div><dt class="mono">Cost</dt><dd>Free</dd></div>
+      </dl>
+    </header>
+
+    <section class="mp-ledger" aria-label="Marketplace listing rulebooks">
+      <div class="mp-ledger-head" aria-hidden="true">
+        <span class="mono">No.</span>
+        <span class="mono">Marketplace</span>
+        <span class="mono">Region</span>
+        <span class="mono">Title cap</span>
+        <span class="mono">Backend</span>
+        <span class="mono">Tags</span>
+        <span class="mono"></span>
+      </div>
+      {skills.map((s, i) => {
+        const meta = summaryMap[s.marketplace];
+        return (
+          <a href={`/marketplaces/${s.marketplace}`} class="mp-row">
+            <span class="mono mp-index">{String(i + 1).padStart(2, '0')}</span>
+            <span class="mp-name">
+              <MarketplaceLogo id={s.marketplace} height={20} />
+              <span class="mp-name-full">{meta?.name || s.display_name}</span>
+            </span>
+            <span class="mp-region mono">{s.region}</span>
+            <span class="mp-cap mono">{s.fields.title.max ? `≤ ${s.fields.title.max} chars` : 'Field rules'}</span>
+            <span class="mp-backend mono">{s.fields.search_terms?.max_bytes ? `${s.fields.search_terms.max_bytes} bytes` : 'None'}</span>
+            <span class="mp-tags mono">{s.fields.tags?.count_max ? `${s.fields.tags.count_max} tags` : 'n/a'}</span>
+            <span class="mp-mobile-spec mono">
+              {s.region}
+              {s.fields.title.max ? ` / ≤ ${s.fields.title.max} chars` : ''}
+              {s.fields.search_terms?.max_bytes ? ` / ${s.fields.search_terms.max_bytes} bytes` : ''}
+              {s.fields.tags?.count_max ? ` / ${s.fields.tags.count_max} tags` : ''}
+            </span>
+            <span class="mp-arrow" aria-hidden="true">→</span>
+          </a>
+        );
+      })}
+    </section>
+
+    <section class="mp-notes">
+      <div>
+        <span class="mono">How to read a rulebook</span>
+        <p>
+          Caps are the hard seller-portal limits, not suggestions. Where a marketplace recommends a
+          shorter mobile fold, the detail page shows both numbers side by side.
+        </p>
+      </div>
+      <div>
+        <span class="mono">Where the dates come from</span>
+        <p>
+          Title, byte, and field rules are checked against each portal and stored in a versioned rule
+          file. The last-verified date is printed on every channel page.
+        </p>
+      </div>
+      <div>
+        <span class="mono">What is never invented</span>
+        <p>
+          No scraped competitor copy, no made-up benchmarks, and no claim that a listing will rank.
+          The rules are public; the tooling helps you stay inside them.
+        </p>
+      </div>
+    </section>
+
+    <section class="mp-cta">
+      <div>
+        <span class="mono">Generate inside the rulebook</span>
+        <h2>One photo, checked against all {PRODUCT_COUNTS.marketplaces} channels.</h2>
+      </div>
+      <div class="mp-cta-actions">
+        <a href="/studio" class="btn btn-primary">Open Listing Studio</a>
+        <a href="/tools/" class="btn btn-secondary">Free rule tools</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .mp-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  @media (min-width: 920px) {
+    .mp-head {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: end;
+      gap: 56px;
+    }
+  }
+  .mp-head h1 {
+    margin: 16px 0 14px;
+    max-width: 17ch;
+    font-size: clamp(2.7rem, 5.4vw, 4.5rem);
+    line-height: 0.99;
+    letter-spacing: -0.04em;
+  }
+  .mp-head p {
+    margin: 0;
+    max-width: 58ch;
+    font-size: 16px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .mp-head-spec {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+  .mp-head-spec > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 12px 0 0;
+  }
+  .mp-head-spec dt {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mp-head-spec dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .mp-ledger { border-top: 1px solid var(--border-strong); }
+  .mp-ledger-head {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .mp-ledger-head {
+      display: grid;
+      grid-template-columns: 40px minmax(200px, 1.5fr) 120px 110px 100px 80px 24px;
+      gap: 16px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mp-ledger-head .mono {
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+  }
+  .mp-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 22px;
+    grid-template-areas:
+      'index name arrow'
+      'index meta arrow';
+    gap: 4px 10px;
+    align-items: start;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    transition: background-color 160ms var(--ease-out);
+  }
+  @media (min-width: 900px) {
+    .mp-row {
+      grid-template-columns: 40px minmax(200px, 1.5fr) 120px 110px 100px 80px 24px;
+      grid-template-areas: 'index name region cap backend tags arrow';
+      gap: 16px;
+      align-items: center;
+      padding: 16px 12px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mp-row:hover { background: var(--bg-hover); }
+    .mp-row:hover .mp-arrow { transform: translateX(3px); color: var(--primary-text); }
+  }
+  .mp-index { grid-area: index; font-size: 10px; color: var(--muted); padding-top: 2px; }
+  .mp-name {
+    grid-area: name;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+  }
+  .mp-name-full {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  .mp-region { grid-area: region; font-size: 10.5px; color: var(--muted); }
+  .mp-cap { grid-area: cap; font-size: 10.5px; color: var(--primary-text); }
+  .mp-backend { grid-area: backend; font-size: 10.5px; color: var(--text-secondary); }
+  .mp-tags { grid-area: tags; font-size: 10.5px; color: var(--text-secondary); }
+  .mp-row > .mp-region,
+  .mp-row > .mp-cap,
+  .mp-row > .mp-backend,
+  .mp-row > .mp-tags { display: none; }
+  @media (min-width: 900px) {
+    .mp-row > .mp-region,
+    .mp-row > .mp-cap,
+    .mp-row > .mp-backend,
+    .mp-row > .mp-tags { display: block; }
+  }
+  .mp-mobile-spec {
+    display: block;
+    grid-area: spec;
+    font-size: 9.5px;
+    letter-spacing: 0.01em;
+    color: var(--text-secondary);
+  }
+  @media (max-width: 899px) {
+    .mp-row {
+      grid-template-areas: 'index name arrow' 'index spec arrow';
+      padding: 18px 0;
+      row-gap: 6px;
+    }
+    .mp-arrow { align-self: start; }
+  }
+  @media (min-width: 900px) {
+    .mp-mobile-spec { display: none; }
+  }
+  .mp-arrow {
+    grid-area: arrow;
+    align-self: center;
+    justify-self: end;
+    color: var(--muted);
+    transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
+  }
+
+  .mp-notes {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 26px;
+    margin-top: 48px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border-strong);
+  }
+  @media (min-width: 800px) {
+    .mp-notes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  }
+  .mp-notes > div { display: flex; flex-direction: column; gap: 8px; }
+  .mp-notes .mono {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mp-notes p {
+    margin: 0;
+    max-width: 40ch;
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+
+  .mp-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    margin-top: 52px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border-strong);
+  }
+  .mp-cta .mono {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mp-cta h2 {
+    margin: 8px 0 0;
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+    letter-spacing: -0.03em;
+  }
+  .mp-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>

@@ -8,9 +8,17 @@ import { gsap, ScrollTrigger } from './gsap-init';
 
 let lenisInstance: Lenis | null = null;
 let tickerFn: ((time: number) => void) | null = null;
+let mqListenerBound = false;
 
 export function initLenis(): Lenis | null {
   if (typeof window === 'undefined') return null;
+  if (!mqListenerBound) {
+    mqListenerBound = true;
+    window.matchMedia('(min-width: 900px)').addEventListener('change', (e) => {
+      if (e.matches) initLenis();
+      else destroyLenis();
+    });
+  }
   if (lenisInstance) return lenisInstance;
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;

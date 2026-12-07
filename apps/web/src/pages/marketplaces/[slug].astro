@@ -18,6 +18,7 @@ const { skill } = Astro.props;
 const allSkills = getAllMarketplaceSkills();
 const otherSkills = allSkills.filter((s) => s.marketplace !== skill.marketplace);
 const fieldEntries = Object.entries(skill.fields).filter(([, rule]) => rule !== undefined);
+const requiredCount = fieldEntries.filter(([, rule]) => rule!.required).length;
 
 const titleLimitText = skill.fields.title.max
   ? `${skill.fields.title.max} characters${skill.fields.title.recommended_max ? ` (recommended ≤ ${skill.fields.title.recommended_max} chars for mobile readability)` : ''}`
@@ -56,7 +57,7 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
-      { '@type': 'ListItem', position: 2, name: 'Marketplaces', item: `${origin}/tools/` },
+      { '@type': 'ListItem', position: 2, name: 'Marketplaces', item: `${origin}/marketplaces/` },
       {
         '@type': 'ListItem',
         position: 3,
@@ -86,157 +87,178 @@ const mpDesc = `Verified ${shortName} title caps (${skill.fields.title.max ?? 14
   canonicalPath={`/marketplaces/${skill.marketplace}`}
   jsonLd={jsonLd}
 >
-  <div class="container page-bento-head">
-    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a href="/">Home</a>
-      <span>/</span>
-      <a href="/tools/">Marketplaces</a>
-      <span>/</span>
+      <span aria-hidden="true">/</span>
+      <a href="/marketplaces/">Marketplaces</a>
+      <span aria-hidden="true">/</span>
       <span aria-current="page">{skill.display_name}</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 20px;">
-      <div style="display: flex; flex-direction: column; gap: 8px; max-width: 44rem;">
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
-          <MarketplaceLogo id={skill.marketplace} height={24} />
-          <span class="meta mono">{skill.region} · Verified {skill.last_verified}</span>
+    <header class="mpx-head">
+      <div class="mpx-head-main">
+        <div class="mpx-brand">
+          <MarketplaceLogo id={skill.marketplace} height={26} />
+          <span class="mono mpx-verified">{skill.region} · Verified {skill.last_verified}</span>
         </div>
-        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">
-          {skill.display_name} listing rules and limits
-        </h1>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
-          {skill.style_notes}
-        </p>
+        <h1>{shortName} listing rules and limits.</h1>
+        <p>{skill.style_notes}</p>
+        <div class="mpx-actions">
+          <a href={`/studio?m=${skill.marketplace}`} class="btn btn-primary">Generate in Studio</a>
+          <a href="/autofill" class="btn btn-secondary">Auto-Fill portal</a>
+        </div>
       </div>
-      <div class="page-bento-aside">
-        <a href={`/studio?m=${skill.marketplace}`} class="btn btn-primary btn-sm">Generate in Studio</a>
-        <a href="/autofill" class="btn btn-secondary btn-sm">Auto-Fill portal</a>
-      </div>
-    </section>
+      <dl class="mpx-spec">
+        <div>
+          <dt class="mono">Title cap</dt>
+          <dd>{skill.fields.title.max ? `${skill.fields.title.max}c` : 'Field rules'}</dd>
+        </div>
+        <div>
+          <dt class="mono">Fields tracked</dt>
+          <dd>{String(fieldEntries.length).padStart(2, '0')}</dd>
+        </div>
+        <div>
+          <dt class="mono">Required</dt>
+          <dd>{String(requiredCount).padStart(2, '0')}</dd>
+        </div>
+        <div>
+          <dt class="mono">Mobile fold</dt>
+          <dd>{skill.algorithm.mobile_fold_chars}c</dd>
+        </div>
+      </dl>
+    </header>
 
-    <!-- Field Limits Mobile-First Bento Grid -->
-    <section style="margin-bottom: 24px;">
-      <h2 style="font-size: 16px; margin: 0 0 12px;">Verified field limits</h2>
-      <div class="rule-bento-grid">
-        {
-          fieldEntries.map(([, rule]) => (
-            <div class="bento-tile" style="padding: 16px; gap: 8px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <strong style="font-size: 14px;">{rule!.label}</strong>
-                <span class={`badge ${rule!.required ? 'badge-pass' : 'badge-neutral'}`}>
-                  {rule!.required ? 'Required' : 'Optional'}
-                </span>
-              </div>
-              <div class="mono" style="font-size: 18px; font-weight: 600; color: var(--text);">
-                {rule!.count_max
-                  ? `${rule!.count_max} × ${rule!.each_max ?? '—'} chars`
-                  : rule!.max_bytes
-                    ? `${rule!.max_bytes} UTF-8 bytes`
-                    : `${rule!.max ?? '—'} chars`}
-              </div>
+    <section class="mpx-block" aria-labelledby="mpx-fields-heading">
+      <div class="mpx-block-head">
+        <h2 id="mpx-fields-heading">Verified field limits</h2>
+        <span class="mono">Checked against the live seller portal on {skill.last_verified}</span>
+      </div>
+      <div class="mpx-field-head" aria-hidden="true">
+        <span class="mono">Field</span>
+        <span class="mono">Limit</span>
+        <span class="mono">Status</span>
+      </div>
+      <div class="mpx-fields">
+        {fieldEntries.map(([, rule]) => (
+          <div class="mpx-field">
+            <div class="mpx-field-copy">
+              <span class="mpx-field-label">{rule!.label}</span>
+              {rule!.notes && <span class="mpx-field-note">{rule!.notes}</span>}
+            </div>
+            <div class="mpx-field-limit mono">
+              {rule!.count_max
+                ? `${rule!.count_max}${rule!.each_max ? ` × ${rule!.each_max}` : ''} chars`
+                : rule!.max_bytes
+                  ? `${rule!.max_bytes} UTF-8 bytes`
+                  : `${rule!.max ?? 0} chars`}
               {rule!.recommended_max && (
-                <div class="meta mono">Recommended: ≤ {rule!.recommended_max}</div>
-              )}
-              {rule!.notes && (
-                <p class="muted" style="margin: 0; font-size: 13px; line-height: 18px;">{rule!.notes}</p>
+                <span class="mpx-field-rec">recommended ≤ {rule!.recommended_max}</span>
               )}
             </div>
-          ))
-        }
+            <span class:list={['mpx-status mono', rule!.required ? 'is-required' : 'is-optional']}>
+              {rule!.required ? 'Required' : 'Optional'}
+            </span>
+          </div>
+        ))}
       </div>
     </section>
 
-    <!-- Ranking Formula, Keyword Placement, Image Shot List & Anti-Patterns -->
-    <section style="margin-bottom: 24px;">
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px;">
-        <h2 style="font-size: 16px; margin: 0;">How listings rank on {skill.display_name}</h2>
-        <span class="meta mono">{skill.algorithm.name} · Mobile fold: {skill.algorithm.mobile_fold_chars}c</span>
+    <section class="mpx-block" aria-labelledby="mpx-rank-heading">
+      <div class="mpx-block-head">
+        <h2 id="mpx-rank-heading">How listings rank on {shortName}</h2>
+        <span class="mono">{skill.algorithm.name} · Mobile fold {skill.algorithm.mobile_fold_chars}c</span>
       </div>
-      <div class="rule-bento-grid" style="margin-bottom: 12px;">
-        <div class="bento-tile" style="padding: 16px; gap: 8px;">
-          <span class="bento-kicker">Winning title formula</span>
-          <strong style="font-size: 14px; line-height: 1.35;">{skill.title_formula.pattern}</strong>
-          <p class="muted" style="margin: 0; font-size: 13px; line-height: 18px;">
-            {skill.title_formula.front_load_rule}
-          </p>
-          <div style="font-size: 12px; padding: 8px 10px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--border);">
-            <div class="mono" style="font-size: 11px; color: var(--success, #16a34a); margin-bottom: 2px;">GOOD EXAMPLE</div>
-            <div>{skill.title_formula.example_good}</div>
-          </div>
-          <div style="font-size: 12px; padding: 8px 10px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--border);">
-            <div class="mono" style="font-size: 11px; color: var(--danger, #dc2626); margin-bottom: 2px;">AVOID</div>
-            <div class="muted">{skill.title_formula.example_bad}</div>
-          </div>
-        </div>
 
-        <div class="bento-tile" style="padding: 16px; gap: 8px;">
-          <span class="bento-kicker">Keyword tier placement</span>
-          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px;">
-            <div>
-              <strong>Primary:</strong> <span class="muted">{skill.keyword_strategy.primary_placement}</span>
-            </div>
-            <div>
-              <strong>Secondary:</strong> <span class="muted">{skill.keyword_strategy.secondary_placement}</span>
-            </div>
-            <div>
-              <strong>Long-tail:</strong> <span class="muted">{skill.keyword_strategy.long_tail_placement}</span>
-            </div>
-            <div style="padding-top: 6px; border-top: 1px solid var(--border);">
-              <strong>Repeat rule:</strong> <span class="muted">{skill.keyword_strategy.repeat_policy}</span>
-            </div>
+      <div class="mpx-rank">
+        <article class="mpx-rank-main">
+          <span class="ll-label">Winning title formula</span>
+          <p class="mpx-pattern">{skill.title_formula.pattern}</p>
+          <p class="mpx-rank-note">{skill.title_formula.front_load_rule}</p>
+          <div class="mpx-example is-good">
+            <span class="mono">Works</span>
+            <p>{skill.title_formula.example_good}</p>
           </div>
-        </div>
+          <div class="mpx-example is-bad">
+            <span class="mono">Avoid</span>
+            <p>{skill.title_formula.example_bad}</p>
+          </div>
+        </article>
 
-        <div class="bento-tile" style="padding: 16px; gap: 8px;">
-          <span class="bento-kicker">High-converting shot list</span>
-          <ol style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px;">
-            {skill.image_plan.map((shot) => <li class="muted">{shot}</li>)}
+        <article class="mpx-rank-side">
+          <span class="ll-label">Keyword tier placement</span>
+          <dl class="mpx-tiers">
+            <div><dt class="mono">Primary</dt><dd>{skill.keyword_strategy.primary_placement}</dd></div>
+            <div><dt class="mono">Secondary</dt><dd>{skill.keyword_strategy.secondary_placement}</dd></div>
+            <div><dt class="mono">Long-tail</dt><dd>{skill.keyword_strategy.long_tail_placement}</dd></div>
+            <div><dt class="mono">Repeat rule</dt><dd>{skill.keyword_strategy.repeat_policy}</dd></div>
+          </dl>
+        </article>
+      </div>
+
+      <div class="mpx-rule-grid">
+        <article class="mpx-rule-col">
+          <div class="mpx-mini-head">
+            <span class="ll-label">Shot list</span>
+            <span class="mono">{skill.image_plan.length} frames</span>
+          </div>
+          <ol class="mpx-shots">
+            {skill.image_plan.map((shot, i) => (
+              <li><span class="mono">{String(i + 1).padStart(2, '0')}</span><span>{shot}</span></li>
+            ))}
           </ol>
-        </div>
-      </div>
-
-      <div class="rule-bento-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
-        <div class="bento-tile" style="padding: 16px; gap: 8px;">
-          <span class="bento-kicker">Key filter attributes</span>
-          <div class="chip-group" style="display: flex; flex-wrap: wrap; gap: 6px;">
-            {skill.key_attributes.map((attr) => <span class="badge badge-neutral">{attr}</span>)}
+        </article>
+        <article class="mpx-rule-col">
+          <div class="mpx-mini-head">
+            <span class="ll-label">Key filter attributes</span>
+            <span class="mono">{skill.key_attributes.length} fields</span>
           </div>
-          <p class="muted" style="margin: 4px 0 0; font-size: 13px; line-height: 18px;">
-            <strong>Backend rule:</strong> {skill.backend_rules.format} ({skill.backend_rules.max_budget}).
+          <div class="mpx-chips">
+            {skill.key_attributes.map((attr) => <span class="chip">{attr}</span>)}
+          </div>
+          <p class="mpx-backend">
+            <span class="mono">Backend rule</span> {skill.backend_rules.format} ({skill.backend_rules.max_budget}).
           </p>
-        </div>
+        </article>
+      </div>
 
-        <div class="bento-tile" style="padding: 16px; gap: 8px;">
-          <span class="bento-kicker">Anti-patterns to avoid</span>
-          <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px;">
-            {skill.anti_patterns.map((item) => <li class="muted">{item}</li>)}
-          </ul>
-        </div>
+      <div class="mpx-anti">
+        <span class="ll-label">Anti-patterns to avoid</span>
+        <ul>
+          {skill.anti_patterns.map((item) => <li><span aria-hidden="true">×</span>{item}</li>)}
+        </ul>
       </div>
     </section>
 
-    <!-- Quick Action Tools Bento -->
-    <section class="bento-grid" style="margin-bottom: 28px;">
-      <a href="/tools/title-generator" class="bento-tile bento-tile-dark bento-span-4" style="text-decoration: none;">
-        <span class="bento-kicker">Title builder</span>
-        <strong style="font-size: 16px;">Generate {skill.display_name} titles</strong>
-        <span class="meta">5 rule-checked angles with mobile-fold checks →</span>
-      </a>
-      <a href="/tools/character-counter" class="bento-tile bento-span-4" style="text-decoration: none;">
-        <span class="bento-kicker">Live meter</span>
-        <strong style="font-size: 16px;">Check {skill.display_name} limits</strong>
-        <span class="muted" style="font-size: 13px;">Verify characters and UTF-8 bytes live →</span>
-      </a>
-      <a href="/tools/listing-score" class="bento-tile bento-span-4" style="text-decoration: none;">
-        <span class="bento-kicker">Policy linter</span>
-        <strong style="font-size: 16px;">Score {skill.display_name} drafts</strong>
-        <span class="muted" style="font-size: 13px;">Catch banned claims and missing fields →</span>
-      </a>
+    <section class="mpx-block" aria-labelledby="mpx-tools-heading">
+      <div class="mpx-block-head">
+        <h2 id="mpx-tools-heading">Check it yourself</h2>
+        <a href="/tools/" class="inline-link">All free tools <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="mpx-tools">
+        <a href={`/tools/title-generator?m=${skill.marketplace}`} class="mpx-tool-row">
+          <span class="mono">01</span>
+          <span><strong>Generate {shortName} titles</strong><span>Five rule-checked angles with mobile-fold checks.</span></span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a href={`/tools/character-counter?m=${skill.marketplace}`} class="mpx-tool-row">
+          <span class="mono">02</span>
+          <span><strong>Check {shortName} limits</strong><span>Verify characters and UTF-8 bytes live in the browser.</span></span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a href={`/tools/listing-score?m=${skill.marketplace}`} class="mpx-tool-row">
+          <span class="mono">03</span>
+          <span><strong>Score {shortName} drafts</strong><span>Catch banned claims and missing required fields before upload.</span></span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
     </section>
 
-    <!-- Verified AEO FAQ Section -->
-    <section style="margin-bottom: 28px;">
-      <h2 style="font-size: 16px; margin: 0 0 12px;">{skill.display_name} seller questions</h2>
+    <section class="mpx-block" aria-labelledby="mpx-faq-heading">
+      <div class="mpx-block-head">
+        <h2 id="mpx-faq-heading">{shortName} seller questions</h2>
+        <span class="mono">Direct answers</span>
+      </div>
       <div class="ll-accordion">
         {mpFaqs.map((faq, idx) => (
           <details open={idx === 0}>
@@ -247,50 +269,432 @@ const mpDesc = `Verified ${shortName} title caps (${skill.fields.title.max ?? 14
       </div>
     </section>
 
-    <!-- Other Marketplaces Switcher -->
-    <section>
-      <h2 style="font-size: 16px; margin: 0 0 12px;">Other marketplace rule hubs</h2>
-      <div class="other-mp-grid">
-        {
-          otherSkills.map((s) => (
-            <a href={`/marketplaces/${s.marketplace}`} class="bento-tile" style="padding: 12px 14px; gap: 6px; text-decoration: none;" aria-label={`${s.display_name} rules`}>
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <MarketplaceLogo id={s.marketplace} height={17} />
-                <span class="mono meta">{s.fields.title.max}c</span>
-              </div>
-              <span class="meta">{s.region}</span>
-            </a>
-          ))
-        }
+    <section class="mpx-block" aria-labelledby="mpx-other-heading">
+      <div class="mpx-block-head">
+        <h2 id="mpx-other-heading">Other marketplace rulebooks</h2>
+        <span class="mono">{otherSkills.length} channels</span>
+      </div>
+      <div class="mpx-other">
+        {otherSkills.map((s, i) => (
+          <a href={`/marketplaces/${s.marketplace}`} class="mpx-other-row">
+            <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+            <MarketplaceLogo id={s.marketplace} height={16} />
+            <span>{s.display_name}</span>
+            <span class="mono">{s.fields.title.max}c</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="mpx-cta">
+      <div>
+        <span class="mono">One run, this rulebook applied</span>
+        <h2>See the {shortName} caps on a product you already sell.</h2>
+      </div>
+      <div class="mpx-cta-actions">
+        <a href={`/studio?m=${skill.marketplace}`} class="btn btn-primary">Open Listing Studio</a>
+        <a href="/pricing" class="btn btn-secondary">See plans</a>
       </div>
     </section>
   </div>
 </BaseLayout>
 
 <style>
-  .rule-bento-grid {
+  .mpx-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border-strong);
   }
-  @media (min-width: 600px) {
-    .rule-bento-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (min-width: 940px) {
+    .mpx-head {
+      grid-template-columns: minmax(0, 1fr) 330px;
+      align-items: end;
+      gap: 56px;
     }
   }
-  @media (min-width: 960px) {
-    .rule-bento-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  .mpx-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 16px;
   }
-  .other-mp-grid {
+  .mpx-verified {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mpx-head h1 {
+    margin: 0 0 14px;
+    max-width: 15ch;
+    font-size: clamp(2.5rem, 5vw, 4.1rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .mpx-head-main > p {
+    margin: 0;
+    max-width: 60ch;
+    font-size: 15.5px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .mpx-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .mpx-spec {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    margin: 0;
+    border-top: 1px solid var(--border-strong);
+    border-left: 1px solid var(--border);
   }
-  @media (min-width: 680px) {
-    .other-mp-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+  .mpx-spec > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 14px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .mpx-spec dt {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mpx-spec dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .mpx-block { margin-top: 54px; }
+  .mpx-block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .mpx-block-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    letter-spacing: -0.025em;
+  }
+  .mpx-block-head > .mono {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary-text);
+  }
+  .inline-link span { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover span { transform: translateX(3px); }
+  }
+
+  .mpx-field-head {
+    display: none;
+  }
+  @media (min-width: 800px) {
+    .mpx-field-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 240px 104px;
+      gap: 24px;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mpx-field-head .mono {
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
     }
   }
+  .mpx-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 16px;
+    padding: 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 800px) {
+    .mpx-field {
+      grid-template-columns: minmax(0, 1fr) 240px 104px;
+      gap: 24px;
+      align-items: baseline;
+      padding: 14px 8px;
+    }
+  }
+  .mpx-field-copy { display: flex; flex-direction: column; gap: 3px; }
+  .mpx-field-label { font-size: 14.5px; font-weight: 500; }
+  .mpx-field-note {
+    max-width: 66ch;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .mpx-field-limit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .mpx-field-rec { font-size: 9px; color: var(--muted); }
+  .mpx-status {
+    justify-self: start;
+    padding: 3px 7px;
+    border: 1px solid var(--border-strong);
+    font-size: 8.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .mpx-status.is-required { border-color: var(--primary); color: var(--primary-text); }
+  .mpx-status.is-optional { color: var(--muted); }
+
+  .mpx-rank {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .mpx-rank { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+  }
+  .mpx-rank-main {
+    padding: 24px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .mpx-rank-main { padding: 28px 32px 28px 8px; border-bottom: none; border-right: 1px solid var(--border); }
+  }
+  .mpx-pattern {
+    margin: 14px 0 8px;
+    max-width: 30ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .mpx-rank-note {
+    margin: 0 0 18px;
+    max-width: 58ch;
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .mpx-example {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+  }
+  .mpx-example .mono {
+    font-size: 8.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding-top: 3px;
+  }
+  .mpx-example p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+  .mpx-example.is-good .mono { color: var(--emerald); }
+  .mpx-example.is-bad .mono { color: var(--rose); }
+
+  .mpx-rank-side { padding: 24px 0; }
+  @media (min-width: 900px) {
+    .mpx-rank-side { padding: 28px 8px 28px 32px; }
+  }
+  .mpx-tiers {
+    margin: 14px 0 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mpx-tiers > div {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .mpx-tiers dt {
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-top: 2px;
+  }
+  .mpx-tiers dd {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .mpx-rule-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .mpx-rule-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  }
+  .mpx-rule-col {
+    padding: 24px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .mpx-rule-col { padding: 26px 32px 26px 8px; border-bottom: none; }
+    .mpx-rule-col + .mpx-rule-col { padding: 26px 8px 26px 32px; border-left: 1px solid var(--border); }
+  }
+  .mpx-mini-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .mpx-mini-head .mono { font-size: 9px; color: var(--muted); }
+  .mpx-shots {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mpx-shots li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.52;
+    color: var(--text-secondary);
+  }
+  .mpx-shots .mono { font-size: 8.5px; color: var(--muted); padding-top: 3px; }
+  .mpx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mpx-chips .chip {
+    padding: 4px 8px;
+    border: 1px solid var(--border-strong);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .mpx-backend {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+  .mpx-backend .mono { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 6px; }
+
+  .mpx-anti { padding: 24px 8px 26px; }
+  .mpx-anti ul {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  @media (min-width: 760px) {
+    .mpx-anti ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+  }
+  .mpx-anti li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .mpx-anti li span { color: var(--rose); }
+
+  .mpx-tools { border-top: 1px solid var(--border-strong); }
+  .mpx-tool-row {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 22px;
+    gap: 12px;
+    align-items: start;
+    padding: 16px 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .mpx-tool-row > .mono { font-size: 9px; color: var(--muted); padding-top: 3px; }
+  .mpx-tool-row > span:nth-child(2) { display: flex; flex-direction: column; gap: 3px; }
+  .mpx-tool-row strong { font-size: 14.5px; font-weight: 500; }
+  .mpx-tool-row > span:nth-child(2) span { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+  .mpx-tool-row > span:last-child { color: var(--muted); }
+  @media (hover: hover) and (pointer: fine) {
+    .mpx-tool-row:hover { background: var(--bg-hover); }
+    .mpx-tool-row:hover strong { color: var(--primary-text); }
+    .mpx-tool-row:hover > span:last-child { transform: translateX(3px); }
+  }
+
+  .mpx-other { border-top: 1px solid var(--border-strong); }
+  .mpx-other-row {
+    display: grid;
+    grid-template-columns: 30px 110px minmax(0, 1fr) 50px;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .mpx-other-row .mono { font-size: 9px; color: var(--muted); }
+  .mpx-other-row > span:nth-child(3) { font-size: 13.5px; }
+  .mpx-other-row > span:last-child { text-align: right; color: var(--text-secondary); }
+  @media (hover: hover) and (pointer: fine) {
+    .mpx-other-row:hover { background: var(--bg-hover); }
+    .mpx-other-row:hover > span:nth-child(3) { color: var(--primary-text); }
+  }
+
+  .mpx-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    margin-top: 52px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border-strong);
+  }
+  .mpx-cta .mono {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mpx-cta h2 {
+    margin: 8px 0 0;
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+    letter-spacing: -0.03em;
+  }
+  .mpx-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 </style>

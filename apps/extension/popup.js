@@ -41,7 +41,13 @@ function renderPayload(payload) {
 async function pullFromOpenListLiftTab() {
   try {
     const tabs = await chrome.tabs.query({
-      url: ['http://localhost:*/*', 'http://127.0.0.1:*/*', 'https://listlift.com/*'],
+      url: [
+        'http://localhost:*/*',
+        'http://127.0.0.1:*/*',
+        'https://listlift.com/*',
+        'https://www.listlift.com/*',
+        'https://listlift-web.techmax1245-a47.workers.dev/*',
+      ],
     });
     for (const tab of tabs) {
       if (!tab.id) continue;

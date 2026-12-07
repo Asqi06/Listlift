@@ -1,6 +1,7 @@
 import { requireMarketplaceSkill } from '@listlift/skills';
 import { type TitleGenerateRequest } from './schemas.js';
 import { charLength, validateTextField } from './validator.js';
+import { inferGenderAndAgeGroup, sanitizeGoogleMerchantText } from './google-merchant.js';
 
 export interface TitleOption {
   id: string;
@@ -65,7 +66,17 @@ function toTitleCase(input: string, preserveBrandCasing = false): string {
 
 function buildNativePrimaryCandidate(
   marketplace: string,
-  f: { brand: string; name: string; material: string; size: string; useCase: string; kw1: string; kw2: string },
+  f: {
+    brand: string;
+    name: string;
+    material: string;
+    size: string;
+    color: string;
+    useCase: string;
+    genderAgeLabel: string;
+    kw1: string;
+    kw2: string;
+  },
 ): { rawParts: string[]; sep: string; capOverride?: number } {
   switch (marketplace) {
     case 'amazon':
@@ -132,8 +143,18 @@ function buildNativePrimaryCandidate(
         sep: ' ',
         capOverride: 100,
       };
-    case 'shopify':
     case 'custom':
+      // Google Merchant Center formula: [Brand] + [Gender/Age Group] + [Product Type/Design Name] + [Primary Material/Finish] + [Key Attribute/Color/Size]
+      return {
+        rawParts: [
+          [f.brand, f.genderAgeLabel, f.name].filter(Boolean).join(' '),
+          f.material,
+          [f.color, f.size, f.kw1].filter(Boolean).join(' '),
+        ],
+        sep: ', ',
+        capOverride: 150,
+      };
+    case 'shopify':
     default:
       return {
         rawParts: [f.name, f.material, f.size],
@@ -149,12 +170,34 @@ export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateRe
   const maxLen = titleRule.max ?? 140;
   const preferredLen = titleRule.recommended_max ?? maxLen;
 
-  const name = toTitleCase(req.productName, true);
+  const cleanInputName = sanitizeGoogleMerchantText(req.productName);
+  const name = toTitleCase(cleanInputName || req.productName, true);
   const brand = req.brand ? toTitleCase(req.brand, true) : '';
   const material = req.material ? toTitleCase(req.material) : '';
+  const color = req.color ? toTitleCase(req.color) : '';
   const size = req.sizeOrQuantity ? req.sizeOrQuantity.trim() : '';
   const useCase = req.audienceOrUseCase ? toTitleCase(req.audienceOrUseCase) : '';
   const kws = req.keywords.map((k) => toTitleCase(k)).filter(Boolean);
+
+  const { gender, ageGroup } = inferGenderAndAgeGroup(
+    `${req.productName} ${req.audienceOrUseCase}`,
+    req.gender,
+    req.ageGroup,
+  );
+  const alreadyHasAudience = /\b(women|woman|men|man|unisex|kids|toddler|infant|girls|boys)\b/i.test(name);
+  const genderAgeLabel = alreadyHasAudience
+    ? ''
+    : gender === 'Female'
+      ? ageGroup === 'Adult'
+        ? 'Women'
+        : `${ageGroup} Girls`
+      : gender === 'Male'
+        ? ageGroup === 'Adult'
+          ? 'Men'
+          : `${ageGroup} Boys`
+        : ageGroup !== 'Adult'
+          ? ageGroup
+          : 'Unisex';
 
   const kw1 = kws[0] ?? '';
   const kw2 = kws[1] ?? '';
@@ -165,7 +208,9 @@ export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateRe
     name,
     material,
     size,
+    color,
     useCase,
+    genderAgeLabel,
     kw1,
     kw2,
   });
@@ -181,9 +226,9 @@ export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateRe
     {
       id: 'brand-spec',
       angle: 'Brand + Spec Formula',
-      rawParts: [brand, name, material, size, kw1, kw2],
+      rawParts: [brand, genderAgeLabel, name, material, color, size, kw1, kw2],
       sep: ' ',
-      cap: Math.min(maxLen, preferredLen),
+      cap: skill.marketplace === 'custom' ? maxLen : Math.min(maxLen, preferredLen),
     },
     {
       id: 'benefit-usecase',
@@ -191,25 +236,26 @@ export function generateTitleOptions(req: TitleGenerateRequest): TitleGenerateRe
       rawParts: [
         useCase ? `${name} for ${useCase}` : name,
         material,
+        color,
         size,
         kw1,
         kw2,
         kw3,
       ],
       sep: ', ',
-      cap: Math.min(maxLen, preferredLen),
+      cap: skill.marketplace === 'custom' ? maxLen : Math.min(maxLen, preferredLen),
     },
     {
       id: 'compact-mobile',
       angle: `Mobile-Fold (≤${skill.algorithm.mobile_fold_chars}c)`,
-      rawParts: [brand, name, material, size, kw1],
+      rawParts: [brand, genderAgeLabel, name, material, size, kw1],
       sep: ' ',
       cap: Math.min(maxLen, Math.max(skill.algorithm.mobile_fold_chars, 55)),
     },
     {
       id: 'search-surface',
       angle: 'Max Search Coverage',
-      rawParts: [name, kw1, kw2, material, useCase, size, kw3, brand],
+      rawParts: [brand, genderAgeLabel, name, kw1, kw2, material, color, useCase, size, kw3],
       sep: ', ',
       cap: maxLen,
     },

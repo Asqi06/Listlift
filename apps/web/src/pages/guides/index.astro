@@ -1,54 +1,271 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SELLER_GUIDES } from '../../data/guides';
+
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${origin}/guides/#collection`,
+  name: 'Ecommerce seller guides and marketplace listing playbooks',
+  description:
+    'Field guides on Etsy 13-tag SEO, Amazon 250-byte UTF-8 search terms, eBay 80-character titles, Flipkart and Meesho rules, SKU systems, and claim safety.',
+  url: `${origin}/guides/`,
+  isPartOf: { '@id': `${origin}/#website` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: SELLER_GUIDES.length,
+    itemListElement: SELLER_GUIDES.map((guide, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: guide.title,
+      url: `${origin}/guides/${guide.slug}`,
+    })),
+  },
+};
 ---
 
 <BaseLayout
   title="Ecommerce Seller Guides & Listing Playbooks"
   description="Field guides on Etsy 13-tag SEO, Amazon 250-byte UTF-8 search terms, eBay 80-char titles, Flipkart and Meesho rules, SKU systems, and claim safety."
+  canonicalPath="/guides/"
+  jsonLd={jsonLd}
 >
-  <div class="container page-bento-head">
-    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><span aria-current="page">Guides</span>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Guides</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 24px;">
-      <div style="display: flex; flex-direction: column; gap: 6px; max-width: 42rem;">
-        <span class="bento-kicker">Seller guides · Verified marketplace playbooks</span>
-        <h1 style="margin: 0; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.08;">
-          Seller guides and playbooks.
-        </h1>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 21px;">
-          Practical field references written for solo sellers, Indian resellers, and multi-marketplace catalog teams.
+    <header class="gd-head">
+      <div>
+        <span class="ll-label">Seller guides</span>
+        <h1>Seller guides and playbooks.</h1>
+        <p>
+          Practical field references for solo sellers, Indian resellers, and multi-marketplace catalog
+          teams. Each playbook cites the exact cap or rule it works against.
         </p>
       </div>
-      <div class="page-bento-aside">
-        <a href="/studio" class="btn btn-primary btn-sm">
-          Open Listing Studio →
+      <dl class="gd-head-spec">
+        <div><dt class="mono">Playbooks</dt><dd>{String(SELLER_GUIDES.length).padStart(2, '0')}</dd></div>
+        <div><dt class="mono">Rulebooks</dt><dd>09</dd></div>
+        <div><dt class="mono">Paywall</dt><dd>None</dd></div>
+      </dl>
+    </header>
+
+    <section class="gd-index" aria-label="All seller guides">
+      {SELLER_GUIDES.map((g, idx) => (
+        <a href={`/guides/${g.slug}`} class="gd-row">
+          <span class="mono gd-num">{String(idx + 1).padStart(2, '0')}</span>
+          <span class="gd-copy">
+            <span class="gd-meta">
+              <span class="mono">{g.category}</span>
+              <span class="mono gd-dot" aria-hidden="true">/</span>
+              <span class="mono">{g.readTime}</span>
+            </span>
+            <span class="gd-title">{g.title}</span>
+            <span class="gd-desc">{g.description}</span>
+          </span>
+          <span class="gd-arrow" aria-hidden="true">→</span>
         </a>
-      </div>
+      ))}
     </section>
 
-    <div class="bento-grid">
-      {
-        SELLER_GUIDES.map((g, idx) => (
-          <a
-            href={`/guides/${g.slug}`}
-            class:list={['bento-tile', idx === 0 ? 'bento-span-8 bento-tile-dark' : 'bento-span-4']}
-            style="text-decoration: none;"
-          >
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-              <span class="bento-kicker">{g.category}</span>
-              <span class="mono meta" style={idx === 0 ? 'color: rgba(247,248,250,0.68);' : undefined}>{g.readTime}</span>
-            </div>
-            <h2 style="font-size: 18px; line-height: 1.25; margin: 0;">{g.title}</h2>
-            <p class="muted" style="margin: 0; font-size: 13.5px; line-height: 20px; flex: 1;">{g.description}</p>
-            <span class="meta" style={`font-weight: 500; color: ${idx === 0 ? 'var(--volt)' : 'var(--primary-text)'};`}>
-              Read playbook →
-            </span>
-          </a>
-        ))
-      }
-    </div>
+    <section class="gd-note">
+      <span class="mono">How these are written</span>
+      <p>
+        No listicles. Every guide maps one marketplace rule to a specific field, shows where the limit
+        shows up in a seller portal, and links to a free tool that measures it.
+      </p>
+      <a href="/marketplaces/" class="inline-link">Open the marketplace rule ledger <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="gd-cta">
+      <div>
+        <span class="mono">Put a playbook to work</span>
+        <h2>Measure one of your own listings.</h2>
+      </div>
+      <div class="gd-cta-actions">
+        <a href="/studio" class="btn btn-primary">Open Listing Studio</a>
+        <a href="/tools/" class="btn btn-secondary">Browse free tools</a>
+      </div>
+    </section>
   </div>
 </BaseLayout>
+
+<style>
+  .gd-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  @media (min-width: 920px) {
+    .gd-head {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: end;
+      gap: 56px;
+    }
+  }
+  .gd-head h1 {
+    margin: 16px 0 14px;
+    max-width: 16ch;
+    font-size: clamp(2.8rem, 5.6vw, 4.6rem);
+    line-height: 0.99;
+    letter-spacing: -0.04em;
+  }
+  .gd-head p {
+    margin: 0;
+    max-width: 56ch;
+    font-size: 16px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .gd-head-spec {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+  .gd-head-spec > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 12px 0 0;
+  }
+  .gd-head-spec dt {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .gd-head-spec dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .gd-index { border-top: 1px solid var(--border-strong); }
+  .gd-row {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 22px;
+    gap: 10px;
+    align-items: start;
+    padding: 22px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    transition: background-color 160ms var(--ease-out);
+  }
+  @media (min-width: 780px) {
+    .gd-row {
+      grid-template-columns: 56px minmax(0, 1fr) 32px;
+      gap: 22px;
+      padding: 28px 12px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .gd-row:hover { background: var(--bg-hover); }
+    .gd-row:hover .gd-title { color: var(--primary-text); }
+    .gd-row:hover .gd-arrow { transform: translateX(3px); color: var(--primary-text); }
+  }
+  .gd-num { padding-top: 4px; font-size: 10.5px; color: var(--muted); }
+  .gd-copy { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .gd-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--primary-text);
+  }
+  .gd-dot { color: var(--muted); }
+  .gd-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 2.7vw, 2.05rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    transition: color 160ms var(--ease-out);
+  }
+  .gd-desc {
+    max-width: 72ch;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+  .gd-arrow {
+    padding-top: 2px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    color: var(--muted);
+    transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
+  }
+
+  .gd-note {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 30px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 820px) {
+    .gd-note {
+      grid-template-columns: 170px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 32px;
+    }
+  }
+  .gd-note > .mono {
+    padding-top: 4px;
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .gd-note p {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary-text);
+  }
+  .inline-link span { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover span { transform: translateX(3px); }
+  }
+
+  .gd-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 32px;
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border-strong);
+  }
+  .gd-cta .mono {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .gd-cta h2 {
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+    letter-spacing: -0.03em;
+  }
+  .gd-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>

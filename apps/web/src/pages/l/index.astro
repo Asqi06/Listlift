@@ -8,10 +8,35 @@ import ShareViewer from '../../components/tools/ShareViewer.tsx';
   description="Read-only shared ecommerce listing created with ListLift."
   noindex={true}
 >
-  <div class="container page-bento-head">
-    <nav class="breadcrumbs" style="margin-bottom: 12px;" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><span aria-current="page">Shared Listing</span>
+  <div class="container page-shell l-shell">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Shared Listing</span>
     </nav>
+    <div class="l-head">
+      <span class="ll-label">Read-only share</span>
+      <p>A listing generated in Listing Studio, shared for review. Copy any field, or send it to Auto-Fill.</p>
+    </div>
     <ShareViewer client:load />
   </div>
 </BaseLayout>
+
+<style>
+  .l-shell { max-width: 900px; padding-top: var(--space-8); }
+  .l-shell :global(.card),
+  .l-shell :global(.card-elevated) { border-radius: 0; }
+  .l-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .l-head p {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+</style>

@@ -7,13 +7,14 @@ interface CommandItem {
 }
 
 const ITEMS: CommandItem[] = [
-  { label: 'Listing Studio — Photo-to-listing (9 channels)', category: 'Studio', href: '/studio' },
-  { label: 'Cross-List CSV Converter — 500-SKU migrator', category: 'Workflow', href: '/cross-list' },
-  { label: 'Listing Doctor — Audit & heal live URLs', category: 'Workflow', href: '/doctor' },
+  { label: 'Listing Studio, Photo-to-listing (9 channels)', category: 'Studio', href: '/studio' },
+  { label: 'Cross-List CSV Converter, 500-SKU migrator', category: 'Workflow', href: '/cross-list' },
+  { label: 'Listing Doctor, Audit & heal live URLs', category: 'Workflow', href: '/doctor' },
   { label: 'Universal Auto-Fill Chrome and Edge Extension (8 KB)', category: 'Extension', href: '/autofill' },
-  { label: 'Pricing — Free, Pro (₹299 / $9), Growth, Agency & Credit Packs', category: 'Plans', href: '/pricing' },
-  { label: 'Tools hub — All 16 free seller tools', category: 'Hub', href: '/tools/' },
-  { label: 'Global profit, fee, and GST/VAT calculator (8 marketplaces)', category: 'Tool', href: '/tools/profit-calculator' },
+  { label: 'Pricing, Free, Starter, Pro (₹299 / $9), Growth, Agency & Credit Packs', category: 'Plans', href: '/pricing' },
+  { label: 'Account & Credits, Sign in, manage plan & billing history', category: 'Account', href: '/account' },
+  { label: 'Tools hub, All 12 free seller tools & 4 workspaces', category: 'Hub', href: '/tools/' },
+  { label: 'Global profit, fee, and GST/VAT calculator (9 portals)', category: 'Tool', href: '/tools/profit-calculator' },
   { label: 'Image compliance checker & 1600px white resizer', category: 'Tool', href: '/tools/image-checker' },
   { label: 'HSN code finder & GST / VAT calculator', category: 'Tool', href: '/tools/hsn-gst-calculator' },
   { label: 'EAN-13 product barcode & SKU label generator', category: 'Tool', href: '/tools/barcode-generator' },
@@ -23,8 +24,9 @@ const ITEMS: CommandItem[] = [
   { label: 'Tags and keywords generator (Etsy 13 + Amazon bytes)', category: 'Tool', href: '/tools/tags-generator' },
   { label: 'SKU generator with duplicate check', category: 'Tool', href: '/tools/sku-generator' },
   { label: 'Listing score linter (0–100)', category: 'Tool', href: '/tools/listing-score' },
-  { label: 'Competitor compare and price band matrix', category: 'Tool', href: '/tools/competitor-compare' },
+  { label: 'Competitor compare (head-to-head 2 live URLs)', category: 'Tool', href: '/tools/competitor-compare' },
   { label: 'Character and UTF-8 byte counter', category: 'Tool', href: '/tools/character-counter' },
+  { label: 'All 9 marketplace rule guides', category: 'Marketplace', href: '/marketplaces/' },
   { label: 'Amazon listing rules and byte limits', category: 'Marketplace', href: '/marketplaces/amazon' },
   { label: 'Etsy listing rules and 13-tag guide', category: 'Marketplace', href: '/marketplaces/etsy' },
   { label: 'eBay 80-character title rules', category: 'Marketplace', href: '/marketplaces/ebay' },
@@ -33,12 +35,18 @@ const ITEMS: CommandItem[] = [
   { label: 'Flipkart India listing rules', category: 'Marketplace', href: '/marketplaces/flipkart' },
   { label: 'Meesho India listing rules', category: 'Marketplace', href: '/marketplaces/meesho' },
   { label: 'Shopee and Lazada listing rules', category: 'Marketplace', href: '/marketplaces/shopee' },
+  { label: 'Custom store & WooCommerce rules', category: 'Marketplace', href: '/marketplaces/custom' },
   { label: 'Seller guides and playbooks', category: 'Guides', href: '/guides/' },
+  { label: 'Who ListLift is for (solo sellers, D2C, agencies)', category: 'Info', href: '/solutions' },
+  { label: 'Why ListLift vs generic AI writers', category: 'Info', href: '/compare' },
+  { label: 'Billing support & plan activation', category: 'Support', href: '/contact' },
+  { label: 'Refund & cancellation policy', category: 'Support', href: '/refunds' },
 ];
 
 export default function CommandPalette() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -108,15 +116,28 @@ export default function CommandPalette() {
   const onInputKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      if (filtered.length === 0) return;
       setActiveIndex((i) => Math.min(filtered.length - 1, i + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      if (filtered.length === 0) return;
       setActiveIndex((i) => Math.max(0, i - 1));
     } else if (e.key === 'Enter' && filtered[activeIndex]) {
-      window.location.href = filtered[activeIndex].href;
-      closeDialog();
+      e.preventDefault();
+      const targetAnchor = listRef.current?.querySelectorAll<HTMLAnchorElement>('a')[activeIndex];
+      if (targetAnchor) {
+        targetAnchor.click();
+      } else {
+        window.location.href = filtered[activeIndex].href;
+        closeDialog();
+      }
     }
   };
+
+  useEffect(() => {
+    const activeEl = listRef.current?.children[activeIndex] as HTMLElement | undefined;
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, query]);
 
   return (
     <dialog
@@ -130,13 +151,17 @@ export default function CommandPalette() {
           ref={inputRef}
           type="search"
           class="input"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="cmd-listbox"
+          aria-activedescendant={filtered[activeIndex] ? `cmd-opt-${activeIndex}` : undefined}
           value={query}
           onInput={(e) => {
             setQuery((e.target as HTMLInputElement).value);
             setActiveIndex(0);
           }}
           onKeyDown={onInputKeyDown}
-          placeholder="Search"
+          placeholder="Search tools, marketplaces, or guides…"
           aria-label="Search tools and marketplaces"
         />
         <button type="button" class="btn btn-ghost btn-sm" onClick={closeDialog} aria-label="Close search">
@@ -145,12 +170,17 @@ export default function CommandPalette() {
       </div>
 
       <ul
+        id="cmd-listbox"
+        ref={listRef}
+        role="listbox"
+        data-lenis-prevent
         style={{
           listStyle: 'none',
           margin: 0,
           padding: '8px',
           maxHeight: '340px',
           overflowY: 'auto',
+          overscrollBehavior: 'contain',
         }}
       >
         {filtered.length === 0 ? (
@@ -159,10 +189,16 @@ export default function CommandPalette() {
           </li>
         ) : (
           filtered.map((item, idx) => (
-            <li key={item.href}>
+            <li
+              key={item.href}
+              id={`cmd-opt-${idx}`}
+              role="option"
+              aria-selected={idx === activeIndex}
+            >
               <a
                 href={item.href}
                 onClick={closeDialog}
+                onMouseEnter={() => setActiveIndex(idx)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',

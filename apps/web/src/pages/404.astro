@@ -1,0 +1,133 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRODUCT_COUNTS } from '../data/catalog';
+---
+
+<BaseLayout
+  title="Page Not Found (404)"
+  description="The page you requested could not be found. Jump into Listing Studio, 12 free seller tools, or marketplace rule guides."
+  canonicalPath="/404"
+  noindex={true}
+  minimalFooter={true}
+>
+  <div class="container page-shell nf-shell">
+    <header class="nf-head">
+      <div>
+        <span class="ll-label">404 / page not found</span>
+        <h1>This page moved out of the catalog.</h1>
+        <p>
+          The link may be old, or the listing was renamed. Search all {PRODUCT_COUNTS.freeBrowserTools} free
+          tools and {PRODUCT_COUNTS.marketplaces} marketplace rulebooks, or jump straight back into Listing Studio.
+        </p>
+        <div class="nf-actions">
+          <a href="/studio" class="btn btn-primary">Open Listing Studio</a>
+          <button type="button" class="btn btn-secondary" data-open-cmd>Search catalog</button>
+        </div>
+      </div>
+      <div class="nf-mark" aria-hidden="true">
+        <span class="mono">Error</span>
+        <strong>404</strong>
+        <span class="mono">Route not found</span>
+      </div>
+    </header>
+
+    <nav class="nf-index" aria-label="Useful destinations">
+      <a href="/studio" class="nf-row">
+        <span class="mono">01</span>
+        <span><strong>Listing Studio</strong><span>Photo to rule-checked listing across 9 channels.</span></span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a href="/tools/" class="nf-row">
+        <span class="mono">02</span>
+        <span><strong>{PRODUCT_COUNTS.freeBrowserTools} free seller tools</strong><span>Profit math, byte counters, image resizing, and barcode labels.</span></span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a href="/marketplaces/" class="nf-row">
+        <span class="mono">03</span>
+        <span><strong>Marketplace rule ledger</strong><span>Title caps, UTF-8 budgets, and claim rules for every channel.</span></span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </nav>
+  </div>
+</BaseLayout>
+
+<style>
+  .nf-shell { max-width: 980px; padding-top: var(--space-8); }
+  .nf-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  @media (min-width: 860px) {
+    .nf-head {
+      grid-template-columns: minmax(0, 1fr) 260px;
+      align-items: end;
+      gap: 56px;
+    }
+  }
+  .nf-head h1 {
+    margin: 18px 0 14px;
+    max-width: 14ch;
+    font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+    line-height: 0.99;
+    letter-spacing: -0.04em;
+  }
+  .nf-head p {
+    margin: 0;
+    max-width: 54ch;
+    font-size: 15.5px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .nf-mark {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px;
+    background: var(--obsidian);
+    color: #f4f1e7;
+  }
+  .nf-mark .mono {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(244, 241, 231, 0.48);
+  }
+  .nf-mark strong {
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 8vw, 6.5rem);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: #ff9478;
+  }
+
+  .nf-index { border-top: 1px solid var(--border-strong); margin-top: 40px; }
+  .nf-row {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 22px;
+    gap: 12px;
+    align-items: start;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .nf-row .mono { font-size: 9px; color: var(--muted); padding-top: 4px; }
+  .nf-row > span:nth-child(2) { display: flex; flex-direction: column; gap: 4px; }
+  .nf-row strong { font-size: 15px; font-weight: 500; }
+  .nf-row > span:nth-child(2) span { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+  .nf-row > span:last-child { color: var(--muted); }
+  @media (hover: hover) and (pointer: fine) {
+    .nf-row:hover { background: var(--bg-hover); }
+    .nf-row:hover strong { color: var(--primary-text); }
+    .nf-row:hover > span:last-child { transform: translateX(3px); }
+  }
+</style>

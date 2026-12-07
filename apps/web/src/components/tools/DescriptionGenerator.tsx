@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { getAllMarketplaceSkills, type MarketplaceId } from '@listlift/skills';
 import MarketplaceLogo from '../lift/MarketplaceLogo';
 import { generateDescriptionAndBullets, type DescriptionGenerateResult } from '@listlift/core';
@@ -23,6 +23,13 @@ export default function DescriptionGenerator() {
   const [result, setResult] = useState<DescriptionGenerateResult | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
+  useEffect(() => {
+    try {
+      const m = new URLSearchParams(window.location.search).get('m') as MarketplaceId | null;
+      if (m && SKILLS.some((s) => s.marketplace === m)) setMarketplace(m);
+    } catch {}
+  }, []);
+
   const runGenerate = async (e: Event) => {
     e.preventDefault();
     const typed = productName.trim();
@@ -32,7 +39,12 @@ export default function DescriptionGenerator() {
     }
     setError(null);
     setLoading(true);
-    const keyFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
+    const keyFeatures = featuresText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 10)
+      .map((s) => s.slice(0, 155));
 
     try {
       const res = await apiFetch('/api/v1/generate', {
@@ -127,7 +139,7 @@ export default function DescriptionGenerator() {
           ))}
         </div>
 
-        <QuickPhotoBar photo={photo} onChange={setPhoto} />
+        <QuickPhotoBar photo={photo} onChange={setPhoto} disabled={loading} />
 
         <div class="field">
           <label for="dg-name">Product name (optional if photo uploaded)</label>
@@ -178,7 +190,21 @@ export default function DescriptionGenerator() {
           </p>
         ) : (
           <>
-            {engineUsed && <span class="badge badge-pass" style={{ width: 'fit-content' }}>{engineUsed}</span>}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              {engineUsed && <span class="badge badge-pass" style={{ width: 'fit-content' }}>{engineUsed}</span>}
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                onClick={() =>
+                  copy(
+                    `${result.shortDescription}\n\n${result.bullets.map((b) => `• ${b}`).join('\n')}\n\n${result.longDescription}`,
+                    'all',
+                  )
+                }
+              >
+                {copied === 'all' ? 'Copied all!' : 'Copy all'}
+              </button>
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>Short Description</strong>
               <button type="button" class="btn btn-secondary btn-sm" onClick={() => copy(result.shortDescription, 'short')}>

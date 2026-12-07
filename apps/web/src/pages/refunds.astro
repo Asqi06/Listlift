@@ -2,12 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const lastUpdated = 'November 2026';
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
 
 const webPageSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
   name: 'Refund & Cancellation Policy | ListLift',
-  url: 'https://listlift.com/refunds',
+  url: `${origin}/refunds`,
   dateModified: '2026-11-22',
   description:
     'ListLift Refund & Cancellation Policy: 1-click subscription cancellation anytime, 7-day first-time subscriber refund window, and clear processing timeline.',
@@ -25,36 +26,32 @@ const webPageSchema = {
       <a href="/">Home</a><span>/</span><span aria-current="page">Refund &amp; Cancellation Policy</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 16px;">
-      <div style="display: flex; flex-direction: column; gap: 6px;">
-        <span class="bento-kicker">Last updated {lastUpdated}</span>
-        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">Refund and cancellation policy</h1>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
-          Test Listing Studio and 16 free tools before subscribing. Paid plans carry clear cancellation and 7-day refund terms.
-        </p>
-      </div>
-    </section>
+    <header class="legal-head">
+      <span class="ll-label">Last updated {lastUpdated}</span>
+      <h1>Refund and cancellation policy</h1>
+      <p>Test Listing Studio and 12 free tools before subscribing. Paid plans carry clear cancellation and 7-day refund terms.</p>
+    </header>
 
-    <div class="bento-grid" style="margin-bottom: 20px;">
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">1-click cancellation</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">Cancel anytime before renewal; access continues through your paid period.</span>
+    <div class="legal-facts">
+      <div class="legal-fact">
+        <strong>1-click cancellation</strong>
+        <span>Cancel anytime before renewal; access continues through your paid period.</span>
       </div>
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">7-day refund window</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">Eligible for first-time subscribers with fewer than 15 generations used.</span>
+      <div class="legal-fact">
+        <strong>7-day refund window</strong>
+        <span>Eligible for first-time subscribers with fewer than 15 generations used.</span>
       </div>
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">Score 85+ guarantee</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">Listings scoring below 85 on a paid run qualify for credit restoration.</span>
+      <div class="legal-fact">
+        <strong>Score 85+ guarantee</strong>
+        <span>Listings scoring below 85 on a paid run qualify for credit restoration.</span>
       </div>
     </div>
 
-    <div class="bento-tile legal-body">
+    <div class="legal-body">
       <section>
         <h2>1. Subscription Cancellation (Cancel Anytime)</h2>
         <p>
-          You can cancel your Pro or Business subscription at any time with one click from your account dashboard or billing portal before your next billing date.
+          You can cancel your Starter, Pro, Growth, or Agency subscription at any time with one click from your <a href="/account">Account dashboard</a> before your next billing date.
         </p>
         <p>
           After canceling, you will not be charged again, and your paid access continues until the end of your current paid billing period.
@@ -90,7 +87,7 @@ const webPageSchema = {
           <li>Email <a href="mailto:support@listlift.com">support@listlift.com</a> (or use our <a href="/contact">Contact page</a>) with the subject line <code>Refund Request</code>.</li>
           <li>Include the email address used at checkout, your order/invoice ID, and a brief note on what went wrong.</li>
           <li><strong>Response time:</strong> Our team reviews and replies within <strong>24 to 48 business hours</strong>.</li>
-          <li><strong>Processing time:</strong> Approved refunds are issued immediately through our payment processor (Paddle, Lemon Squeezy, Stripe, or Razorpay) and typically appear on your statement within <strong>5 to 10 business days</strong> depending on your bank.</li>
+          <li><strong>Processing time:</strong> Approved refunds are issued immediately through our payment processor (Razorpay) and typically appear on your statement within <strong>5 to 10 business days</strong> depending on your bank.</li>
         </ol>
       </section>
 
@@ -104,56 +101,3 @@ const webPageSchema = {
     </div>
   </article>
 </BaseLayout>
-
-<style>
-  .legal-shell {
-    padding-top: var(--space-8);
-    max-width: 820px;
-  }
-  .legal-header {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    margin-bottom: var(--space-6);
-  }
-  .legal-header h1 {
-    margin: 0;
-  }
-  .legal-intro {
-    margin: 0;
-    font-size: 1.02rem;
-    line-height: 1.65;
-  }
-  .legal-body {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    padding: clamp(20px, 3vw, 34px);
-    font-size: 1rem;
-    line-height: 1.7;
-  }
-  .legal-body h2 {
-    margin: 0 0 10px;
-    font-size: 1.22rem;
-  }
-  .legal-body p {
-    margin: 0 0 10px;
-    color: var(--text-muted);
-  }
-  .legal-body p:last-child {
-    margin-bottom: 0;
-  }
-  .legal-body ul,
-  .legal-body ol {
-    margin: 0 0 10px;
-    padding-left: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    color: var(--text-muted);
-  }
-  .legal-body strong {
-    color: var(--text);
-  }
-</style>

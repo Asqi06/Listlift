@@ -17,7 +17,7 @@ const SLIDES: readonly ChannelSlide[] = [
     id: 'flipkart',
     name: 'Flipkart',
     titleLimit: '182 / 200 chars',
-    title: 'Handloom Pure Cotton Straight Kurta for Men — Indigo Block Print, Full Sleeve',
+    title: 'Handloom Pure Cotton Straight Kurta for Men, Indigo Block Print, Full Sleeve',
     bullets: [
       '100% breathable cotton woven in Jaipur, gentle hand wash',
       'Mandarin collar with coconut-shell buttons and two side pockets',
@@ -45,7 +45,7 @@ const SLIDES: readonly ChannelSlide[] = [
     id: 'meesho',
     name: 'Meesho',
     titleLimit: '134 / 150 chars',
-    title: 'Men Pure Cotton Indigo Hand Block Printed Straight Kurta — Festive & Daily Wear',
+    title: 'Men Pure Cotton Indigo Hand Block Printed Straight Kurta, Festive & Daily Wear',
     bullets: [
       'Short mobile-first catalog name under the 150-character cap',
       'Fabric, sleeve, pattern, and net quantity formatted for single-catalog upload',
@@ -59,7 +59,7 @@ const SLIDES: readonly ChannelSlide[] = [
     id: 'shopify',
     name: 'Shopify',
     titleLimit: '64 / 70 SEO chars',
-    title: 'Indigo Handloom Cotton Kurta — Breathable Block Print',
+    title: 'Indigo Handloom Cotton Kurta, Breathable Block Print',
     bullets: [
       'Clean storefront title paired with scannable HTML product body',
       'Search engine meta title and meta description under 160 chars',

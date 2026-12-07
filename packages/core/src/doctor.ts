@@ -151,7 +151,7 @@ export function diagnoseAndHealListing(input: ListingDoctorInput): ListingDoctor
     category: 'General',
     material: input.material ?? '',
     sizeOrQuantity: input.sizeOrQuantity ?? '',
-    audienceOrUseCase: 'Everyday Use & Gifting',
+    audienceOrUseCase: '',
     hardFacts: bullets
       .map((b) => sanitizeCopyText(b, skill.banned_patterns, { stripPromoSymbols: true }))
       .filter((b) => b.length >= 20 && b.split(/\s+/).length >= 3)

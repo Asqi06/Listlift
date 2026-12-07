@@ -41,9 +41,16 @@ export default function CrossListConverter() {
     ? activePreviewMarket
     : (targetMarkets[0] ?? 'amazon');
 
+  const rawDataRowCount = useMemo(() => {
+    if (!csvText.trim()) return 0;
+    const lines = csvText.trim().split(/\r?\n/).filter((l) => l.trim().length > 0);
+    return Math.max(0, lines.length - 1);
+  }, [csvText]);
+
   const handleFileUpload = async (file: File) => {
     const text = await file.text();
     setCsvText(text);
+    if (fileRef.current) fileRef.current.value = '';
     showToast(`Loaded ${file.name}`);
   };
 
@@ -100,7 +107,7 @@ export default function CrossListConverter() {
                 class="btn btn-ghost btn-sm"
                 onClick={() => {
                   setCsvText('');
-                  showToast('Cleared CSV — paste or upload your own file');
+                  showToast('Cleared CSV, paste or upload your own file');
                 }}
               >
                 Clear
@@ -150,6 +157,19 @@ export default function CrossListConverter() {
         </div>
       </div>
 
+      {/* Validation or Large-CSV notices */}
+      {csvText.trim().length > 0 && (!result || result.totalRows === 0) && (
+        <div class="card" style={{ borderColor: 'var(--danger)', background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: '13px' }}>
+          No valid product rows detected. Ensure your CSV has a header row with a title column (e.g. <code>Title</code>, <code>item_name</code>, or <code>Product Name</code>) and at least 1 product row.
+        </div>
+      )}
+
+      {rawDataRowCount > 500 && (
+        <div class="card" style={{ borderColor: 'var(--warn)', background: 'var(--warning-soft)', color: 'var(--warn)', fontSize: '13px' }}>
+          Your CSV has {rawDataRowCount} rows. Cross-List processes up to the first 500 SKUs per batch cleanly in-browser.
+        </div>
+      )}
+
       {/* Live Converted Output & Per-Marketplace Downloads */}
       {result && result.totalRows > 0 && (
         <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -157,6 +177,9 @@ export default function CrossListConverter() {
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
               <span class="badge badge-pass mono">Detected: {result.detectedSource.toUpperCase()} CSV</span>
               <span class="badge badge-neutral mono">{result.totalRows} SKUs × {targetMarkets.length} channels = {result.totalRows * targetMarkets.length} listings</span>
+              {result.totalRows > 25 && (
+                <span class="badge badge-neutral mono">Showing first 25 of {result.totalRows} rows (CSV exports all {result.totalRows})</span>
+              )}
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -221,7 +244,17 @@ export default function CrossListConverter() {
                         {target.tags.slice(0, 4).join(', ')}
                       </td>
                       <td>
-                        <span class="badge badge-pass mono">{target.score.score}/100</span>
+                        <span
+                          class={
+                            target.score.score >= 85
+                              ? 'badge badge-pass mono'
+                              : target.score.score >= 65
+                                ? 'badge badge-warn mono'
+                                : 'badge badge-fail mono'
+                          }
+                        >
+                          {target.score.score}/100
+                        </span>
                       </td>
                     </tr>
                   );

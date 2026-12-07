@@ -4,74 +4,262 @@ import { PRODUCT_COUNTS } from '../data/catalog';
 
 const principles = [
   {
+    index: '01',
     title: 'Built for real marketplace rules',
-    body: `Instead of generic copy you still have to trim by hand, ListLift formats titles, bullets, and search terms directly for ${PRODUCT_COUNTS.marketplaces} portals, including Flipkart 200-char, Meesho 150-char, Amazon 250-byte UTF-8, and Etsy 13×20-char tags.`,
+    body: `Instead of generic copy you still trim by hand, ListLift formats titles, bullets, and search terms for ${PRODUCT_COUNTS.marketplaces} portals, including Flipkart 200 characters, Meesho 150 characters, Amazon 250 UTF-8 bytes, and Etsy 13 tags of 20 characters.`,
   },
   {
+    index: '02',
     title: 'Fills your seller form in one click',
-    body: `Most listing tools stop at copy-paste. Our ${PRODUCT_COUNTS.extensionSizeKb} KB Chrome/Edge Auto-Fill extension fills matched inputs directly inside your logged-in portal tab without storing passwords or touching payment fields.`,
+    body: `Most listing tools stop at copy-paste. The ${PRODUCT_COUNTS.extensionSizeKb} KB Chrome and Edge Auto-Fill extension fills matched inputs inside your logged-in portal tab without storing passwords or touching payment fields.`,
   },
   {
+    index: '03',
     title: 'India-first and global together',
-    body: `HSN & GST slabs, Indian marketplaces (Flipkart, Meesho, Amazon.in), and global channels (Shopify, Etsy, eBay, Walmart, Shopee) live in one workspace across ${PRODUCT_COUNTS.languages} languages.`,
+    body: `HSN and GST slabs, Indian marketplaces (Flipkart, Meesho, Amazon.in), and global channels (Shopify, Etsy, eBay, Walmart, Shopee) live in one workspace across ${PRODUCT_COUNTS.languages} languages.`,
   },
   {
-    title: '14-day free trial before you decide',
-    body: `Test ${PRODUCT_COUNTS.freeDailyRuns} generations a day for 14 days alongside all ${PRODUCT_COUNTS.freeBrowserTools} browser seller utilities with no credit card required.`,
+    index: '04',
+    title: 'Free before you decide',
+    body: `Run ${PRODUCT_COUNTS.freeDailyRuns} generations a day on the free tier alongside all ${PRODUCT_COUNTS.freeBrowserTools} browser seller utilities. No credit card and no sales call are required to test the core job.`,
   },
+];
+
+const deliverables = [
+  { label: 'Title', value: 'Checked against each portal character cap' },
+  { label: 'Highlights', value: 'Buyer facts, not unsupported superlatives' },
+  { label: 'Search terms', value: 'Deduplicated UTF-8 bytes inside channel budget' },
+  { label: 'Tags', value: 'Etsy 13 tags, each inside 20 characters' },
+  { label: 'Pricing', value: 'HSN/GST and margin fields for India and export' },
+  { label: 'Portal fill', value: 'Matched inputs, password fields skipped, 1-click Undo' },
 ];
 ---
 
 <BaseLayout
   title="Why Sellers Choose ListLift for 9 Marketplaces"
-  description="Compare how ListLift handles exact limits for 9 marketplaces, 1-click Auto-Fill with zero passwords, 12 free tools, and a 14-day free trial."
+  description="Compare how ListLift handles exact limits for 9 marketplaces, 1-click Auto-Fill with zero passwords, 12 free tools, and a free tier."
   canonicalPath="/compare"
 >
   <div class="container page-shell">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><span>/</span><span aria-current="page">Why ListLift</span>
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Why ListLift</span>
     </nav>
 
-    <header class="ap-page-head" data-hero-in>
-      <span class="chip">Why ListLift</span>
-      <h1>Less rewriting. Faster publishing.</h1>
-      <p>
-        ListLift focuses on the parts of listing that actually slow sellers down: exact portal limits, clean buyer facts, and getting copy into your seller form without manual typing.
-      </p>
+    <header class="cmp-head">
+      <div>
+        <span class="ll-label">Why ListLift</span>
+        <h1>Less rewriting. More publishing.</h1>
+        <p>
+          ListLift focuses on the parts of listing that actually slow sellers down: exact portal limits,
+          clean buyer facts, and getting copy into your seller form without manual typing.
+        </p>
+      </div>
+      <a href="/studio" class="btn btn-ink cmp-head-cta">Test one photo</a>
     </header>
 
-    <div class="ap-inc-grid" data-stagger>
-      {principles.map((p) => (
-        <article class="ll-surface ap-inc-item">
-          <h3>{p.title}</h3>
-          <p>{p.body}</p>
-        </article>
-      ))}
-    </div>
-
-    <div class="ll-surface cmp-cta" data-reveal>
-      <div>
-        <h2>Test it on one of your own photos.</h2>
-        <p class="muted">14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations per day &middot; No card required.</p>
+    <section class="cmp-principles" aria-label="How ListLift differs">
+      <div class="cmp-principles-head">
+        <span class="mono">The operating differences</span>
+        <span class="mono">Measured, not promised</span>
       </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-        <a href="/studio" class="btn btn-primary">Start 14-day free trial</a>
+      <div class="cmp-rows" data-stagger>
+        {principles.map((p) => (
+          <article class="cmp-row">
+            <span class="mono cmp-index">{p.index}</span>
+            <h2>{p.title}</h2>
+            <p>{p.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="cmp-ledger" aria-labelledby="cmp-ledger-heading">
+      <div class="cmp-ledger-copy">
+        <span class="ll-label">One run</span>
+        <h2 id="cmp-ledger-heading">What one product photo produces.</h2>
+        <p>
+          The output is a set of channel-ready fields, not a paragraph you still have to reshape. Every
+          value is tied to a real marketplace rule.
+        </p>
+        <a href="/tools/character-counter" class="inline-link">Check a byte count yourself <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="cmp-spec">
+        {deliverables.map((item, i) => (
+          <div class="cmp-spec-row">
+            <span class="mono cmp-spec-index">{String(i + 1).padStart(2, '0')}</span>
+            <span class="cmp-spec-label">{item.label}</span>
+            <span class="cmp-spec-value">{item.value}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="cmp-cta">
+      <div>
+        <span class="mono">No card required</span>
+        <h2>Test it on one of your own photos.</h2>
+        <p>{PRODUCT_COUNTS.freeDailyRuns} free generations a day. All {PRODUCT_COUNTS.freeBrowserTools} browser tools included.</p>
+      </div>
+      <div class="cmp-cta-actions">
+        <a href="/studio" class="btn btn-primary">Open Listing Studio</a>
         <a href="/pricing" class="btn btn-secondary">See plans</a>
       </div>
-    </div>
+    </section>
   </div>
 </BaseLayout>
 
 <style>
+  .cmp-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  @media (min-width: 860px) {
+    .cmp-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 48px;
+    }
+  }
+  .cmp-head h1 {
+    margin: 16px 0 14px;
+    max-width: 15ch;
+    font-size: clamp(2.9rem, 5.8vw, 4.8rem);
+    line-height: 0.99;
+    letter-spacing: -0.04em;
+  }
+  .cmp-head p {
+    margin: 0;
+    max-width: 56ch;
+    font-size: 16px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .cmp-head-cta { white-space: nowrap; }
+
+  .cmp-principles { margin-top: 54px; }
+  .cmp-principles-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .cmp-principles-head .mono {
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cmp-rows { display: flex; flex-direction: column; }
+  .cmp-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 860px) {
+    .cmp-row {
+      grid-template-columns: 52px 280px minmax(0, 1fr);
+      gap: 32px;
+      padding: 28px 0;
+    }
+  }
+  .cmp-index { padding-top: 4px; font-size: 10.5px; color: var(--primary-text); }
+  .cmp-row h2 { margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.02em; }
+  .cmp-row p {
+    margin: 0;
+    max-width: 64ch;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .cmp-ledger {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    margin-top: 64px;
+    padding: 30px 26px;
+    border-radius: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .cmp-ledger {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 56px;
+      padding: 40px 36px;
+    }
+  }
+  .cmp-ledger-copy h2 {
+    margin: 14px 0 12px;
+    max-width: 16ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .cmp-ledger-copy p {
+    margin: 0 0 16px;
+    max-width: 42ch;
+    font-size: 14px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--primary-text);
+  }
+  .inline-link span { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover span { transform: translateX(3px); }
+  }
+
+  .cmp-spec { border-top: 1px solid var(--border-strong); }
+  .cmp-spec-row {
+    display: grid;
+    grid-template-columns: 26px 100px minmax(0, 1fr);
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: baseline;
+  }
+  .cmp-spec-index { font-size: 9px; color: var(--muted); }
+  .cmp-spec-label { font-size: 12.5px; font-weight: 500; color: var(--text); }
+  .cmp-spec-value { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+
   .cmp-cta {
-    margin-top: 48px;
-    padding: 32px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
+    gap: 20px 32px;
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border-strong);
   }
-  .cmp-cta h2 { margin: 0 0 6px; font-size: 26px; }
-  .cmp-cta p { margin: 0; font-size: 15px; }
+  .cmp-cta .mono {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cmp-cta h2 {
+    margin: 8px 0 6px;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+    letter-spacing: -0.03em;
+  }
+  .cmp-cta p { margin: 0; font-size: 13.5px; color: var(--text-secondary); }
+  .cmp-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 </style>

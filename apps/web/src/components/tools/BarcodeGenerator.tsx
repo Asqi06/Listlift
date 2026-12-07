@@ -29,16 +29,27 @@ function computeEan13(rawDigits: string): { code: string; bits: string } {
   return { code: full, bits };
 }
 
+function xmlEscape(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export default function BarcodeGenerator() {
   const [digits, setDigits] = useState('890123456789');
   const [skuLabel, setSkuLabel] = useState('SOL-CND-LAV-8OZ');
   const [mrpText, setMrpText] = useState('MRP ₹499 (Incl. of all taxes)');
+  const [copiedEan, setCopiedEan] = useState(false);
 
-  const ean = useMemo(() => computeEan13(digits), [digits]);
+  const cleanDigits = digits.replace(/\D/g, '');
+  const isComplete = cleanDigits.length === 12;
+  const ean = useMemo(() => computeEan13(cleanDigits), [cleanDigits]);
 
   const svgMarkup = useMemo(() => {
     const barW = 2;
-    const quiet = 16;
+    const quiet = 22; // 11-module quiet zone for GS1 compliance
     const width = ean.bits.length * barW + quiet * 2;
     const height = 118;
     const rects: string[] = [];
@@ -48,12 +59,14 @@ export default function BarcodeGenerator() {
         rects.push(`<rect x="${quiet + i * barW}" y="22" width="${barW}" height="${isGuard ? 66 : 58}" fill="#111111" />`);
       }
     }
+    const safeSku = xmlEscape(skuLabel.slice(0, 34));
+    const safeMrp = xmlEscape(mrpText.slice(0, 42));
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="100%" height="100%" fill="#FFFFFF" />
-  <text x="${width / 2}" y="15" text-anchor="middle" font-family="monospace" font-size="10" font-weight="600" fill="#111111">${skuLabel.replace(/[<>&]/g, '')}</text>
+  <text x="${width / 2}" y="15" text-anchor="middle" font-family="monospace" font-size="10" font-weight="600" fill="#111111">${safeSku}</text>
   ${rects.join('')}
   <text x="${width / 2}" y="98" text-anchor="middle" font-family="monospace" font-size="13" letter-spacing="2" fill="#111111">${ean.code}</text>
-  <text x="${width / 2}" y="112" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#444444">${mrpText.replace(/[<>&]/g, '')}</text>
+  <text x="${width / 2}" y="112" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#444444">${safeMrp}</text>
 </svg>`;
   }, [ean, skuLabel, mrpText]);
 
@@ -67,6 +80,40 @@ export default function BarcodeGenerator() {
     URL.revokeObjectURL(url);
   };
 
+  const downloadPng = () => {
+    const img = new Image();
+    const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    img.onload = () => {
+      const scale = 3;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = `barcode-${ean.code}.png`;
+        a.click();
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
+  };
+
+  const copyEan = async () => {
+    try {
+      await navigator.clipboard.writeText(ean.code);
+      setCopiedEan(true);
+      setTimeout(() => setCopiedEan(false), 1600);
+    } catch {}
+  };
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', alignItems: 'start' }}>
       <div class="card-elevated" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -75,26 +122,40 @@ export default function BarcodeGenerator() {
           <input
             id="bc-num"
             class="input mono"
-            maxLength={13}
+            maxLength={12}
             value={digits}
             onInput={(e) => setDigits((e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 12))}
           />
-          <span class="meta mono">Valid EAN-13: {ean.code}</span>
+          {isComplete ? (
+            <span class="badge badge-pass mono" style={{ width: 'fit-content' }}>Valid EAN-13: {ean.code}</span>
+          ) : (
+            <span class="badge badge-warn" style={{ width: 'fit-content' }}>
+              Enter all 12 digits ({cleanDigits.length}/12), preview zero-padded until complete
+            </span>
+          )}
         </div>
 
         <div class="field">
-          <label for="bc-sku">Top SKU / product label</label>
-          <input id="bc-sku" class="input mono" value={skuLabel} onInput={(e) => setSkuLabel((e.target as HTMLInputElement).value)} />
+          <label for="bc-sku">Top SKU / product label (max 34 chars)</label>
+          <input id="bc-sku" class="input mono" maxLength={34} value={skuLabel} onInput={(e) => setSkuLabel((e.target as HTMLInputElement).value)} />
         </div>
 
         <div class="field">
-          <label for="bc-mrp">Bottom MRP / price line (optional)</label>
-          <input id="bc-mrp" class="input" value={mrpText} onInput={(e) => setMrpText((e.target as HTMLInputElement).value)} />
+          <label for="bc-mrp">Bottom MRP / price line (optional, max 42 chars)</label>
+          <input id="bc-mrp" class="input" maxLength={42} value={mrpText} onInput={(e) => setMrpText((e.target as HTMLInputElement).value)} />
         </div>
 
-        <button type="button" class="btn btn-primary" onClick={downloadSvg}>
-          Download print-ready SVG label
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" class="btn btn-primary" onClick={downloadSvg} disabled={!isComplete}>
+            Download SVG
+          </button>
+          <button type="button" class="btn btn-secondary" onClick={downloadPng} disabled={!isComplete}>
+            Download PNG
+          </button>
+          <button type="button" class="btn btn-ghost" onClick={copyEan} disabled={!isComplete}>
+            {copiedEan ? 'Copied EAN!' : 'Copy EAN-13'}
+          </button>
+        </div>
       </div>
 
       <div class="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', justifyContent: 'center', minHeight: '240px' }}>

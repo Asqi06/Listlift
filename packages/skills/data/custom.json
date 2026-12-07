@@ -11,26 +11,27 @@
   ],
   "fields": {
     "title": {
-      "label": "Product H1 Title",
+      "label": "Product Title (title / structured_title)",
       "min": 20,
-      "max": 120,
+      "max": 150,
       "recommended_max": 70,
       "required": true,
-      "notes": "Front-load primary buyer keyword + key spec; keep under 70 chars for clean Google Shopping, collection grid, and mobile display."
+      "notes": "Formula: [Brand] + [Gender/Age Group] + [Product Type/Design Name] + [Primary Material/Finish] + [Key Attribute/Color/Size]. Max 150 chars; front-load crucial search keywords in the first 70 chars for mobile screens. Map AI titles to structured_title with digital_source_type=trained_algorithmic_media."
     },
     "description": {
-      "label": "Product Description",
+      "label": "Product Description (description / structured_description)",
       "min": 120,
-      "max": 4000,
+      "max": 5000,
+      "recommended_max": 1000,
       "required": true,
-      "notes": "Natural, human-readable product copy answering buyer questions (fit, material, use-case, care) with Schema.org Product-ready clarity."
+      "notes": "500 to 1,000 chars recommended (max 5,000). Begin with a clear 2-sentence summary (what it is + who it is for), followed by sections for build material, fit, dimensions, styling tips, and care instructions. Map AI descriptions to structured_description with digital_source_type=trained_algorithmic_media."
     },
     "bullets": {
-      "label": "Key Highlights",
-      "count_max": 5,
-      "each_max": 180,
-      "required": false,
-      "notes": "3-5 concrete, scannable highlights above the fold."
+      "label": "Product Highlights (product_highlight)",
+      "count_max": 6,
+      "each_max": 150,
+      "required": true,
+      "notes": "4 to 6 concise bullet points (under 150 characters each) focusing on unique selling features, durability, and key materials."
     },
     "tags": {
       "label": "Collection Tags / Keywords",
@@ -59,79 +60,82 @@
     "miracle cure",
     "100% free",
     "best in the world",
-    "FDA approved"
+    "FDA approved",
+    "free shipping",
+    "best price",
+    "best seller",
+    "lowest price"
   ],
-  "style_notes": "Built for WooCommerce, Magento, BigCommerce, Webflow, Wix, Squarespace, and custom D2C stores. Prioritizes Google Organic Search, Google Shopping, and AI Overview clarity: clean H1 (<=70c), URL slug, <=60c SEO title, <=155c meta description, and Schema-ready specs.",
-  "export_template": "custom_d2c_csv",
+  "style_notes": "Built for Custom D2C Websites, Google Search, Shopping Ads, and Free Listings. Enforces Google Merchant Center optimization: [Brand] + [Gender/Age Group] + [Product Type] + [Material/Finish] + [Color/Size] title (<=150c, 70c mobile fold), 500-1000c structured description, 4-6 highlights (<=150c), product_detail pairs, google_product_category, product_type, brand/gtin/mpn/identifier_exists, variant & apparel attributes, and digital_source_type=trained_algorithmic_media.",
+  "export_template": "custom_gmc_d2c_csv",
   "algorithm": {
-    "name": "Google Organic Search + Google Merchant Center + AI Overviews",
+    "name": "Google Search, Shopping Ads & Merchant Center Free Listings",
     "ranking_signals": [
-      "Exact intent match across SEO Meta Title (<=60c), Product H1 (<=70c), and clean URL slug",
-      "Compelling Meta Description (120-155c) maximizing organic search CTR",
-      "Structured Schema.org Product facts (Brand, Material, Size, Color, SKU, Availability, Care) for Google Shopping & AI Search",
-      "Helpful, unique non-duplicate product copy answering pre-purchase buyer questions",
-      "Fast-loading optimized images with descriptive Alt Text"
+      "Structured Title ([Brand] + [Gender/Age Group] + [Product Type] + [Material] + [Key Attribute/Color/Size]) <=150c with first 70c mobile fold",
+      "500-1000c Structured Description: 2-sentence summary + Build Material, Fit, Dimensions, Styling Tips & Care Instructions",
+      "4-6 Product Highlights (<150c each) + key-value product_detail attributes + digital_source_type=trained_algorithmic_media",
+      "2-3+ level google_product_category, breadcrumb product_type, brand/gtin/mpn/identifier_exists, and full apparel/variant attributes (gender, age_group, color, material, condition, size, size_type, size_system, item_group_id)"
     ],
-    "mobile_fold_chars": 60
+    "mobile_fold_chars": 70
   },
   "title_formula": {
-    "pattern": "Primary Product Keyword + Key Material/Spec + Size/Variant (Brand optional at start or in SEO Title)",
-    "separator": "single space or clean hyphen",
-    "casing": "Clean Title Case (human-readable, zero keyword stuffing)",
-    "front_load_rule": "Front-load the primary buyer search term and defining spec inside 60-70 characters so both your page H1 and Google Shopping title read cleanly.",
-    "example_good": "Insulated Stainless Steel Water Bottle 750ml, Matte Black",
-    "example_bad": "Best Insulated Water Bottle Stainless Steel Flask Thermos Gym Travel Bottle Cheap Free Shipping"
+    "pattern": "[Brand] + [Gender/Age Group] + [Product Type/Design Name] + [Primary Material/Finish] + [Key Attribute/Color/Size]",
+    "separator": "single space or comma",
+    "casing": "Clean Title Case (NEVER ALL CAPS, no promotional claims, no store links, no decorative symbols)",
+    "front_load_rule": "Front-load the most crucial search keywords in the first 70 characters so they remain visible on mobile screens before truncation (max 150 chars total).",
+    "example_good": "KalaVastra Women Indigo Handloom Cotton Straight Kurta, Pure Cotton, Size M",
+    "example_bad": "BEST SELLER KURTA FREE SHIPPING!!! www.mystore.com *HOT DEAL*"
   },
   "keyword_strategy": {
-    "primary_placement": "SEO Meta Title (<=60c), Product H1 (<=70c), clean URL slug, and opening sentence",
-    "secondary_placement": "3-5 Above-the-Fold Highlights, Meta Description (<=155c), and Image Alt Text",
-    "long_tail_placement": "Detailed Description, Use-Case/FAQ answers, and structured Collection/Filter Tags",
-    "repeat_policy": "Write naturally for real buyers and semantic search; never stuff repeated keywords into H1, URL, or meta tags."
+    "primary_placement": "First 70 chars of Product Title (structured_title), SEO Meta Title (<=60c), clean URL slug, and opening 2-sentence summary",
+    "secondary_placement": "4-6 Product Highlights (product_highlight <=150c), structured product_detail pairs, and Meta Description (<=155c)",
+    "long_tail_placement": "Build Material / Fit / Dimensions / Styling Tips / Care Instructions sections and Google product_type hierarchy",
+    "repeat_policy": "Write naturally without ALL CAPS, keyword stuffing, promotional claims, store links, or decorative symbols."
   },
   "bullets_format": {
-    "style": "Scannable above-the-fold highlights pairing benefit with concrete specification",
+    "style": "4 to 6 concise Product Highlights (product_highlight) under 150 chars each focusing on unique selling features, durability, and key materials",
     "ideal_count": 5,
-    "lead_in_pattern": "Key Benefit: Specific material, dimension, or functional proof (<=160 chars each).",
+    "lead_in_pattern": "Unique Feature & Material Proof: Durability or build detail strictly under 150 chars.",
     "rules": [
-      "Answer the top 5 buyer questions before they scroll (benefit, material, dimensions, use-case, care)",
-      "Keep phrasing crisp, concrete, and authentic to a D2C brand",
-      "Use consistent metric/imperial units for your target market"
+      "Generate 4 to 6 concise bullet points strictly under 150 characters each",
+      "Focus on unique selling features, durability, and concrete key materials",
+      "Pair with structured product_detail Section / Attribute Name / Attribute Value pairs"
     ]
   },
   "description_format": {
     "structure": [
-      "Concise 2-sentence above-the-fold overview with primary keyword and buyer benefit",
-      "3-5 scannable Key Highlights",
-      "Schema-ready Specifications (Material, Color/Finish, Dimensions/Capacity, Pack Contents, Care)",
-      "Use-case & FAQ reassurance answering fit, gifting, or maintenance questions"
+      "Clear 2-sentence summary describing what the item is and who it is for",
+      "Build Material & Durability detailing fabric, finish, or construction",
+      "Fit & Dimensions explaining sizing, proportions, and pack contents",
+      "Styling Tips & Care Instructions for everyday wear and longevity"
     ],
-    "first_160_rule": "Include the product name, main material, and core buyer value in the opening 155 characters for rich snippet extraction.",
+    "first_160_rule": "Open with a crisp 2-sentence summary naming the product, who it is for, material, and core use inside 155 characters; keep total length 500-1000 characters recommended (max 5000).",
     "rich_modules": [
-      "JSON-LD Product + FAQPage Structured Data block",
-      "Tabbed Specs, Dimensions & Care Drawer"
+      "structured_title & structured_description (digital_source_type: trained_algorithmic_media)",
+      "product_detail Technical Specifications & Google Merchant Center XML/JSON-LD Feed"
     ]
   },
   "backend_rules": {
-    "format": "SEO Meta Title (<=60c) + Meta Description (<=155c) + Clean URL Slug + Image Alt Text + Filter Tags",
-    "max_budget": "SEO Title <=60c | Meta Desc 70-155c | Up to 10 clean tags (<=30c each)",
+    "format": "google_product_category + product_type + brand/gtin/mpn/identifier_exists + variant/apparel attributes + SEO meta",
+    "max_budget": "Title <=150c (70c fold) | Desc 500-1000c (<=5000c) | 4-6 Highlights <150c | SEO Title <=60c | Meta Desc <=155c",
     "dedupe_against_title": false,
     "forbid_commas": false,
     "rules": [
-      "Keep SEO Meta Title strictly <=60 characters (format: Primary Product Keyword | Brand)",
-      "Keep Meta Description strictly 70-155 characters with clear benefit and subtle action cue",
-      "Keep URL slug short, lowercase, hyphenated, and free of stop-words",
-      "Provide descriptive, natural Image Alt Text for Google Images & accessibility"
+      "Provide google_product_category 2 to 3 levels deep and breadcrumb product_type hierarchy",
+      "Provide valid brand, gtin or mpn; set identifier_exists to false when GTIN is unavailable for custom or handmade items",
+      "Populate color, material, gender (Female/Male/Unisex), age_group (Adult/Kids/Toddler/Infant), condition (new), size, size_type, size_system, and item_group_id",
+      "Map AI-generated titles and descriptions to structured_title and structured_description with digital_source_type=trained_algorithmic_media"
     ]
   },
   "key_attributes": [
-    "Brand",
-    "Category / Product Type",
-    "Material",
-    "Color / Finish",
-    "Dimensions / Size / Capacity",
-    "SKU / GTIN",
-    "URL Slug",
-    "SEO Title & Meta Description"
+    "Brand / GTIN / MPN / identifier_exists",
+    "google_product_category (2-3+ levels)",
+    "product_type Breadcrumb",
+    "Color / Material",
+    "Gender / Age Group / Condition",
+    "Size / size_type / size_system",
+    "item_group_id (Variant Grouping)",
+    "structured_title & structured_description (trained_algorithmic_media)"
   ],
   "image_plan": [
     "Image 1 (Hero): High-res crisp product photo (WebP/AVIF) matching storefront aspect ratio with clean Alt Text",

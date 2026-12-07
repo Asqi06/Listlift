@@ -6,7 +6,7 @@ import { trackEvent } from '../../lib/analytics';
 type TheaterTab = 'autofill' | 'doctor' | 'csv';
 
 const PORTAL_FIELDS = [
-  { id: 'title', label: 'Product Title', value: 'KalaVastra Pure Cotton Kurta — Indigo Block Print', safe: true },
+  { id: 'title', label: 'Product Title', value: 'KalaVastra Pure Cotton Kurta, Indigo Block Print', safe: true },
   { id: 'sku', label: 'Seller SKU', value: 'KV-IND-KRT-M', safe: true },
   { id: 'hsn', label: 'HSN & GST Slab', value: '6205 · 5% GST', safe: true },
   { id: 'price', label: 'Selling Price', value: '₹899 (MRP ₹1,499)', safe: true },
@@ -102,7 +102,7 @@ export default function FunnelProofTheater() {
         <div class="fpt-body" role="tabpanel" aria-labelledby="fpt-tab-autofill">
           <div class="fpt-split">
             <div class="fpt-copy">
-              <h3>Fills your live seller portal — without storing a single password</h3>
+              <h3>Fills your live seller portal, without storing a single password</h3>
               <p>
                 Competitors dump text into a box and leave you switching tabs 14 times per product.
                 Our 8 KB Manifest V3 extension maps labels, ARIA attributes, and Shadow DOM fields
@@ -161,8 +161,8 @@ export default function FunnelProofTheater() {
                         {active
                           ? field.value
                           : field.safe
-                            ? 'Empty portal input — click Run Auto-Fill'
-                            : '•••••••••••• (Protected — never touched)'}
+                            ? 'Empty portal input, click Run Auto-Fill'
+                            : '•••••••••••• (Protected, never touched)'}
                       </div>
                     </div>
                   );
@@ -221,7 +221,7 @@ export default function FunnelProofTheater() {
                     </p>
                   ) : (
                     <p class="fpt-doc-text is-risk">
-                      #1 BEST MIRACLE Copper Bottle 950ml —{' '}
+                      #1 BEST MIRACLE Copper Bottle 950ml –{' '}
                       <mark class="fpt-strike">Cures Acidity &amp; Boosts Immunity 100% Guaranteed</mark>
                     </p>
                   )}

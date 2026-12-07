@@ -45,6 +45,7 @@ export interface WorkerEnv {
   DB?: D1Database;
   MEDIA_BUCKET?: R2Bucket;
   TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_ENFORCE?: string;
   DEVICE_TOKEN_SECRET?: string;
   OMNIROUTE_BASE_URL?: string;
   OMNIROUTE_API_KEY?: string;
@@ -58,7 +59,6 @@ export interface WorkerEnv {
   GEMINI_MODELS?: string;
   OPENROUTER_MODELS?: string;
   GROQ_MODELS?: string;
-  OPENAI_API_KEY?: string;
   RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
   RAZORPAY_WEBHOOK_SECRET?: string;
@@ -142,8 +142,9 @@ async function verifyTurnstile(
   token: string | undefined,
   secret: string | undefined,
   ip: string | undefined,
+  enforce: string | undefined,
 ): Promise<boolean> {
-  if (!secret) return true;
+  if (enforce !== 'true' || !secret) return true;
   if (!token) return false;
   const form = new FormData();
   form.append('secret', secret);
@@ -696,7 +697,7 @@ export function createApp() {
     }
 
     const token = typeof raw.turnstileToken === 'string' ? raw.turnstileToken : undefined;
-    if (!(await verifyTurnstile(token, c.env?.TURNSTILE_SECRET_KEY, signals.ip))) {
+    if (!(await verifyTurnstile(token, c.env?.TURNSTILE_SECRET_KEY, signals.ip, c.env?.TURNSTILE_ENFORCE))) {
       return c.json({ error: 'Bot verification failed.' }, 403);
     }
 
@@ -807,7 +808,7 @@ export function createApp() {
             {
               error: isVpnGate
                 ? `VPN or proxy network detected (capped at ${DAILY_STUDIO_VPN_ANON_LIMIT} free anonymous run/day). Disable VPN or sign in with a verified email/Google to unlock your ${DAILY_STUDIO_LIMIT} free daily runs.`
-                : `You've used all ${freeQuota.limit} free AI runs for today on this device/network. Upgrade to Pro or buy a ₹149 credit pack to keep generating across all 9 channels.`,
+                : `You've used all ${freeQuota.limit} free AI runs for today on this device/network. Upgrade to Pro or buy a ₹299 credit pack to keep generating across all 9 channels.`,
               limitReached: true,
               vpnRestricted: isVpnGate,
               blockedBy: freeQuota.blockedBy,
@@ -866,8 +867,26 @@ export function createApp() {
         },
         { imageDataUrl },
       );
+      let creditRefundedForScore = false;
+      if (
+        reservedCreditRef &&
+        sessionUser &&
+        result.listings.length > 0 &&
+        result.listings.every((l) => l.score.score < 85)
+      ) {
+        await refundListingCredit(
+          c.env,
+          sessionUser.id,
+          `${reservedCreditRef}_score85`,
+          'Score 85+ guarantee automatic credit refund',
+        );
+        usageSummary.remaining += 1;
+        creditRefundedForScore = true;
+      }
+
       return c.json({
         ...result,
+        creditRefundedForScore,
         usage: {
           used: usageSummary.count,
           limit: usageSummary.limit,
@@ -919,7 +938,7 @@ export function createApp() {
     }
     const ip = c.req.header('CF-Connecting-IP') ?? 'local';
     const token = typeof raw.turnstileToken === 'string' ? raw.turnstileToken : undefined;
-    if (!(await verifyTurnstile(token, c.env?.TURNSTILE_SECRET_KEY, ip))) {
+    if (!(await verifyTurnstile(token, c.env?.TURNSTILE_SECRET_KEY, ip, c.env?.TURNSTILE_ENFORCE))) {
       return c.json({ error: 'Bot verification failed.' }, 403);
     }
     const parsed = TitleGenerateRequestSchema.safeParse(raw);
@@ -1040,13 +1059,22 @@ export function createApp() {
     if (c.env?.DB) {
       try {
         await c.env.DB.prepare(
-          `INSERT INTO listings (id, input_json, marketplace, output_json, score, share_slug, is_public)
-           VALUES (?, '{}', 'multi', ?, 90, ?, 1)`,
+          `INSERT INTO listings (id, input_json, marketplace, output_json, score, share_slug, is_public, expires_at)
+           VALUES (?, '{}', 'multi', ?, 90, ?, 1, ?)`,
         )
-          .bind(slug, JSON.stringify(parsed.data.listing), slug)
+          .bind(slug, JSON.stringify(parsed.data.listing), slug, expiresAt)
           .run();
       } catch {
-        // Fallback to memory store in local dev
+        try {
+          await c.env.DB.prepare(
+            `INSERT INTO listings (id, input_json, marketplace, output_json, score, share_slug, is_public)
+             VALUES (?, '{}', 'multi', ?, 90, ?, 1)`,
+          )
+            .bind(slug, JSON.stringify(parsed.data.listing), slug)
+            .run();
+        } catch {
+          // Fallback to memory store in local dev
+        }
       }
     }
 
@@ -1061,20 +1089,51 @@ export function createApp() {
   app.get('/api/v1/listings/:id', async (c) => {
     const id = c.req.param('id');
     const mem = memoryShares.get(id);
-    if (mem) return c.json(mem);
+    if (mem) {
+      if (mem.expiresAt && new Date(mem.expiresAt).getTime() <= Date.now()) {
+        memoryShares.delete(id);
+        return c.json({ error: 'Shared listing has expired.' }, 410);
+      }
+      return c.json(mem);
+    }
 
     if (c.env?.DB) {
       try {
-        const row = await c.env.DB.prepare(
-          `SELECT id, share_slug, output_json, created_at FROM listings WHERE id = ? OR share_slug = ?`,
-        )
-          .bind(id, id)
-          .first<{ id: string; share_slug: string; output_json: string; created_at: string }>();
+        let row: {
+          id: string;
+          share_slug: string;
+          output_json: string;
+          created_at: string;
+          expires_at?: string | null;
+        } | null = null;
+        try {
+          row = await c.env.DB.prepare(
+            `SELECT id, share_slug, output_json, created_at, expires_at FROM listings WHERE id = ? OR share_slug = ?`,
+          )
+            .bind(id, id)
+            .first<{
+              id: string;
+              share_slug: string;
+              output_json: string;
+              created_at: string;
+              expires_at: string | null;
+            }>();
+        } catch {
+          row = await c.env.DB.prepare(
+            `SELECT id, share_slug, output_json, created_at FROM listings WHERE id = ? OR share_slug = ?`,
+          )
+            .bind(id, id)
+            .first<{ id: string; share_slug: string; output_json: string; created_at: string }>();
+        }
         if (row) {
+          if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
+            return c.json({ error: 'Shared listing has expired.' }, 410);
+          }
           return c.json({
             id: row.id,
             slug: row.share_slug,
             payload: JSON.parse(row.output_json),
+            expiresAt: row.expires_at ?? null,
             createdAt: row.created_at,
           });
         }
@@ -1085,9 +1144,76 @@ export function createApp() {
     return c.json({ error: 'Shared listing not found or expired.' }, 404);
   });
 
-  app.post('/api/webhooks/payments', async (c) => {
-    // Signature verification placeholder until founder confirms Razorpay / Paddle / Lemon Squeezy / Dodo
-    return c.json({ received: true, mode: 'test-stub' });
+  app.post('/api/v1/contact', async (c) => {
+    const signals = await extractClientSignals(c, c.env);
+    attachDeviceCookie(c, signals);
+    if (!isUnlimitedDevMode(c.env)) {
+      const burst = await checkBurstLimit(c.env?.DB, signals, 'contact', 4);
+      if (!burst.allowed) {
+        c.header('Retry-After', String(burst.retryAfterSec));
+        return c.json({ error: 'Too many messages sent. Please wait a minute and try again.', limitReached: true }, 429);
+      }
+    }
+    let raw: unknown;
+    try {
+      raw = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid JSON body.' }, 400);
+    }
+    const ContactSchema = z.object({
+      email: z.string().trim().email('Enter a valid email address').max(160),
+      topic: z.string().trim().min(1).max(60),
+      notes: z.string().trim().min(3).max(2000),
+    });
+    const parsed = ContactSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Please fill in a valid email, topic, and message.' }, 400);
+    }
+    const id = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    if (c.env?.DB) {
+      try {
+        await c.env.DB.prepare(
+          `INSERT INTO contact_submissions (id, email, topic, notes) VALUES (?, ?, ?, ?)`,
+        )
+          .bind(id, parsed.data.email, parsed.data.topic, parsed.data.notes)
+          .run();
+      } catch {
+        try {
+          await c.env.DB.prepare(
+            `INSERT INTO events (id, name, props_json) VALUES (?, 'contact_submission', ?)`,
+          )
+            .bind(id, JSON.stringify(parsed.data))
+            .run();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (c.env?.RESEND_API_KEY?.trim()) {
+      try {
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${c.env.RESEND_API_KEY.trim()}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: c.env.EMAIL_FROM || 'ListLift <login@listlift.com>',
+            to: ['support@listlift.com'],
+            reply_to: parsed.data.email,
+            subject: `[ListLift ${parsed.data.topic}] Support message from ${parsed.data.email}`,
+            text: `From: ${parsed.data.email}\nTopic: ${parsed.data.topic}\nRef: ${id}\n\n${parsed.data.notes}`,
+          }),
+        });
+      } catch {
+        // persisted above
+      }
+    }
+    return c.json({ ok: true, id });
+  });
+
+  app.post('/api/webhooks/payments', (c) => {
+    return c.json({ error: 'Deprecated webhook endpoint. Use /api/v1/billing/webhook.' }, 410);
   });
 
   app.all('*', async (c) => {

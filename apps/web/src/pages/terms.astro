@@ -2,12 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const lastUpdated = 'November 2026';
+const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
 
 const webPageSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
   name: 'Terms of Service & Marketplace Disclaimer | ListLift',
-  url: 'https://listlift.com/terms',
+  url: `${origin}/terms`,
   dateModified: '2026-11-22',
   description:
     'ListLift Terms of Service covering acceptable use, seller verification responsibility for generated drafts, SaaS liability limits, and marketplace non-affiliation.',
@@ -25,32 +26,28 @@ const webPageSchema = {
       <a href="/">Home</a><span>/</span><span aria-current="page">Terms of Service</span>
     </nav>
 
-    <section class="page-bento-banner" style="margin-bottom: 16px;">
-      <div style="display: flex; flex-direction: column; gap: 6px;">
-        <span class="bento-kicker">Last updated {lastUpdated}</span>
-        <h1 style="margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1;">Terms of service</h1>
-        <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px;">
-          Acceptable use, seller verification duty for generated drafts, billing, and marketplace independence.
-        </p>
-      </div>
-    </section>
+    <header class="legal-head">
+      <span class="ll-label">Last updated {lastUpdated}</span>
+      <h1>Terms of service</h1>
+      <p>Acceptable use, seller verification duty for generated drafts, billing, and marketplace independence.</p>
+    </header>
 
-    <div class="bento-grid" style="margin-bottom: 20px;">
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">Drafts require review</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">Always verify dimensions, materials, IP rights, and portal policies before publishing.</span>
+    <div class="legal-facts">
+      <div class="legal-fact">
+        <strong>Drafts require review</strong>
+        <span>Always verify dimensions, materials, IP rights, and portal policies before publishing.</span>
       </div>
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">Cancel anytime</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">Paid plans cancel in one click; never-expiring credit packs stay in your balance.</span>
+      <div class="legal-fact">
+        <strong>Cancel anytime</strong>
+        <span>Paid plans cancel in one click; never-expiring credit packs stay in your balance.</span>
       </div>
-      <div class="bento-tile bento-span-4" style="padding: 16px; gap: 4px;">
-        <strong style="font-size: 14px;">Independent software</strong>
-        <span class="muted" style="font-size: 13px; line-height: 18px;">ListLift is not affiliated with Amazon, Flipkart, Etsy, Shopify, or any marketplace.</span>
+      <div class="legal-fact">
+        <strong>Independent software</strong>
+        <span>ListLift is not affiliated with Amazon, Flipkart, Etsy, Shopify, or any marketplace.</span>
       </div>
     </div>
 
-    <div class="bento-tile legal-body">
+    <div class="legal-body">
       <section>
         <h2>1. Acceptable Use Policy</h2>
         <p>You agree to use ListLift lawfully and responsibly. You may not:</p>
@@ -106,55 +103,3 @@ const webPageSchema = {
     </div>
   </article>
 </BaseLayout>
-
-<style>
-  .legal-shell {
-    padding-top: var(--space-8);
-    max-width: 820px;
-  }
-  .legal-header {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    margin-bottom: var(--space-6);
-  }
-  .legal-header h1 {
-    margin: 0;
-  }
-  .legal-intro {
-    margin: 0;
-    font-size: 1.02rem;
-    line-height: 1.65;
-  }
-  .legal-body {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    padding: clamp(20px, 3vw, 34px);
-    font-size: 1rem;
-    line-height: 1.7;
-  }
-  .legal-body h2 {
-    margin: 0 0 10px;
-    font-size: 1.22rem;
-  }
-  .legal-body p {
-    margin: 0 0 10px;
-    color: var(--text-muted);
-  }
-  .legal-body p:last-child {
-    margin-bottom: 0;
-  }
-  .legal-body ul {
-    margin: 0 0 10px;
-    padding-left: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    color: var(--text-muted);
-  }
-  .legal-body strong {
-    color: var(--text);
-  }
-</style>

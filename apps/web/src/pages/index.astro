@@ -1,43 +1,33 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import LuminousBentoGrid from '../components/funnel/LuminousBentoGrid.tsx';
-import SimplePricingPlans from '../components/apple/SimplePricingPlans.tsx';
+import HeroFunnelStage from '../components/funnel/HeroFunnelStage.tsx';
+import HomePricingFunnel from '../components/funnel/HomePricingFunnel.tsx';
 import { MARKETPLACE_RULES_SUMMARY, PRODUCT_COUNTS } from '../data/catalog';
-
-const heroLogos = [
-  { id: 'flipkart', name: 'Flipkart', lightSrc: '/logos/flipkart-clean.svg', darkSrc: '/logos/flipkart-dark.svg', h: 30, cardH: 24 },
-  { id: 'amazon', name: 'Amazon', lightSrc: '/logos/amazon.svg', darkSrc: '/logos/amazon-dark.svg', h: 26, cardH: 21 },
-  { id: 'meesho', name: 'Meesho', lightSrc: '/logos/meesho-clean.svg', darkSrc: '/logos/meesho-dark.svg', h: 30, cardH: 24 },
-  { id: 'shopify', name: 'Shopify', lightSrc: '/logos/shopify.svg', darkSrc: '/logos/shopify-dark.svg', h: 28, cardH: 23 },
-  { id: 'etsy', name: 'Etsy', lightSrc: '/logos/etsy.svg', darkSrc: '/logos/etsy.svg', h: 24, cardH: 20 },
-  { id: 'ebay', name: 'eBay', lightSrc: '/logos/ebay.svg', darkSrc: '/logos/ebay.svg', h: 26, cardH: 22 },
-  { id: 'walmart', name: 'Walmart', lightSrc: '/logos/walmart.svg', darkSrc: '/logos/walmart-dark.svg', h: 25, cardH: 21 },
-  { id: 'shopee', name: 'Shopee', lightSrc: '/logos/shopee.svg', darkSrc: '/logos/shopee.svg', h: 28, cardH: 24 },
-  { id: 'custom', name: 'Custom Store', lightSrc: '/icons/custom.svg', darkSrc: '/icons/custom.svg', h: 24, cardH: 20 },
-];
-const logoById = Object.fromEntries(heroLogos.map((l) => [l.id, l]));
 
 const audiences = [
   {
-    step: 'For solo & local sellers',
+    index: '01',
+    who: 'Solo and local sellers',
     title: 'Launch fresh stock from phone photos',
-    body: 'Upload a quick product photo and get clean English or regional-language titles, bullet points, and HSN/GST details tailored for Flipkart, Meesho, and Amazon.in.',
-    meta: '14-day free trial · 3 generations/day',
+    body: 'Upload a quick product photo and get clean English or regional-language titles, bullets, and HSN/GST details for Flipkart, Meesho, and Amazon.in.',
+    meta: 'Free forever · 3 generations a day',
     href: '/studio',
     cta: 'Open Listing Studio',
   },
   {
-    step: 'For D2C & export brands',
+    index: '02',
+    who: 'D2C and export brands',
     title: 'Publish across India and global stores together',
-    body: 'Generate channel-accurate listings for Shopify, Amazon, Etsy, eBay, Walmart, and Shopee across 9 languages while keeping material and sizing facts locked.',
+    body: 'Generate channel-accurate listings for Shopify, Amazon, Etsy, eBay, Walmart, and Shopee across 9 languages while material and sizing facts stay locked.',
     meta: 'All 9 marketplaces · 9 languages',
     href: '/pricing',
     cta: 'See subscription plans',
   },
   {
-    step: 'For catalog agencies & VAs',
+    index: '03',
+    who: 'Catalog agencies and VAs',
     title: 'Convert multi-channel spreadsheets cleanly',
-    body: 'Turn Shopify, Amazon, or Flipkart exports into upload-ready sheets for up to 500 SKUs, audit live client URLs with Listing Doctor, and fill portals cleanly.',
+    body: 'Turn Shopify, Amazon, or Flipkart exports into upload-ready sheets for up to 500 SKUs, audit live client URLs, and fill portals without retyping.',
     meta: '500-SKU Cross-List CSV · Team seats',
     href: '/cross-list',
     cta: 'Open Cross-List CSV',
@@ -46,8 +36,8 @@ const audiences = [
 
 const faqs = [
   {
-    q: 'How does the 14-day free trial work?',
-    a: 'Start right away with 3 product listing generations per day for 14 days, 1-click Auto-Fill, and all 12 browser seller tools with no credit card required.',
+    q: 'How does the free forever tier work?',
+    a: 'Start right away with 3 product listing generations per day (2 marketplaces per run), 1-click Auto-Fill, and all 12 browser seller tools with no signup or credit card required.',
   },
   {
     q: 'Which marketplaces and product categories are supported?',
@@ -71,32 +61,32 @@ const featuredGuides = [
   {
     href: '/guides/amazon-utf8-byte-limits-backend-search-terms',
     tag: 'Amazon SEO',
-    title: 'Amazon 250-Byte UTF-8 Backend Search Terms Guide',
+    title: 'Amazon 250-byte UTF-8 backend search terms',
   },
   {
     href: '/guides/flipkart-meesho-india-seller-listing-guide',
-    tag: 'India Sellers',
-    title: 'Flipkart & Meesho Listing Rules and HSN/GST Guide',
+    tag: 'India sellers',
+    title: 'Flipkart and Meesho rules with HSN/GST',
   },
   {
     href: '/guides/etsy-13-tags-and-title-playbook',
     tag: 'Etsy SEO',
-    title: 'Etsy 13-Tag and 140-Character Title Playbook',
+    title: 'Etsy 13-tag and 140-character title playbook',
   },
   {
     href: '/guides/ai-shopping-rufus-cosmo-aeo-product-listings',
-    tag: 'AI Search (AEO)',
-    title: 'Writing Listings for Amazon Rufus, COSMO & AI Shopping',
+    tag: 'AI search',
+    title: 'Writing listings for Rufus, COSMO, and AI shopping',
   },
 ];
 
 const quickTools = [
-  { href: '/tools/profit-calculator', label: 'Profit & GST/VAT Calculator' },
-  { href: '/tools/image-checker', label: '1600px Image Resizer' },
-  { href: '/tools/hsn-gst-calculator', label: 'HSN Code & GST Finder' },
-  { href: '/tools/listing-score', label: '0-100 Listing Score Linter' },
-  { href: '/tools/barcode-generator', label: 'EAN-13 Barcode Generator' },
-  { href: '/tools/character-counter', label: 'UTF-8 Byte & Char Counter' },
+  { href: '/tools/profit-calculator', label: 'Profit and fee calculator' },
+  { href: '/tools/image-checker', label: '1600px image resizer' },
+  { href: '/tools/hsn-gst-calculator', label: 'HSN code and GST finder' },
+  { href: '/tools/listing-score', label: '0 to 100 listing score' },
+  { href: '/tools/barcode-generator', label: 'EAN-13 barcode labels' },
+  { href: '/tools/character-counter', label: 'UTF-8 byte counter' },
 ];
 
 const origin = (Astro.site?.toString() ?? 'https://listlift-web.techmax1245-a47.workers.dev').replace(/\/$/, '');
@@ -159,332 +149,639 @@ const jsonLd = [
     })),
   },
 ];
----
 
+const workspaces = [
+  {
+    index: '01',
+    name: 'Listing Studio',
+    tag: `Free forever · ${PRODUCT_COUNTS.freeDailyRuns} runs a day`,
+    body: 'One photo becomes titles, bullets, tags, and margin pricing checked against every portal cap.',
+    href: '/studio',
+    link: 'Create a free listing',
+  },
+  {
+    index: '02',
+    name: 'Listing Doctor',
+    tag: 'Live URL audit',
+    body: 'Paste a live product URL. Get policy risks, missing facts, and a clean rewrite you can use.',
+    href: '/doctor',
+    link: 'Audit a URL',
+  },
+  {
+    index: '03',
+    name: 'Cross-List CSV',
+    tag: 'Up to 500 SKUs',
+    body: 'Move a catalog between Shopify, Amazon, Flipkart, Meesho, and global stores without broken columns.',
+    href: '/cross-list',
+    link: 'Convert a CSV',
+  },
+  {
+    index: '04',
+    name: '1-Click Auto-Fill',
+    tag: `${PRODUCT_COUNTS.extensionSizeKb} KB extension`,
+    body: 'Fills matched inputs in your logged-in seller portal, skips password fields, and undoes in one click.',
+    href: '/autofill',
+    link: 'Install the extension',
+  },
+];
+---
 <BaseLayout
   title="Free Product Listing Generator from Photo | ListLift"
-  description="Turn one product photo into rule-checked listings for Flipkart, Meesho, Amazon, Shopify, Etsy, and 4 more portals. Free 14-day trial with 1-click Auto-Fill."
+  description="Turn one product photo into rule-checked listings for Flipkart, Meesho, Amazon, Shopify, Etsy, and 4 more portals. Free forever · 3 daily runs · 1-click Auto-Fill."
   canonicalPath="/"
   jsonLd={jsonLd}
 >
-  <!-- ======================================================================
-       STAGE 1: LUMINOUS CENTERED HERO (Soft Crescent Gradient Glow + Ribbon)
-       ====================================================================== -->
-  <section class="hm-hero">
-    <!-- Multi-layer soft curved crescent gradient glow (GPU transform drift) -->
-    <div class="hm-hero-aura" aria-hidden="true">
-      <div class="hm-aura-top" />
-      <div class="hm-aura-crescent" />
-      <div class="hm-aura-orb-left" />
-      <div class="hm-aura-orb-right" />
+  <!-- ============ HERO: a live catalog engine, not a landing-page claim ============ -->
+  <section class="hero">
+    <div class="hero-aura" aria-hidden="true">
+      <span class="hero-aura-glow"></span>
+      <span class="hero-aura-grid"></span>
+      <span class="hero-ring hero-ring-a"></span>
+      <span class="hero-ring hero-ring-b"></span>
+      <span class="hero-ring hero-ring-c"></span>
     </div>
 
-    <div class="container hm-hero-center">
-      <div class="hm-hero-eyebrow mono" data-hero-in>
-        <span>No login</span>
-        <span class="hm-eyebrow-sep" aria-hidden="true">/</span>
-        <span>{PRODUCT_COUNTS.freeDailyRuns} free daily</span>
-        <span class="hm-eyebrow-sep" aria-hidden="true">/</span>
-        <span>{PRODUCT_COUNTS.marketplaces} marketplaces</span>
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="hero-status" data-hero-in>
+          <span class="fx-status-dot" aria-hidden="true"></span>
+          <span class="mono">Catalog engine online</span>
+          <span class="hero-status-divider" aria-hidden="true"></span>
+          <span class="mono">No login required</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="ll-mask"><span class="ll-mask-inner" data-hero-mask>One photo.</span></span>
+          <span class="ll-mask"><span class="ll-mask-inner" data-hero-mask>Nine marketplaces.</span></span>
+          <span class="ll-mask">
+            <span class="ll-mask-inner" data-hero-mask><span class="fx-gradient-text">Zero guesswork.</span></span>
+          </span>
+        </h1>
+
+        <p class="hero-sub" data-hero-in>
+          ListLift turns one phone photo into claim-safe titles, bullets, search terms, and HSN/GST pricing for
+          Flipkart, Meesho, Amazon, Shopify, Etsy, eBay, Walmart, Shopee, and custom stores. Every field inside
+          its real cap.
+        </p>
+
+        <div class="hero-actions" data-hero-in>
+          <a href="/studio" class="btn-glow-pill">
+            <span>Create a free listing</span>
+            <span class="btn-disc" aria-hidden="true">
+              <svg class="arrow-out" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+              <svg class="arrow-in" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+            </span>
+          </a>
+          <a href="/doctor" class="btn btn-secondary btn-lg">Audit a live URL</a>
+        </div>
+
+        <div class="hero-proof" data-hero-in aria-label="Product facts">
+          <div>
+            <strong>09</strong>
+            <span>marketplaces</span>
+          </div>
+          <div>
+            <strong>09</strong>
+            <span>languages</span>
+          </div>
+          <div>
+            <strong>03</strong>
+            <span>free runs daily</span>
+          </div>
+          <div>
+            <strong>00</strong>
+            <span>passwords stored</span>
+          </div>
+        </div>
+
+        <p class="hero-note mono" data-hero-in>
+          <span class="fx-chip-dot" aria-hidden="true"></span>
+          Photos deleted after generation · Optional 8 KB Auto-Fill
+        </p>
       </div>
 
-      <h1 class="hm-hero-title">
-        <span class="ll-mask"><span class="ll-mask-inner" data-hero-mask>One product photo.</span></span>
-        <span class="ll-mask">
-          <span class="ll-mask-inner" data-hero-mask>
-            Listings for <em class="ll-accent-em">nine</em> marketplaces.
-          </span>
-        </span>
-      </h1>
-
-      <p class="hm-hero-sub" data-hero-in>
-        Upload one phone photo to get ready-to-paste titles, bullet points, search keywords, and profit pricing for Flipkart, Meesho, Amazon, Shopify, and 5 more portals — built to rank cleanly.
-      </p>
-
-      <div class="hm-hero-actions" data-hero-in>
-        <a href="/studio" class="btn-glow-pill">
-          <span>Create free listing</span>
-          <span class="btn-disc" aria-hidden="true">
-            <svg class="arrow-out" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 17 17 7M8 7h9v9" />
-            </svg>
-            <svg class="arrow-in" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 17 17 7M8 7h9v9" />
-            </svg>
-          </span>
-        </a>
-        <a href="/doctor" class="btn btn-secondary btn-lg hm-hero-sec-btn">Fix an existing listing</a>
+      <div class="hero-stage-wrap" data-hero-in>
+        <div class="hero-stage">
+          <div class="stage-chrome">
+            <span class="stage-live">
+              <span class="fx-status-dot" aria-hidden="true"></span>
+              Live sample
+            </span>
+            <span class="mono stage-chrome-meta">Switch product / portal</span>
+          </div>
+          <HeroFunnelStage client:visible />
+          <div class="stage-foot mono">
+            <span>Illustrative sample output</span>
+            <span>Your product facts stay yours</span>
+          </div>
+        </div>
       </div>
-
-      <dl class="hm-hero-facts" data-hero-in>
-        <div>
-          <dt>Free access</dt>
-          <dd class="mono">No login &middot; 3 runs/day</dd>
-        </div>
-        <div>
-          <dt>Auto-Fill safety</dt>
-          <dd class="mono">Optional &middot; 0 passwords</dd>
-        </div>
-        <div>
-          <dt>Browser tools</dt>
-          <dd class="mono">{PRODUCT_COUNTS.freeBrowserTools} free utilities</dd>
-        </div>
-      </dl>
     </div>
 
-    <!-- Transparent Uniform Real Marketplace Logos Strip -->
-    <div class="hm-ribbon-wrap" data-hero-in aria-label="Supported marketplaces">
-      <div class="hm-ribbon-track">
-        {[...heroLogos, ...heroLogos, ...heroLogos].map((mp) => (
-          <a href={`/marketplaces/${mp.id}`} class="hm-logo-link" title={mp.name} aria-label={`${mp.name} listing rules`}>
-            {mp.lightSrc === mp.darkSrc ? (
-              <img
-                src={mp.lightSrc}
-                alt={mp.name}
-                height={mp.h}
-                loading="eager"
-                decoding="async"
-                class="hm-logo-img"
-                style={`height: ${mp.h}px;`}
-              />
-            ) : (
-              <>
-                <img
-                  src={mp.lightSrc}
-                  alt={mp.name}
-                  height={mp.h}
-                  loading="eager"
-                  decoding="async"
-                  class="hm-logo-img hm-logo-for-light"
-                  style={`height: ${mp.h}px;`}
-                />
-                <img
-                  src={mp.darkSrc}
-                  alt=""
-                  aria-hidden="true"
-                  height={mp.h}
-                  loading="eager"
-                  decoding="async"
-                  class="hm-logo-img hm-logo-for-dark"
-                  style={`height: ${mp.h}px;`}
-                />
-              </>
-            )}
+    <a class="hero-scroll mono" href="#engine">
+      <span>Scroll to inspect the engine</span>
+      <span class="hero-scroll-line" aria-hidden="true"></span>
+    </a>
+  </section>
+
+  <!-- ============ SIGNAL BAND: coverage and real caps, always moving ============ -->
+  <section class="signal-band" aria-label="Supported marketplaces">
+    <div class="container signal-head">
+      <span class="fx-kicker">09 channels · live caps</span>
+      <a href="/marketplaces/" class="inline-link">Read every rule <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="fx-marquee signal-marquee">
+      <div class="fx-marquee-track">
+        {[...MARKETPLACE_RULES_SUMMARY, ...MARKETPLACE_RULES_SUMMARY].map((mp, i) => (
+          <a
+            href={`/marketplaces/${mp.id}`}
+            class="signal-item"
+            aria-hidden={i >= MARKETPLACE_RULES_SUMMARY.length ? 'true' : undefined}
+            tabindex={i >= MARKETPLACE_RULES_SUMMARY.length ? -1 : undefined}
+          >
+            <span class="signal-dot" aria-hidden="true"></span>
+            <span class="signal-name">{mp.name}</span>
+            <span class="mono signal-cap">{mp.titleCap}</span>
           </a>
         ))}
       </div>
     </div>
   </section>
 
-  <!-- ======================================================================
-       STAGE 2: SCROLL-SCRUBBED NARRATIVE STATEMENT
-       ====================================================================== -->
-  <section class="hm-scrub-band">
-    <div class="container">
-      <p class="hm-scrub-copy" data-scrub-text>
-        Stop rewriting the same product nine times across cramped seller dashboards. Drop one clear photo and ListLift writes compliant titles, specs, tags, and pricing ready to fill with a single click.
-      </p>
-    </div>
-  </section>
-
-  <!-- ======================================================================
-       STAGE 3: 3-STEP GRAPHIC WORKFLOW CARDS (With Animated Node Diagram)
-       ====================================================================== -->
-  <section class="hm-band" id="how-it-works">
-    <div class="container">
-      <div class="hm-band-head hm-head-center" data-reveal>
-        <span class="hm-kicker">How it works</span>
-        <h2>
-          From phone photo to live seller form in <em class="ll-accent-em is-emerald">three steps.</em>
-        </h2>
-        <p>No prompt writing, no manual byte counting, and no copy-pasting across seven browser tabs.</p>
+  <!-- ============ 01 / THE ENGINE ============ -->
+  <section class="section engine-intro" id="engine">
+    <div class="container engine-grid">
+      <div class="engine-copy">
+        <span class="section-mark mono">01 / The engine</span>
+        <h2 data-reveal>The listing job, rebuilt as <span class="fx-gradient-text">one pipeline.</span></h2>
+        <p class="engine-lead" data-scrub-text>
+          The same product gets rewritten on nine dashboards, each with a different title cap, byte budget, and
+          claim rule. ListLift writes it once, checks every limit, and hands you the version each portal will accept.
+        </p>
+        <div class="engine-actions">
+          <a href="/studio" class="btn btn-primary">Open Listing Studio</a>
+          <a href="/compare" class="btn btn-ghost">See how it compares <span aria-hidden="true">→</span></a>
+        </div>
       </div>
 
-      <div class="hm-steps-wrap">
-        <div class="hm-steps-track" aria-hidden="true">
-          <div class="hm-steps-track-fill" data-step-progress></div>
+      <div class="engine-metrics" data-stagger>
+        <div class="metric-card">
+          <span class="metric-label mono">Marketplaces</span>
+          <strong class="metric-value">09</strong>
+          <span class="metric-note">One photo, nine rulebooks</span>
         </div>
-
-        <div class="hm-wf-grid" data-stagger>
-          <!-- STEP 01 -->
-          <article class="hm-wf-card ll-glow-card">
-            <div class="hm-wf-visual">
-              <img
-                src="/images/home/step-01-upload.webp"
-                alt="3D studio illustration of a smartphone capturing a terracotta mug inside a frosted drop frame"
-                width="960"
-                height="540"
-                loading="lazy"
-                decoding="async"
-                class="hm-wf-art"
-              />
-            </div>
-            <div class="hm-wf-panel hm-wf-p1">
-              <span class="hm-wf-num mono">01</span>
-              <h3>Upload a product photo</h3>
-              <p>Drop a photo from your phone or desktop. Add optional brand, price, or material notes if you want them locked in.</p>
-            </div>
-          </article>
-
-          <!-- STEP 02 -->
-          <article class="hm-wf-card ll-glow-card">
-            <div class="hm-wf-visual">
-              <img
-                src="/images/home/step-02-rules.webp"
-                alt="3D studio illustration of a product tile passing through a smoked-glass rule prism into verified listing cards"
-                width="960"
-                height="540"
-                loading="lazy"
-                decoding="async"
-                class="hm-wf-art"
-              />
-            </div>
-            <div class="hm-wf-panel hm-wf-p2">
-              <span class="hm-wf-num mono">02</span>
-              <h3>Review rule-checked copy</h3>
-              <p>ListLift drafts titles inside each portal&apos;s exact character and byte cap, clear bullets, Etsy tags, and HSN/GST pricing in 9 languages.</p>
-            </div>
-          </article>
-
-          <!-- STEP 03 -->
-          <article class="hm-wf-card ll-glow-card">
-            <div class="hm-wf-visual">
-              <img
-                src="/images/home/step-03-autofill.webp"
-                alt="3D studio illustration of a dark seller portal form auto-filling cleanly in one click with a locked password field"
-                width="960"
-                height="540"
-                loading="lazy"
-                decoding="async"
-                class="hm-wf-art"
-              />
-            </div>
-            <div class="hm-wf-panel hm-wf-p3">
-              <span class="hm-wf-num mono">03</span>
-              <h3>Fill your portal in one click</h3>
-              <p>Open your logged-in seller page and click the 8 KB Chrome/Edge extension. Matched inputs fill instantly and Undo restores everything.</p>
-            </div>
-          </article>
+        <div class="metric-card">
+          <span class="metric-label mono">Languages</span>
+          <strong class="metric-value">09</strong>
+          <span class="metric-note">English, Hindi, and seven more</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label mono">Free tools</span>
+          <strong class="metric-value">12</strong>
+          <span class="metric-note">No account, no credit card</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label mono">Auto-Fill</span>
+          <strong class="metric-value">08<span class="metric-unit">KB</span></strong>
+          <span class="metric-note">Chrome and Edge extension</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ======================================================================
-       STAGE 4: GRIZZLY-INSPIRED 5-CARD LUMINOUS GRAPHIC BENTO SHOWCASE
-       ====================================================================== -->
-  <section class="hm-showcase-band" id="capabilities">
-    <div class="hm-showcase-glow" aria-hidden="true" />
+  <!-- ============ 02 / INSIDE THE ENGINE ============ -->
+  <section class="section bento-section" id="capabilities">
     <div class="container">
-      <div class="hm-band-head hm-head-center hm-showcase-head" data-reveal>
-        <span class="hm-kicker hm-kicker-light">What&apos;s inside ListLift</span>
-        <h2>
-          Built for how <em class="ll-accent-em is-amber">marketplaces</em> actually work.
-        </h2>
-        <p>Every limit, category spec, claim check, and browser utility working together in one focused workspace.</p>
+      <div class="section-head">
+        <div>
+          <span class="section-mark mono">02 / Inside the engine</span>
+          <h2 data-reveal>Not a wrapper around a chat box. <span class="fx-gradient-text">A catalog system.</span></h2>
+        </div>
+        <p class="section-note">
+          Every panel below maps to a real step: capture the product, structure the facts, validate the rules, publish.
+        </p>
       </div>
 
-      <LuminousBentoGrid />
+      <div class="bento" data-stagger>
+        <article class="bento-card bento-wide ll-glow-card">
+          <div class="bento-art">
+            <img
+              src="/images/home/bento-01-marketplaces.webp"
+              alt="3D studio illustration of five fanned dark glass storefront cards representing nine ecommerce marketplaces"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="bento-art-tag mono">Rulebook engine</span>
+          </div>
+          <div class="bento-copy">
+            <span class="mono bento-tag">01 / Channels</span>
+            <h3>Every portal has a different rulebook.</h3>
+            <p>
+              Flipkart, Meesho, Amazon, Shopify, Etsy, eBay, Walmart, Shopee, and custom stores, each formatted to
+              its real title cap and UTF-8 byte budget. One source photo, nine accepted versions.
+            </p>
+            <div class="bento-chips">
+              <span>Flipkart 200c</span>
+              <span>Meesho 150c</span>
+              <span>Etsy 140c · 13 tags</span>
+              <span>Amazon 250B terms</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="bento-card bento-compliance ll-glow-card">
+          <div class="bento-art fx-scan">
+            <img
+              src="/images/home/bento-03-compliance.webp"
+              alt="3D smoked-glass compliance shield with glowing emerald checkmark over a verified listing card"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="bento-art-tag mono">Claim audit</span>
+          </div>
+          <div class="bento-copy">
+            <span class="mono bento-tag">02 / Safety</span>
+            <h3>Claim-safe and byte-checked.</h3>
+            <p>
+              Every field is validated against marketplace policy before you submit. No unverified claims, no
+              over-limit titles, no surprise suppression.
+            </p>
+          </div>
+        </article>
+
+        <article class="bento-card ll-glow-card">
+          <div class="bento-art">
+            <img
+              src="/images/home/bento-02-categories.webp"
+              alt="3D studio still life of five retail product categories resting on dark slate pedestals"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="bento-art-tag mono">Retail specs</span>
+          </div>
+          <div class="bento-copy">
+            <span class="mono bento-tag">03 / Structure</span>
+            <h3>Structured for real retail specs.</h3>
+            <p>
+              Handloom apparel, kitchenware, beauty, jewellery, electronics, and handmade crafts keep their buyer
+              filters, HSN codes, care notes, and sizing facts locked.
+            </p>
+          </div>
+        </article>
+
+        <article class="bento-card ll-glow-card">
+          <div class="bento-art">
+            <img
+              src="/images/home/bento-04-pipeline.webp"
+              alt="3D rising light ribbon connecting camera capture, structured specs, rule calibration, and storefront publishing"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="bento-art-tag mono">Pipeline</span>
+          </div>
+          <div class="bento-copy">
+            <span class="mono bento-tag">04 / Speed</span>
+            <h3>Photo to portal in under a minute.</h3>
+            <p>
+              One clean pipeline replaces manual spreadsheets, prompt trial and error, and slow tab-by-tab
+              copy-pasting.
+            </p>
+          </div>
+        </article>
+
+        <article class="bento-card ll-glow-card">
+          <div class="bento-art">
+            <img
+              src="/images/home/bento-05-suite.webp"
+              alt="3D studio illustration of five tactile anodized tool tiles representing the ListLift seller suite"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="bento-art-tag mono">Full suite</span>
+          </div>
+          <div class="bento-copy">
+            <span class="mono bento-tag">05 / Suite</span>
+            <h3>Five tools, one subscription.</h3>
+            <p>
+              Studio, 8 KB Auto-Fill, Listing Doctor, 500-SKU Cross-List CSV, and 12 browser seller utilities
+              included together.
+            </p>
+            <div class="bento-tool-links">
+              <a href="/studio">Studio</a>
+              <a href="/autofill">Auto-Fill</a>
+              <a href="/doctor">Doctor</a>
+              <a href="/cross-list">Cross-List</a>
+            </div>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
-  <!-- ======================================================================
-       STAGE 5: MARKETPLACE RULES DIRECTORY (Direct Channel Links)
-       ====================================================================== -->
-  <section class="hm-band hm-band-tinted" id="marketplaces">
+  <!-- ============ 03 / THE PIPELINE ============ -->
+  <section class="section pipeline-section" id="how-it-works">
     <div class="container">
-      <div class="hm-band-head" data-reveal>
-        <span class="hm-kicker">Where it works</span>
-        <h2>Explore verified rules for all {PRODUCT_COUNTS.marketplaces} marketplaces.</h2>
-        <p>Click any marketplace to inspect its exact title cap, backend search byte budget, and 1-click Auto-Fill fields.</p>
+      <div class="section-head">
+        <div>
+          <span class="section-mark mono">03 / The pipeline</span>
+          <h2 data-reveal>From phone photo to a filled seller form in <span class="fx-gradient-text">three steps.</span></h2>
+        </div>
+        <p class="section-note">
+          No prompt writing. No manual byte counting. No copy-pasting across seven browser tabs.
+        </p>
       </div>
 
-      <div class="hm-mp-grid" data-stagger>
-        {MARKETPLACE_RULES_SUMMARY.map((mp) => {
-          const logo = logoById[mp.id];
-          return (
-            <a href={`/marketplaces/${mp.id}`} class="hm-mp-card ll-glow-card">
-              <div class="hm-mp-top">
-                <span class="hm-mp-brand">
-                  {mp.id === 'custom' ? (
-                    <>
-                      <span class="hm-mp-custom-ico" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M3 9.5 5 4h14l2 5.5" />
-                          <path d="M4 9.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-10Z" />
-                          <path d="M9.5 21v-6h5v6" />
-                        </svg>
-                      </span>
-                      <strong>{mp.name}</strong>
-                    </>
-                  ) : logo ? (
-                    logo.lightSrc === logo.darkSrc ? (
-                      <img
-                        src={logo.lightSrc}
-                        alt={mp.name}
-                        height={logo.cardH}
-                        loading="lazy"
-                        decoding="async"
-                        class="hm-mp-logo-img"
-                        style={`height: ${logo.cardH}px;`}
-                      />
-                    ) : (
-                      <>
-                        <img
-                          src={logo.lightSrc}
-                          alt={mp.name}
-                          height={logo.cardH}
-                          loading="lazy"
-                          decoding="async"
-                          class="hm-mp-logo-img hm-logo-for-light"
-                          style={`height: ${logo.cardH}px;`}
-                        />
-                        <img
-                          src={logo.darkSrc}
-                          alt={mp.name}
-                          height={logo.cardH}
-                          loading="lazy"
-                          decoding="async"
-                          class="hm-mp-logo-img hm-logo-for-dark"
-                          style={`height: ${logo.cardH}px;`}
-                        />
-                      </>
-                    )
-                  ) : (
-                    <strong>{mp.name}</strong>
-                  )}
-                </span>
-                <span class="hm-mp-cap mono">{mp.titleCap}</span>
+      <div class="pipeline-track" aria-hidden="true">
+        <span class="pipeline-track-line"><span data-step-progress></span></span>
+        <span class="pipeline-node">01</span>
+        <span class="pipeline-node">02</span>
+        <span class="pipeline-node">03</span>
+      </div>
+
+      <ol class="pipeline-grid" data-stagger>
+        <li class="pipeline-card">
+          <div class="pipeline-media">
+            <img
+              src="/images/home/step-01-upload.webp"
+              alt="3D illustration of a product photo being captured and lifted into the ListLift pipeline"
+              width="720"
+              height="405"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="pipeline-step-tag mono">Capture</span>
+          </div>
+          <div class="pipeline-body">
+            <h3>Upload a product photo</h3>
+            <p>Drop a photo from your phone or desktop. Add optional brand, price, or material notes if you want them locked in.</p>
+            <span class="pipeline-spec mono">JPEG · PNG · WebP</span>
+          </div>
+        </li>
+        <li class="pipeline-card">
+          <div class="pipeline-media">
+            <img
+              src="/images/home/step-02-rules.webp"
+              alt="3D illustration of marketplace rule cards being calibrated against a product listing"
+              width="720"
+              height="405"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="pipeline-step-tag mono">Validate</span>
+          </div>
+          <div class="pipeline-body">
+            <h3>Review rule-checked copy</h3>
+            <p>
+              ListLift drafts titles inside each portal&apos;s exact character and byte cap, clear bullets, Etsy
+              tags, and HSN/GST pricing in 9 languages.
+            </p>
+            <span class="pipeline-spec mono">9 channels · 9 languages</span>
+          </div>
+        </li>
+        <li class="pipeline-card">
+          <div class="pipeline-media">
+            <img
+              src="/images/home/step-03-autofill.webp"
+              alt="3D illustration of a seller portal being filled in one click by the ListLift extension"
+              width="720"
+              height="405"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="pipeline-step-tag mono">Publish</span>
+          </div>
+          <div class="pipeline-body">
+            <h3>Fill your portal in one click</h3>
+            <p>
+              Open your logged-in seller page and click the 8 KB Chrome or Edge extension. Matched inputs fill
+              instantly and Undo restores everything.
+            </p>
+            <span class="pipeline-spec mono">8 KB extension · 1-click Undo</span>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ 04 / THE WORKSPACES ============ -->
+  <section class="section workspaces" id="workspaces">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-mark mono">04 / The workspaces</span>
+          <h2 data-reveal>Four instruments. <span class="fx-gradient-text">One catalog.</span></h2>
+        </div>
+        <p class="section-note">
+          Each workspace handles a real step in the listing job, from first draft to live portal.
+        </p>
+      </div>
+
+      <div class="workspace-grid" data-stagger>
+        <a href="/studio" class="workspace-card ll-glow-card">
+          <div class="workspace-head">
+            <span class="workspace-badge mono">Flagship</span>
+            <span class="workspace-index mono">01</span>
+          </div>
+          <div class="workspace-visual workspace-studio" aria-hidden="true">
+            <div class="ws-photo">
+              <img src="/images/card-studio.webp" alt="" width="160" height="160" loading="lazy" decoding="async" />
+            </div>
+            <div class="ws-fields">
+              <div class="ws-row"><span>Title</span><span class="mono">176 / 200</span></div>
+              <div class="ws-meter"><span style="width: 88%"></span></div>
+              <div class="ws-line"></div>
+              <div class="ws-line ws-line-short"></div>
+              <div class="ws-chips"><span>Flipkart</span><span>Amazon</span><span>Etsy</span><span>+6</span></div>
+            </div>
+          </div>
+          <h3>Listing Studio</h3>
+          <p>One photo becomes titles, bullets, tags, and margin pricing checked against every portal cap.</p>
+          <span class="workspace-link">Create a free listing <span aria-hidden="true">→</span></span>
+        </a>
+
+        <a href="/doctor" class="workspace-card ll-glow-card">
+          <div class="workspace-head">
+            <span class="workspace-badge mono">Live URL audit</span>
+            <span class="workspace-index mono">02</span>
+          </div>
+          <div class="workspace-visual workspace-doctor" aria-hidden="true">
+            <div class="ws-url"><span class="mono">https://flipkart.com/</span><span class="ws-url-dot"></span></div>
+            <div class="ws-doctor-body">
+              <div class="ws-score">
+                <strong>92</strong>
+                <span class="mono">/ 100</span>
               </div>
-              <p>{mp.fills}</p>
-              <span class="hm-mp-portal">{mp.portalPath} &rarr;</span>
+              <div class="ws-issues">
+                <span class="ws-issue is-pass">Title inside cap</span>
+                <span class="ws-issue is-warn">Missing material fact</span>
+                <span class="ws-issue is-pass">0 banned claims</span>
+              </div>
+            </div>
+          </div>
+          <h3>Listing Doctor</h3>
+          <p>Paste a live product URL. Get policy risks, missing facts, and a clean rewrite you can use.</p>
+          <span class="workspace-link">Audit a URL <span aria-hidden="true">→</span></span>
+        </a>
+
+        <a href="/cross-list" class="workspace-card ll-glow-card">
+          <div class="workspace-head">
+            <span class="workspace-badge mono">Up to 500 SKUs</span>
+            <span class="workspace-index mono">03</span>
+          </div>
+          <div class="workspace-visual workspace-crosslist" aria-hidden="true">
+            <div class="ws-csv">
+              <div class="ws-csv-col">
+                <span class="mono ws-csv-head">Shopify</span>
+                <span>title</span><span>sku</span><span>price</span><span>tags</span>
+              </div>
+              <span class="ws-csv-arrow">→</span>
+              <div class="ws-csv-col is-live">
+                <span class="mono ws-csv-head">Flipkart</span>
+                <span>Title</span><span>SKU ID</span><span>MRP</span><span>Keywords</span>
+              </div>
+              <span class="ws-csv-arrow">→</span>
+              <div class="ws-csv-col">
+                <span class="mono ws-csv-head">Amazon</span>
+                <span>item_name</span><span>seller_sku</span><span>standard_price</span><span>generic_keys</span>
+              </div>
+            </div>
+          </div>
+          <h3>Cross-List CSV</h3>
+          <p>Move a catalog between Shopify, Amazon, Flipkart, Meesho, and global stores without broken columns.</p>
+          <span class="workspace-link">Convert a CSV <span aria-hidden="true">→</span></span>
+        </a>
+
+        <a href="/autofill" class="workspace-card ll-glow-card">
+          <div class="workspace-head">
+            <span class="workspace-badge mono">8 KB extension</span>
+            <span class="workspace-index mono">04</span>
+          </div>
+          <div class="workspace-visual workspace-autofill" aria-hidden="true">
+            <div class="ws-ext">
+              <span class="ws-ext-dot"></span>
+              <span>Auto-Fill active</span>
+              <span class="mono ws-ext-state">ON</span>
+            </div>
+            <div class="ws-portal">
+              <div class="ws-portal-row"><span>Title</span><span class="ws-stamp">filled</span></div>
+              <div class="ws-portal-row"><span>SKU ID</span><span class="ws-stamp">filled</span></div>
+              <div class="ws-portal-row"><span>Highlights</span><span class="ws-stamp">filled</span></div>
+              <div class="ws-portal-row is-skipped"><span>Password</span><span class="mono">skipped</span></div>
+            </div>
+          </div>
+          <h3>1-Click Auto-Fill</h3>
+          <p>Fills matched inputs in your logged-in seller portal, skips password fields, and undoes in one click.</p>
+          <span class="workspace-link">Install the extension <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+
+      <p class="workspace-note mono">Interface previews use sample data. Your output depends on your product photo and facts.</p>
+
+      <div class="tools-strip">
+        <div class="tools-strip-copy">
+          <span class="fx-kicker">12 free browser tools</span>
+          <p>Small jobs that should not need an account.</p>
+        </div>
+        <div class="tools-links">
+          {quickTools.map((tool) => (
+            <a href={tool.href} class="tool-link">
+              <span>{tool.label}</span>
+              <span class="mono" aria-hidden="true">↗</span>
             </a>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ======================================================================
-       STAGE 6: WHO USES LISTLIFT (3 Seller Lanes)
-       ====================================================================== -->
-  <section class="hm-band" id="who-it-is-for">
+  <!-- ============ 05 / THE RULE LEDGER ============ -->
+  <section class="section ledger" id="marketplace-rules">
     <div class="container">
-      <div class="hm-band-head" data-reveal>
-        <span class="hm-kicker">Who uses ListLift</span>
-        <h2>Shaped around how your store actually lists inventory.</h2>
-        <p>Start with a single SKU from your desk or convert 500-row client sheets without learning a complicated dashboard.</p>
+      <div class="section-head">
+        <div>
+          <span class="section-mark mono">05 / The rule ledger</span>
+          <h2 data-reveal>Every channel, <span class="fx-gradient-text">with its real limits.</span></h2>
+        </div>
+        <p class="section-note">
+          The caps below are the ones ListLift checks before copy reaches your portal.
+        </p>
       </div>
 
-      <div class="hm-audience-grid" data-stagger>
-        {audiences.map((a) => (
-          <article class="hm-audience-card ll-glow-card">
-            <span class="hm-aud-eyebrow">{a.step}</span>
-            <h3>{a.title}</h3>
-            <p>{a.body}</p>
-            <div class="hm-aud-foot">
-              <span class="mono meta">{a.meta}</span>
-              <a href={a.href} class="hm-inline-link">{a.cta} &rarr;</a>
+      <div class="ledger-shell" data-reveal>
+        <div class="ledger-chrome">
+          <span class="mono">RULE LEDGER / 09 CHANNELS</span>
+          <span class="mono ledger-live"><span class="fx-status-dot" aria-hidden="true"></span> Validated on generation</span>
+        </div>
+        <div class="table-wrap ledger-table-wrap">
+          <table class="table ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Marketplace</th>
+                <th scope="col">Title cap</th>
+                <th scope="col">Auto-Fill fields</th>
+                <th scope="col">Bulk export</th>
+                <th scope="col"><span class="sr-only">Rule page</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {MARKETPLACE_RULES_SUMMARY.map((mp, i) => (
+                <tr>
+                  <th scope="row">
+                    <span class="ledger-idx mono">{String(i + 1).padStart(2, '0')}</span>
+                    <a href={`/marketplaces/${mp.id}`}>{mp.name}</a>
+                  </th>
+                  <td data-label="Title cap" class="mono">{mp.titleCap}</td>
+                  <td data-label="Auto-Fill fields">{mp.fills}</td>
+                  <td data-label="Bulk export">{mp.bulk}</td>
+                  <td class="ledger-arrow">
+                    <a href={`/marketplaces/${mp.id}`} aria-label={`${mp.name} listing rules`}>→</a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 06 / WHO IT IS FOR ============ -->
+  <section class="section audience" id="who-it-is-for">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-mark mono">06 / Who it is for</span>
+          <h2 data-reveal>Built around the seller, <span class="fx-gradient-text">not the dashboard.</span></h2>
+        </div>
+        <p class="section-note">The same catalog engine, used three different ways.</p>
+      </div>
+
+      <div class="audience-grid" data-stagger>
+        {audiences.map((item) => (
+          <article class="audience-card ll-glow-card">
+            <div class="audience-top">
+              <span class="audience-index mono">{item.index}</span>
+              <span class="audience-who mono">{item.who}</span>
+            </div>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+            <div class="audience-foot">
+              <a href={item.href} class="inline-link">{item.cta} <span aria-hidden="true">→</span></a>
+              <span class="audience-meta mono">{item.meta}</span>
             </div>
           </article>
         ))}
@@ -492,1023 +789,1622 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- ======================================================================
-       STAGE 7: TRANSPARENT PRICING (14-Day Free Trial + Mock Paid Plans)
-       ====================================================================== -->
-  <section class="hm-band hm-band-tinted" id="pricing">
+  <!-- ============ 07 / PRICING ============ -->
+  <section class="section pricing" id="pricing">
     <div class="container">
-      <div class="hm-band-head hm-head-center" data-reveal>
-        <span class="hm-kicker">Pricing</span>
-        <h2>
-          Try it <em class="ll-accent-em">free for 14 days</em> before paying a rupee.
-        </h2>
-        <p>Free users get {PRODUCT_COUNTS.freeDailyRuns} generations a day for 14 days with no card required. Pick a plan only when your volume grows.</p>
+      <div class="section-head">
+        <div>
+          <span class="section-mark mono">07 / Pricing</span>
+          <h2 data-reveal>Free to start. <span class="fx-gradient-text">Paid when the catalog grows.</span></h2>
+        </div>
+        <p class="section-note">Prices in INR or USD. Cancel any month, or buy credits that never expire.</p>
       </div>
-
-      <div data-reveal>
-        <SimplePricingPlans client:visible />
-      </div>
+      <HomePricingFunnel client:visible />
     </div>
   </section>
 
-  <!-- ======================================================================
-       STAGE 8: SELLER PLAYBOOKS, FREE TOOLS & HONEST FAQ (Internal SEO Hub)
-       ====================================================================== -->
-  <section class="hm-band" id="faq">
-    <div class="container">
-      <div class="hm-seo-hub" data-reveal>
-        <div class="hm-seo-hub-head">
-          <div>
-            <span class="hm-kicker">Free seller utilities &amp; field guides</span>
-            <h2>Practical references and browser tools you can use today.</h2>
-          </div>
-          <div class="hm-seo-hub-links">
-            <a href="/tools/" class="hm-inline-link">All 12 free tools &rarr;</a>
-            <a href="/guides/" class="hm-inline-link">All seller guides &rarr;</a>
-          </div>
+  <!-- ============ 08 / REFERENCE ============ -->
+  <section class="section reference" id="reference">
+    <div class="container reference-grid">
+      <div class="reference-col">
+        <div class="reference-head">
+          <span class="section-mark mono">08 / Seller guides</span>
+          <a href="/guides/" class="inline-link">All guides <span aria-hidden="true">→</span></a>
         </div>
-
-        <div class="hm-quick-tools">
-          {quickTools.map((t) => (
-            <a href={t.href} class="chip">{t.label}</a>
-          ))}
-        </div>
-
-        <div class="hm-guides-row" data-stagger>
-          {featuredGuides.map((g) => (
-            <a href={g.href} class="hm-guide-mini ll-glow-card">
-              <span class="mono">{g.tag}</span>
-              <strong>{g.title}</strong>
+        <div class="reference-list" data-stagger>
+          {featuredGuides.map((guide, i) => (
+            <a href={guide.href} class="guide-card ll-glow-card">
+              <span class="mono guide-index">{String(i + 1).padStart(2, '0')}</span>
+              <span class="guide-copy">
+                <span class="mono guide-tag">{guide.tag}</span>
+                <span class="guide-title">{guide.title}</span>
+              </span>
+              <span class="guide-arrow" aria-hidden="true">↗</span>
             </a>
           ))}
         </div>
       </div>
 
-      <div class="ll-rule" style="margin: 56px 0;" data-draw-rule></div>
+      <aside class="reference-note">
+        <span class="fx-kicker">Field note</span>
+        <p class="reference-quote">
+          Most listing rejections are not creative problems. They are a title over the cap, a missing material
+          fact, or a banned claim.
+        </p>
+        <p class="reference-body">
+          The guides explain the rule. The workspaces apply it. Start with the channel you sell on most, then
+          reuse the same facts everywhere else.
+        </p>
+        <a href="/compare" class="inline-link">See how ListLift compares <span aria-hidden="true">→</span></a>
+      </aside>
+    </div>
+  </section>
 
-      <div class="hm-faq-grid">
-        <div class="hm-faq-left" data-reveal>
-          <span class="hm-kicker">Questions</span>
-          <h2>Straight answers before you start.</h2>
-          <p>No password harvesting, no permanent photo storage, and no credit card required to test ListLift on your own products.</p>
+  <!-- ============ 09 / QUESTIONS ============ -->
+  <section class="section faq" id="faq">
+    <div class="container faq-grid">
+      <div class="faq-intro">
+        <span class="section-mark mono">09 / Questions</span>
+        <h2 data-reveal>Answers, <span class="fx-gradient-text">before you upload.</span></h2>
+        <p class="section-note">If something is missing, the support page reaches a person.</p>
+        <a href="/contact" class="inline-link">Contact support <span aria-hidden="true">→</span></a>
+      </div>
 
-          <div class="hm-trust-ledger">
-            <div>
-              <span>Free trial</span>
-              <strong class="mono">14 days &middot; 3 runs/day</strong>
-            </div>
-            <div>
-              <span>Uploaded photos</span>
-              <strong class="mono">Deleted right after run</strong>
-            </div>
-            <div>
-              <span>Extension size</span>
-              <strong class="mono">8 KB &middot; Active tab only</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="ll-accordion" data-reveal>
-          {faqs.map((faq, idx) => (
-            <details open={idx === 0}>
-              <summary>{faq.q}</summary>
-              <p class="acc-body">{faq.a}</p>
-            </details>
-          ))}
-        </div>
+      <div class="accordion faq-list">
+        {faqs.map((item, i) => (
+          <details open={i === 0}>
+            <summary>{item.q}</summary>
+            <p class="acc-body">{item.a}</p>
+          </details>
+        ))}
       </div>
     </div>
   </section>
 
-  <!-- ======================================================================
-       STAGE 9: FULL-BLEED LUMINOUS AURORA CTA CLOSER (Grizzly-Inspired)
-       ====================================================================== -->
-  <section class="hm-aurora-closer" data-reveal>
-    <div class="hm-aurora-canvas" aria-hidden="true">
-      <span class="hm-blob hm-blob-1" />
-      <span class="hm-blob hm-blob-2" />
-      <span class="hm-blob hm-blob-3" />
-    </div>
-    <div class="container hm-aurora-inner">
-      <span class="hm-aurora-kicker">Ready when your next shipment arrives</span>
-      <h2>
-        Ready to list <em class="ll-accent-em">faster?</em>
-      </h2>
-      <p>
-        Test ListLift on one real product photo in under a minute. 14-day free trial &middot; {PRODUCT_COUNTS.freeDailyRuns} generations a day &middot; {PRODUCT_COUNTS.freeBrowserTools} free seller tools.
-      </p>
-      <div class="hm-aurora-actions">
-        <a href="/studio" class="btn-glow-pill">
-          <span>Start 14-day free trial</span>
-          <span class="btn-disc" aria-hidden="true">
-            <svg class="arrow-out" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 17 17 7M8 7h9v9" />
-            </svg>
-            <svg class="arrow-in" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 17 17 7M8 7h9v9" />
-            </svg>
-          </span>
-        </a>
-        <a href="/autofill" class="btn hm-aurora-sec">Install 8 KB Auto-Fill</a>
+  <!-- ============ CLOSER ============ -->
+  <section class="closer">
+    <div class="container">
+      <div class="closer-panel">
+        <div class="closer-grid" aria-hidden="true"></div>
+        <div class="closer-copy">
+          <span class="fx-kicker">Start with one photo</span>
+          <h2>Your next listing is already in your camera roll.</h2>
+          <p>Create it free, check every cap, then fill the portal in one click.</p>
+          <div class="closer-actions">
+            <a href="/studio" class="btn-glow-pill closer-btn">
+              <span>Create a free listing</span>
+              <span class="btn-disc" aria-hidden="true">
+                <svg class="arrow-out" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+                <svg class="arrow-in" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </span>
+            </a>
+            <a href="/pricing" class="btn btn-secondary btn-lg">Compare plans</a>
+          </div>
+          <div class="closer-facts mono">
+            <span>No signup</span>
+            <span>3 free runs a day</span>
+            <span>Photos deleted after generation</span>
+          </div>
+        </div>
+
+        <div class="closer-art" aria-hidden="true">
+          <div class="closer-orbit closer-orbit-a"></div>
+          <div class="closer-orbit closer-orbit-b"></div>
+          <div class="closer-orbit closer-orbit-c"></div>
+          <div class="closer-core">
+            <strong>09</strong>
+            <span class="mono">marketplaces</span>
+            <span class="mono closer-core-sub">one source photo</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 </BaseLayout>
 
-<style is:global>
-  /* === HERO WITH SOFT CURVED CRESCENT GRADIENT GLOW === */
-  .hm-hero {
+<style>
+  /* ============================================================
+     HOMEPAGE / SIGNAL FOUNDRY
+     Purposeful motion only: live state, hierarchy, and proof.
+     ============================================================ */
+
+  .hero {
     position: relative;
-    overflow: hidden;
-    padding: 36px 0 32px;
-  }
-  @media (min-width: 960px) {
-    .hm-hero { padding: 44px 0 38px; }
+    padding: 64px 0 0;
   }
 
-  .hm-hero-aura {
+  .hero-aura {
     position: absolute;
     inset: 0;
-    pointer-events: none;
     overflow: hidden;
+    pointer-events: none;
     z-index: 0;
-    contain: layout paint;
-  }
-  .hm-aura-top {
-    position: absolute;
-    top: -160px;
-    left: 50%;
-    width: min(1040px, 120vw);
-    height: 460px;
-    transform: translate3d(-50%, 0, 0);
-    background: radial-gradient(ellipse 55% 58% at 50% 34%, var(--glow-emerald), transparent 72%);
-    filter: blur(52px);
-    opacity: 0.58;
-  }
-  /* Signature soft luminous curved crescent sweeping across lower hero */
-  .hm-aura-crescent {
-    position: absolute;
-    left: 50%;
-    bottom: -240px;
-    width: min(1420px, 145vw);
-    height: 520px;
-    transform: translate3d(-50%, 0, 0);
-    border-radius: 50%;
-    background:
-      radial-gradient(ellipse 68% 58% at 50% 62%, var(--bg) 52%, transparent 74%),
-      radial-gradient(ellipse 84% 72% at 50% 82%, var(--glow-amber) 0%, var(--glow-primary) 42%, transparent 74%);
-    filter: blur(40px);
-    opacity: 0.92;
-    will-change: transform, opacity;
-    animation: llAuraBreath 12s ease-in-out infinite alternate;
-  }
-  .hm-aura-orb-left {
-    position: absolute;
-    left: -120px;
-    bottom: 60px;
-    width: 460px;
-    height: 360px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--glow-amber), transparent 68%);
-    filter: blur(56px);
-    opacity: 0.65;
-    will-change: transform;
-    animation: llDriftA 14s ease-in-out infinite alternate;
-  }
-  .hm-aura-orb-right {
-    position: absolute;
-    right: -120px;
-    bottom: 80px;
-    width: 460px;
-    height: 360px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--glow-primary), transparent 68%);
-    filter: blur(56px);
-    opacity: 0.65;
-    will-change: transform;
-    animation: llDriftB 16s ease-in-out infinite alternate;
   }
 
-  @keyframes llAuraBreath {
-    from { transform: translate3d(-50%, 0, 0) scale(0.98); opacity: 0.84; }
-    to { transform: translate3d(-50%, 0, 0) scale(1.03); opacity: 1; }
-  }
-  @keyframes llDriftA {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(34px, -24px, 0); }
-  }
-  @keyframes llDriftB {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(-32px, -20px, 0); }
+  .hero-aura-glow {
+    position: absolute;
+    top: -10%;
+    right: -6%;
+    width: 62vw;
+    height: 62vw;
+    min-width: 560px;
+    min-height: 560px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 106, 61, 0.2) 0%, rgba(255, 106, 61, 0.05) 38%, transparent 68%);
+    filter: blur(28px);
   }
 
-  .hm-hero-center {
+  .hero-aura-grid {
+    position: absolute;
+    left: -18%;
+    right: -18%;
+    bottom: -32%;
+    height: 62%;
+    background-image:
+      linear-gradient(rgba(244, 247, 251, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 247, 251, 0.1) 1px, transparent 1px);
+    background-size: 62px 62px;
+    transform: perspective(620px) rotateX(64deg);
+    transform-origin: center top;
+    mask-image: linear-gradient(to top, #000 0%, transparent 78%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 78%);
+    opacity: 0.32;
+  }
+
+  .hero-ring {
+    position: absolute;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    opacity: 0.6;
+  }
+  .hero-ring-a {
+    width: 620px;
+    height: 620px;
+    right: -60px;
+    top: 4%;
+    border-style: dashed;
+    animation: hero-ring-spin 90s linear infinite;
+  }
+  .hero-ring-b {
+    width: 440px;
+    height: 440px;
+    right: 40px;
+    top: 16%;
+    opacity: 0.42;
+  }
+  .hero-ring-c {
+    width: 260px;
+    height: 260px;
+    right: 130px;
+    top: 28%;
+    border-color: var(--border-accent);
+    opacity: 0.36;
+  }
+  @keyframes hero-ring-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .hero-grid {
     position: relative;
-    z-index: 2;
-    max-width: 840px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
     align-items: center;
   }
+  @media (min-width: 1020px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+      gap: 54px;
+    }
+  }
 
-  .hm-hero-eyebrow {
+  .hero-status {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 0 10px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    margin-bottom: 26px;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03);
     font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.045em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-secondary);
   }
-  @media (min-width: 480px) {
-    .hm-hero-eyebrow {
-      gap: 10px;
-      padding: 0 0 12px;
-      margin-bottom: 18px;
-      font-size: 11.5px;
-      letter-spacing: 0.08em;
+  [data-theme='light'] .hero-status { background: var(--elevated); }
+  .hero-status-divider {
+    width: 1px;
+    height: 11px;
+    background: var(--border-strong);
+  }
+
+  .hero-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.7rem, 4.35vw, 4.05rem);
+    line-height: 0.97;
+    letter-spacing: -0.05em;
+    font-weight: 600;
+  }
+  .hero-title .ll-mask { padding-bottom: 0.04em; }
+  .hero-title .fx-gradient-text {
+    text-shadow: 0 0 48px rgba(255, 106, 61, 0.24);
+  }
+
+  .hero-sub {
+    margin: 24px 0 0;
+    max-width: 58ch;
+    font-size: 16.5px;
+    line-height: 1.62;
+    color: var(--text-secondary);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 28px;
+  }
+
+  .hero-proof {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 34px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 620px) {
+    .hero-proof { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .hero-proof > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 13px 14px;
+    border-right: 1px solid var(--border);
+  }
+  .hero-proof > div:nth-child(2n) { border-right: none; }
+  .hero-proof > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  @media (min-width: 620px) {
+    .hero-proof > div:nth-child(2n) { border-right: 1px solid var(--border); }
+    .hero-proof > div:nth-child(n + 3) { border-top: none; }
+    .hero-proof > div:last-child { border-right: none; }
+  }
+  .hero-proof strong {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-proof span {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .hero-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 0;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+  }
+
+  .hero-stage-wrap {
+    position: relative;
+    min-width: 0;
+  }
+  .hero-stage-wrap::before {
+    content: '';
+    position: absolute;
+    inset: -6% -8%;
+    z-index: -1;
+    background: radial-gradient(60% 60% at 50% 42%, rgba(255, 106, 61, 0.18), transparent 70%);
+    filter: blur(32px);
+    pointer-events: none;
+  }
+
+  .hero-stage {
+    position: relative;
+    z-index: 1;
+  }
+
+  .stage-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    border: 1px solid var(--border-strong);
+    border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent),
+      var(--surface);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  [data-theme='light'] .stage-chrome { background: var(--elevated); }
+  .stage-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .stage-chrome-meta { font-size: 9.5px; }
+
+  .hero-stage :global(.hfs-shell) {
+    border-radius: 0 0 16px 16px;
+    border-top: none;
+    border-color: var(--border-strong);
+    background: var(--elevated);
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(255, 255, 255, 0.03),
+      0 0 80px rgba(255, 106, 61, 0.08);
+  }
+  [data-theme='light'] .hero-stage :global(.hfs-shell) {
+    box-shadow: 0 30px 70px rgba(10, 15, 24, 0.16), 0 0 0 1px rgba(10, 15, 24, 0.04);
+  }
+  .hero-stage :global(.hfs-foot-actions .btn-ink) {
+    background: var(--gradient-ember);
+    color: var(--primary-ink);
+    border-color: transparent;
+    box-shadow: 0 6px 18px rgba(255, 106, 61, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero-stage :global(.hfs-foot-actions .btn-ink:hover) {
+      color: var(--primary-ink);
+      opacity: 1;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(255, 106, 61, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
   }
-  .hm-eyebrow-sep {
-    color: var(--primary);
-    opacity: 0.85;
+
+  .stage-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding: 10px 3px 0;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
 
-  .hm-hero-title {
-    margin: 0 0 16px;
-    font-size: clamp(2.45rem, 5.1vw, 4.15rem);
-    line-height: 1.05;
-    letter-spacing: -0.032em;
+  .hero-scroll {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    margin: 46px auto 0;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  @media (min-width: 1020px) {
+    .hero-scroll { display: flex; }
+  }
+  .hero-scroll-line {
+    width: 54px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--primary), transparent);
   }
 
-  .hm-hero-sub {
-    margin: 0 0 24px;
-    max-width: 56ch;
-    font-size: clamp(15.5px, 1.35vw, 17.5px);
+  /* ============ SIGNAL BAND ============ */
+  .signal-band {
+    margin-top: 56px;
+    padding: 14px 0 13px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent),
+      var(--bg-deep);
+  }
+  [data-theme='light'] .signal-band { background: var(--bg-deep); }
+  .signal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .signal-head .fx-kicker { font-size: 9.5px; }
+  .signal-head .inline-link { font-size: 12px; }
+
+  .signal-marquee {
+    --signal-gap: 10px;
+  }
+  .signal-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 10px;
+    padding: 6px 12px 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--text-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+    transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+  [data-theme='light'] .signal-item { background: var(--elevated); }
+  @media (hover: hover) and (pointer: fine) {
+    .signal-item:hover {
+      border-color: var(--border-accent);
+      color: var(--text);
+      background: var(--primary-soft);
+    }
+  }
+  .signal-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 10px var(--glow-primary);
+    flex-shrink: 0;
+  }
+  .signal-name { font-weight: 500; }
+  .signal-cap {
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+    font-size: 9.5px;
+    color: var(--text-muted);
+  }
+
+  /* ============ SECTION SYSTEM ============ */
+  .section {
+    position: relative;
+    padding: 84px 0;
+    border-top: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .section { padding: 108px 0; }
+  }
+  .engine-intro { border-top: none; }
+
+  .section-mark {
+    display: inline-block;
+    margin-bottom: 16px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--primary-text);
+  }
+
+  .section-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-bottom: 42px;
+  }
+  @media (min-width: 900px) {
+    .section-head {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.55fr);
+      align-items: end;
+      gap: 56px;
+      margin-bottom: 52px;
+    }
+  }
+  .section-head h2,
+  .faq-intro h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 4.3vw, 3.55rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    font-weight: 600;
+  }
+  .section-note {
+    margin: 0;
+    max-width: 40ch;
+    font-size: 14.5px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--primary-text);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .inline-link span { transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover { color: var(--primary); }
+    .inline-link:hover span { transform: translateX(3px); }
+  }
+
+  /* ============ ENGINE ============ */
+  .engine-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .engine-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 72px; }
+  }
+  .engine-copy h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+  }
+  .engine-lead {
+    margin: 22px 0 0;
+    max-width: 58ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 2.1vw, 1.55rem);
+    line-height: 1.42;
+    letter-spacing: -0.02em;
+    color: var(--text-secondary);
+  }
+  .engine-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 26px;
+  }
+
+  .engine-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .metric-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 18px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.05), transparent 62%),
+      var(--elevated);
+    overflow: hidden;
+  }
+  [data-theme='light'] .metric-card { background: var(--elevated); }
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 42%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--primary));
+    opacity: 0.7;
+  }
+  .metric-label {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .metric-value {
+    font-family: var(--font-mono);
+    font-size: clamp(2.4rem, 4vw, 3.2rem);
+    font-weight: 500;
+    line-height: 0.94;
+    letter-spacing: -0.06em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-unit {
+    margin-left: 2px;
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--primary-text);
+  }
+  .metric-note {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  /* ============ BENTO ============ */
+  .bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  @media (min-width: 680px) {
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1080px) {
+    .bento { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+  }
+
+  .bento-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent 55%),
+      var(--elevated);
+    transition: border-color 240ms var(--ease-out), transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+  }
+  [data-theme='light'] .bento-card { background: var(--elevated); }
+  @media (hover: hover) and (pointer: fine) {
+    .bento-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-accent);
+      box-shadow: var(--shadow-lg);
+    }
+    .bento-card:hover .bento-art img { transform: scale(1.035); }
+  }
+  @media (min-width: 680px) {
+    .bento-card { grid-column: span 1; }
+    .bento-wide { grid-column: span 2; }
+  }
+  @media (min-width: 1080px) {
+    .bento-card { grid-column: span 2; }
+    .bento-wide { grid-column: span 4; }
+  }
+
+  .bento-wide {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 1080px) {
+    .bento-wide { grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); }
+  }
+
+  .bento-art {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+  }
+  .bento-wide .bento-art {
+    aspect-ratio: 16 / 10;
+  }
+  @media (min-width: 1080px) {
+    .bento-wide .bento-art {
+      aspect-ratio: auto;
+      min-height: 320px;
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+    }
+  }
+  .bento-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 600ms var(--ease-out);
+  }
+  .bento-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 46%, rgba(4, 5, 10, 0.56) 100%);
+    pointer-events: none;
+  }
+  [data-theme='light'] .bento-art::after {
+    background: linear-gradient(180deg, transparent 52%, rgba(10, 15, 24, 0.22) 100%);
+  }
+  .bento-art-tag {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    z-index: 1;
+    padding: 3px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 5px;
+    background: rgba(4, 5, 10, 0.6);
+    color: rgba(244, 247, 251, 0.8);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    backdrop-filter: blur(8px);
+  }
+
+  .bento-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 22px;
+  }
+  .bento-tag {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--primary-text);
+  }
+  .bento-copy h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 21px;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+  .bento-wide .bento-copy h3 { font-size: clamp(24px, 2.6vw, 30px); }
+  .bento-copy p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: var(--text-secondary);
+  }
+  .bento-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .bento-chips span,
+  .bento-tool-links a {
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.01em;
+  }
+  .bento-tool-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .bento-tool-links a { transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .bento-tool-links a:hover { border-color: var(--border-accent); color: var(--primary-text); }
+  }
+  .bento-compliance .bento-art { aspect-ratio: 16 / 8.4; }
+
+  /* ============ PIPELINE ============ */
+  .pipeline-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 6px 0 26px;
+    padding: 0 8px;
+  }
+  .pipeline-track-line {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 50%;
+    height: 1px;
+    background: var(--border);
+    transform: translateY(-50%);
+    overflow: hidden;
+  }
+  .pipeline-track-line > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-signal);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  .pipeline-node {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--primary-text);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+  }
+  @media (min-width: 900px) {
+    .pipeline-track { display: none; }
+  }
+
+  .pipeline-grid {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+  }
+  @media (min-width: 880px) {
+    .pipeline-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  }
+  .pipeline-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--elevated);
+  }
+  .pipeline-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+  }
+  .pipeline-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pipeline-step-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 4px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 5px;
+    background: rgba(4, 5, 10, 0.62);
+    color: rgba(244, 247, 251, 0.82);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    backdrop-filter: blur(8px);
+  }
+  .pipeline-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+  }
+  .pipeline-body h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: -0.025em;
+  }
+  .pipeline-body p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: var(--text-secondary);
+  }
+  .pipeline-spec {
+    margin-top: 6px;
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--primary-text);
+  }
+
+  /* ============ WORKSPACES ============ */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 900px) {
+    .workspace-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  }
+  .workspace-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent 55%),
+      var(--elevated);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 240ms var(--ease-out), transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+  }
+  [data-theme='light'] .workspace-card { background: var(--elevated); }
+  @media (hover: hover) and (pointer: fine) {
+    .workspace-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-accent);
+      box-shadow: var(--shadow-lg);
+    }
+    .workspace-card:hover .workspace-link span { transform: translateX(3px); }
+  }
+  .workspace-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .workspace-badge {
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .workspace-index {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .workspace-visual {
+    position: relative;
+    min-height: 178px;
+    margin: 4px 0 2px;
+    padding: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(300px 180px at 85% 0%, rgba(255, 106, 61, 0.08), transparent 70%),
+      var(--bg-deep);
+  }
+  [data-theme='light'] .workspace-visual { background: var(--surface); }
+
+  .workspace-card h3 {
+    margin: 4px 0 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+  .workspace-card > p {
+    margin: 0;
+    font-size: 13.5px;
     line-height: 1.55;
     color: var(--text-secondary);
   }
-
-  .hm-hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 26px;
-  }
-  .hm-hero-sec-btn {
-    border-radius: 9999px;
-    min-height: 48px;
-    padding: 0 22px;
-    background: color-mix(in srgb, var(--elevated) 78%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  .hm-hero-facts {
-    margin: 0;
-    padding: 20px 0 0;
-    border-top: 1px solid var(--border);
-    width: 100%;
-    max-width: 640px;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    text-align: center;
-  }
-  .hm-hero-facts dt {
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-  .hm-hero-facts dd {
-    margin: 0;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: var(--text);
-  }
-
-  /* Transparent Uniform Real Marketplace Logos Strip */
-  .hm-ribbon-wrap {
-    position: relative;
-    z-index: 2;
-    margin-top: 56px;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  }
-  .hm-ribbon-track {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: max-content;
-    padding: 10px 0;
-    animation: llLogoMarquee 36s linear infinite;
-  }
-  .hm-ribbon-wrap:hover .hm-ribbon-track {
-    animation-play-state: paused;
-  }
-  .hm-logo-link {
-    width: 148px;
-    height: 48px;
-    flex-shrink: 0;
-    padding: 0 12px;
-    border-radius: 10px;
-    background: transparent;
-    border: none;
+  .workspace-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    opacity: 0.86;
-    transition: opacity 200ms var(--ease-standard), transform 200ms var(--ease-standard);
-  }
-  .hm-logo-img {
-    width: auto;
-    max-width: 120px;
-    object-fit: contain;
-    display: block;
-  }
-  .hm-logo-for-dark { display: none; }
-  [data-theme='dark'] .hm-logo-for-light { display: none; }
-  [data-theme='dark'] .hm-logo-for-dark { display: block; }
-  @media (hover: hover) and (pointer: fine) {
-    .hm-logo-link:hover {
-      opacity: 1;
-      transform: translateY(-2px);
-    }
-  }
-
-  @keyframes llLogoMarquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-33.3333%); }
-  }
-  @keyframes llMarqueeLeft {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-  @keyframes llMarqueeRight {
-    from { transform: translateX(-50%); }
-    to { transform: translateX(0); }
-  }
-
-  /* === SMOOTH TYPEWRITER FADING NARRATIVE STRIP === */
-  .hm-scrub-band {
-    padding: 84px 0 48px;
-  }
-  @media (min-width: 960px) {
-    .hm-scrub-band { padding: 116px 0 64px; }
-  }
-  .hm-scrub-copy {
-    margin: 0 auto;
-    max-width: 26ch;
-    text-align: center;
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 3.5vw, 2.85rem);
-    line-height: 1.28;
-    letter-spacing: -0.02em;
-    color: var(--text);
-  }
-  .ll-tw-word {
-    display: inline-block;
-    white-space: nowrap;
-  }
-  .ll-tw-char {
-    display: inline-block;
-  }
-
-  /* === SHARED BANDS === */
-  .hm-band {
-    padding: 72px 0;
-  }
-  @media (min-width: 960px) {
-    .hm-band { padding: 100px 0; }
-  }
-  .hm-band-tinted {
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .hm-band-head {
-    max-width: 660px;
-    margin-bottom: 40px;
-  }
-  .hm-head-center {
-    margin-left: auto;
-    margin-right: auto;
-    text-align: center;
-  }
-  .hm-kicker {
-    display: inline-block;
+    gap: 6px;
+    margin-top: 2px;
+    color: var(--primary-text);
     font-size: 13px;
     font-weight: 600;
-    color: var(--primary-text);
-    margin-bottom: 10px;
   }
-  .hm-band-head h2 {
-    margin: 0 0 12px;
-    font-size: clamp(1.9rem, 3.6vw, 2.95rem);
-    line-height: 1.1;
-  }
-  .hm-band-head p {
-    margin: 0;
-    font-size: 16.5px;
-    line-height: 1.56;
-    color: var(--text-secondary);
+  .workspace-link span { transition: transform 180ms var(--ease-out); }
+  .workspace-note {
+    margin: 14px 0 0;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
 
-  /* === STAGE 3: 3-STEP GRAPHIC WORKFLOW CARDS === */
-  .hm-steps-wrap { position: relative; }
-  .hm-steps-track {
-    display: none;
-    height: 2px;
-    background: var(--border);
-    margin-bottom: 24px;
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  @media (min-width: 860px) {
-    .hm-steps-track { display: block; }
-  }
-  .hm-steps-track-fill {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, var(--emerald), var(--amber), var(--primary));
-    transform-origin: left center;
-    transform: scaleX(0);
-  }
-
-  .hm-wf-grid {
+  /* Studio preview */
+  .workspace-studio {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  @media (min-width: 860px) {
-    .hm-wf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-
-  .hm-wf-card {
-    border-radius: 22px;
-    background: var(--elevated);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-md);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .hm-wf-visual {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    background: #131513;
-    overflow: hidden;
-    border-bottom: 1px solid rgba(244, 241, 234, 0.06);
-  }
-  .hm-wf-visual::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(180deg, transparent 62%, rgba(19, 21, 19, 0.55) 100%);
-  }
-  .hm-wf-art {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-    object-position: center;
-    transition: transform 420ms var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .hm-wf-card:hover .hm-wf-art {
-      transform: scale(1.03);
-    }
-  }
-
-  /* Bottom Soft Gradient Frosted Panel inside each Step Card */
-  .hm-wf-panel {
-    flex: 1;
-    padding: 24px 24px 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    position: relative;
-  }
-  .hm-wf-p1 {
-    background: linear-gradient(155deg, color-mix(in srgb, var(--primary) 12%, var(--elevated)), var(--elevated) 72%);
-  }
-  .hm-wf-p2 {
-    background: linear-gradient(155deg, color-mix(in srgb, var(--amber) 14%, var(--elevated)), var(--elevated) 72%);
-  }
-  .hm-wf-p3 {
-    background: linear-gradient(155deg, color-mix(in srgb, var(--emerald) 14%, var(--elevated)), var(--elevated) 72%);
-  }
-  .hm-wf-num {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--primary-text);
-  }
-  .hm-wf-panel h3 {
-    margin: 0;
-    font-size: 22px;
-    line-height: 1.2;
-  }
-  .hm-wf-panel p {
-    margin: 0;
-    font-size: 14.5px;
-    line-height: 1.56;
-    color: var(--text-secondary);
-  }
-
-  /* === STAGE 4: DARK OBSIDIAN LUMINOUS BENTO SHOWCASE === */
-  .hm-showcase-band {
-    position: relative;
-    overflow: hidden;
-    padding: 96px 0 112px;
-    background: #0d0f0d;
-    color: #f4f1ea;
-    border-top: 1px solid rgba(244, 241, 234, 0.08);
-    border-bottom: 1px solid rgba(244, 241, 234, 0.08);
-  }
-  .hm-showcase-glow {
-    position: absolute;
-    top: -120px;
-    left: 50%;
-    transform: translate3d(-50%, 0, 0);
-    width: min(1160px, 120vw);
-    height: 440px;
-    background:
-      radial-gradient(ellipse 52% 62% at 32% 28%, rgba(224, 97, 62, 0.24), transparent 72%),
-      radial-gradient(ellipse 52% 62% at 68% 28%, rgba(76, 185, 131, 0.24), transparent 72%);
-    filter: blur(52px);
-    pointer-events: none;
-  }
-  .hm-showcase-head { position: relative; z-index: 2; margin-bottom: 48px; }
-  .hm-showcase-head h2 { color: #f8f6f1; }
-  .hm-showcase-head p { color: rgba(244, 241, 234, 0.72); }
-  .hm-kicker-light { color: #f08365; }
-
-  /* 5-Card Bento Grid Styles (LuminousBentoGrid.tsx) */
-  .lb-grid {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 18px;
-  }
-  .lb-span-6,
-  .lb-span-4 { grid-column: span 12; }
-  @media (min-width: 900px) {
-    .lb-span-6 { grid-column: span 6; }
-    .lb-span-4 { grid-column: span 4; }
-  }
-
-  .lb-card {
-    border-radius: 22px;
-    background: linear-gradient(180deg, #151815 0%, #101210 100%);
-    border: 1px solid rgba(244, 241, 234, 0.1);
-    box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.72);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    transition: border-color 220ms var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .lb-card:hover {
-      border-color: rgba(244, 241, 234, 0.22);
-    }
-  }
-  .lb-visual {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    background: #131513;
-    overflow: hidden;
-  }
-  .lb-art-stage::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(180deg, transparent 58%, #131513 100%);
-  }
-  .lb-art-img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-    object-position: center;
-    transition: transform 420ms var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .lb-card:hover .lb-art-img {
-      transform: scale(1.03);
-    }
-  }
-
-  .lb-copy {
-    padding: 18px 26px 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-  }
-  .lb-copy h3 {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: #f8f6f1;
-  }
-  .lb-copy p {
-    margin: 0;
-    font-size: 14.5px;
-    line-height: 1.56;
-    color: rgba(244, 241, 234, 0.68);
-  }
-
-  .lb-tool-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-top: 8px;
-  }
-  .lb-tool-pill {
-    padding: 5px 10px;
-    border-radius: 9999px;
-    font-size: 12px;
-    font-weight: 500;
-    color: rgba(244, 241, 234, 0.84);
-    background: rgba(244, 241, 234, 0.06);
-    border: 1px solid rgba(244, 241, 234, 0.12);
-    text-decoration: none;
-    transition: border-color 180ms var(--ease-out), background 180ms var(--ease-out), color 180ms var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .lb-tool-pill:hover {
-      border-color: rgba(240, 164, 66, 0.5);
-      background: rgba(240, 164, 66, 0.14);
-      color: #f8f6f1;
-    }
-  }
-
-  /* === MARKETPLACE DIRECTORY === */
-  .hm-mp-grid {
-    display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 88px minmax(0, 1fr);
     gap: 12px;
+    align-items: stretch;
   }
-  @media (min-width: 640px) {
-    .hm-mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (min-width: 980px) {
-    .hm-mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  .hm-mp-card {
-    padding: 20px;
-    border-radius: 16px;
-    background: var(--elevated);
+  .ws-photo {
+    overflow: hidden;
     border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    text-decoration: none;
-    transition: border-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out), transform 200ms var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .hm-mp-card:hover {
-      border-color: var(--primary);
-      box-shadow: var(--shadow-md);
-      transform: translateY(-2px);
-    }
-  }
-  .hm-mp-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 28px;
-  }
-  .hm-mp-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-  }
-  .hm-mp-brand strong {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .hm-mp-logo-img {
-    width: auto;
-    max-width: 118px;
-    object-fit: contain;
-    display: block;
-  }
-  .hm-mp-custom-ico {
-    width: 28px;
-    height: 28px;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--primary) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent);
-    color: var(--primary-text);
-    display: inline-grid;
-    place-items: center;
-    flex-shrink: 0;
+    background: var(--surface);
   }
-  .hm-mp-cap {
-    font-size: 11.5px;
-    color: var(--primary-text);
-    text-align: right;
-    flex-shrink: 0;
-  }
-  .hm-mp-card p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); flex: 1; }
-  .hm-mp-portal { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
-
-  /* === WHO IT IS FOR === */
-  .hm-audience-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  @media (min-width: 860px) {
-    .hm-audience-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  .hm-audience-card {
-    padding: 28px;
-    border-radius: 18px;
-    background: var(--elevated);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
+  .ws-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ws-fields { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .ws-row {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .hm-aud-eyebrow {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--primary-text);
-  }
-  .hm-audience-card h3 { margin: 0; font-size: 22px; line-height: 1.22; }
-  .hm-audience-card p { margin: 0; font-size: 14.5px; line-height: 1.58; color: var(--text-secondary); flex: 1; }
-  .hm-aud-foot {
-    margin-top: 8px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .hm-inline-link {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--primary-text);
-    text-decoration: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .hm-inline-link:hover { color: var(--primary); text-decoration: underline; }
-  }
-
-  /* === INTERNAL SEO HUB (TOOLS & GUIDES) === */
-  .hm-seo-hub {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .hm-seo-hub-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 16px;
-  }
-  .hm-seo-hub-head h2 {
-    margin: 0;
-    font-size: clamp(1.65rem, 2.8vw, 2.25rem);
-    line-height: 1.15;
-  }
-  .hm-seo-hub-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-  }
-  .hm-quick-tools {
-    display: flex;
-    flex-wrap: wrap;
     gap: 8px;
+    font-size: 10px;
+    color: var(--text-muted);
   }
-  .hm-quick-tools a.chip {
-    text-decoration: none;
-    color: var(--text);
-    transition: border-color 160ms var(--ease-standard), color 160ms var(--ease-standard);
+  .ws-row .mono { font-size: 9px; color: var(--primary-text); }
+  .ws-meter {
+    height: 3px;
+    border-radius: 1px;
+    background: var(--subtle);
+    overflow: hidden;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .hm-quick-tools a.chip:hover {
-      border-color: var(--primary);
-      color: var(--primary-text);
-    }
-  }
-  .hm-guides-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  @media (min-width: 720px) {
-    .hm-guides-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (min-width: 1020px) {
-    .hm-guides-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
-  .hm-guide-mini {
-    padding: 18px;
-    border-radius: 14px;
-    background: var(--elevated);
+  .ws-meter span { display: block; height: 100%; background: var(--gradient-signal); }
+  .ws-line {
+    height: 6px;
+    border-radius: 2px;
+    background: var(--surface);
     border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    text-decoration: none;
-    transition: border-color 180ms var(--ease-standard), transform 180ms var(--ease-standard);
   }
-  .hm-guide-mini span {
-    font-size: 11.5px;
-    color: var(--primary-text);
-  }
-  .hm-guide-mini strong {
-    font-size: 14.5px;
-    line-height: 1.4;
-    color: var(--text);
-    font-weight: 600;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .hm-guide-mini:hover {
-      border-color: var(--primary);
-      transform: translateY(-2px);
-    }
+  .ws-line-short { width: 72%; }
+  .ws-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
+  .ws-chips span {
+    padding: 2px 5px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--elevated);
+    font-size: 8.5px;
+    color: var(--text-muted);
   }
 
-  /* === FAQ === */
-  .hm-faq-grid {
+  /* Doctor preview */
+  .workspace-doctor { display: flex; flex-direction: column; gap: 10px; }
+  .ws-url {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    font-size: 9.5px;
+    color: var(--text-muted);
+    overflow: hidden;
+  }
+  .ws-url .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-url-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--glow-mint); flex-shrink: 0; }
+  .ws-doctor-body { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .ws-score {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    padding: 12px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .ws-score strong { font-family: var(--font-mono); font-size: 30px; line-height: 1; color: var(--success); }
+  .ws-score span { font-size: 8px; color: var(--text-muted); }
+  .ws-issues { display: flex; flex-direction: column; gap: 5px; }
+  .ws-issue {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 7px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    font-size: 9px;
+    color: var(--text-secondary);
+  }
+  .ws-issue::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+  .ws-issue.is-pass { color: var(--success); }
+  .ws-issue.is-warn { color: var(--warning); }
+
+  /* Cross-list preview */
+  .workspace-crosslist { display: flex; align-items: center; }
+  .ws-csv { display: grid; grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr); align-items: center; gap: 4px; width: 100%; }
+  .ws-csv-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 7.5px;
+    color: var(--text-muted);
+  }
+  .ws-csv-col.is-live { border-color: var(--border-accent); box-shadow: 0 0 18px var(--glow-primary-soft); }
+  .ws-csv-head { margin-bottom: 2px; font-size: 7.5px; color: var(--primary-text); letter-spacing: 0.04em; text-transform: uppercase; }
+  .ws-csv-arrow { color: var(--primary-text); text-align: center; font-size: 10px; }
+
+  /* Auto-Fill preview */
+  .workspace-autofill { display: flex; flex-direction: column; gap: 9px; }
+  .ws-ext {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 9.5px;
+    color: var(--text-secondary);
+  }
+  .ws-ext-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 8px var(--glow-primary); }
+  .ws-ext-state { margin-left: auto; color: var(--success); font-size: 8.5px; }
+  .ws-portal { display: flex; flex-direction: column; gap: 4px; }
+  .ws-portal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    font-size: 8.5px;
+    color: var(--text-muted);
+  }
+  .ws-stamp {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--lime-soft);
+    color: var(--success);
+    font-size: 7.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .ws-portal-row.is-skipped { opacity: 0.55; }
+
+  /* Tools strip */
+  .tools-strip {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .tools-strip { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 48px; align-items: start; }
+  }
+  .tools-strip-copy p {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .tools-links {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0 24px;
+  }
+  @media (min-width: 620px) {
+    .tools-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .tool-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 13px;
+    transition: color 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tool-link:hover { color: var(--primary-text); }
+  }
+
+  /* ============ LEDGER ============ */
+  .ledger-shell {
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    background: var(--elevated);
+    box-shadow: var(--shadow-md);
+  }
+  .ledger-chrome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    background:
+      linear-gradient(90deg, rgba(255, 106, 61, 0.1), transparent 34%),
+      var(--surface);
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .ledger-live { display: inline-flex; align-items: center; gap: 7px; color: var(--text-secondary); }
+  .ledger-table-wrap { border: none; border-radius: 0; background: transparent; }
+  .ledger-table { min-width: 720px; }
+  .ledger-table thead th { background: var(--bg-deep); }
+  .ledger-table th[scope='row'] {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+    background: transparent;
+    padding: 14px 16px;
+  }
+  .ledger-table th[scope='row'] a { color: var(--text); }
+  .ledger-table th[scope='row'] a:hover { color: var(--primary-text); }
+  .ledger-idx { font-size: 9px; color: var(--text-muted); }
+  .ledger-table td { font-size: 12.5px; }
+  .ledger-table td.mono { font-size: 11.5px; color: var(--primary-text); }
+  .ledger-arrow { text-align: right !important; }
+  .ledger-arrow a { color: var(--text-muted); }
+  .ledger-arrow a:hover { color: var(--primary-text); }
+  @media (hover: hover) and (pointer: fine) {
+    .ledger-table tbody tr:hover { background: var(--primary-soft); }
+  }
+
+  /* ============ AUDIENCE ============ */
+  .audience-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 900px) {
+    .audience-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  }
+  .audience-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px 22px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent 58%),
+      var(--elevated);
+  }
+  [data-theme='light'] .audience-card { background: var(--elevated); }
+  .audience-card::after {
+    content: '';
+    position: absolute;
+    right: -30px;
+    bottom: -64px;
+    width: 150px;
+    height: 150px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .audience-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .audience-index {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border-accent);
+    border-radius: 50%;
+    color: var(--primary-text);
+    font-size: 9px;
+  }
+  .audience-who {
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: right;
+  }
+  .audience-card h3 {
+    margin: 4px 0 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+  }
+  .audience-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: var(--text-secondary);
+    flex: 1;
+  }
+  .audience-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .audience-meta {
+    font-size: 8.5px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  /* ============ REFERENCE ============ */
+  .reference-grid {
     display: grid;
     grid-template-columns: 1fr;
     gap: 32px;
-    align-items: start;
   }
   @media (min-width: 900px) {
-    .hm-faq-grid {
-      grid-template-columns: 0.9fr 1.1fr;
-      gap: 56px;
-    }
+    .reference-grid { grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr); gap: 56px; align-items: start; }
   }
-  .hm-faq-left h2 { margin: 0 0 12px; font-size: clamp(1.85rem, 3.2vw, 2.5rem); }
-  .hm-faq-left p { margin: 0 0 24px; font-size: 15.5px; line-height: 1.58; color: var(--text-secondary); }
-  .hm-trust-ledger {
-    border-top: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-  }
-  .hm-trust-ledger > div {
+  .reference-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .reference-head .section-mark { margin-bottom: 0; }
+  .reference-list { display: flex; flex-direction: column; }
+  .guide-card {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 18px;
     gap: 12px;
-    padding: 12px 0;
+    align-items: center;
+    padding: 16px 10px;
     border-bottom: 1px solid var(--border);
-    font-size: 13.5px;
+    color: var(--text);
+    transition: background-color 180ms var(--ease-out), padding-left 180ms var(--ease-out);
   }
-  .hm-trust-ledger span { color: var(--muted); }
-  .hm-trust-ledger strong { font-weight: 500; color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .guide-card:hover { background: var(--primary-soft); padding-left: 14px; }
+    .guide-card:hover .guide-arrow { color: var(--primary-text); transform: translate(2px, -2px); }
+  }
+  .guide-index { font-size: 9.5px; color: var(--text-muted); }
+  .guide-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .guide-tag { font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary-text); }
+  .guide-title { font-family: var(--font-display); font-size: 17px; line-height: 1.22; letter-spacing: -0.02em; }
+  .guide-arrow { color: var(--text-muted); transition: color 180ms var(--ease-out), transform 180ms var(--ease-out); }
 
-  /* === STAGE 9: FULL-BLEED LUMINOUS AURORA CTA CLOSER === */
-  .hm-aurora-closer {
+  .reference-note {
+    padding: 26px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(360px 220px at 100% 0%, rgba(255, 106, 61, 0.1), transparent 68%),
+      var(--elevated);
+  }
+  [data-theme='light'] .reference-note { background: var(--elevated); }
+  .reference-quote {
+    margin: 18px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+    line-height: 1.36;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+  .reference-body {
+    margin: 16px 0 18px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  /* ============ FAQ ============ */
+  .faq-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  @media (min-width: 900px) {
+    .faq-grid { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); gap: 64px; align-items: start; }
+  }
+  .faq-intro .section-note { margin-top: 16px; }
+  .faq-intro .inline-link { margin-top: 18px; }
+  .faq-list { border-top: 1px solid var(--border-strong); }
+  .faq-list details { border-bottom: 1px solid var(--border); }
+  .faq-list summary {
     position: relative;
+    padding: 18px 40px 18px 0;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+  }
+  .faq-list summary::-webkit-details-marker { display: none; }
+  .faq-list summary::after {
+    content: '+';
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary-text);
+    font-family: var(--font-mono);
+    font-size: 18px;
+    transition: transform 180ms var(--ease-out);
+  }
+  .faq-list details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+  .acc-body {
+    margin: 0;
+    padding: 0 40px 20px 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  /* ============ CLOSER ============ */
+  .closer { padding: 88px 0 8px; }
+  @media (min-width: 900px) { .closer { padding: 112px 0 12px; } }
+  .closer-panel {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
     overflow: hidden;
-    padding: 96px 0;
-    margin-bottom: -80px;
-    background: #f5ece0;
-    color: #161614;
-    border-top: 1px solid var(--border);
+    padding: 36px 28px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(620px 340px at 84% 10%, rgba(255, 106, 61, 0.2), transparent 62%),
+      radial-gradient(480px 300px at 12% 100%, rgba(92, 242, 182, 0.1), transparent 64%),
+      linear-gradient(150deg, #131824 0%, #080a10 58%, #04050a 100%);
+    color: #f4f7fb;
+    box-shadow: var(--shadow-xl);
   }
-  [data-theme='dark'] .hm-aurora-closer {
-    background: #171512;
-    color: #f8f6f1;
+  @media (min-width: 900px) {
+    .closer-panel { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 40px; padding: 52px 48px; align-items: center; }
   }
-  .hm-aurora-canvas {
+  [data-theme='light'] .closer-panel {
+    background:
+      radial-gradient(620px 340px at 84% 10%, rgba(217, 74, 31, 0.16), transparent 62%),
+      radial-gradient(480px 300px at 12% 100%, rgba(12, 122, 82, 0.1), transparent 64%),
+      linear-gradient(150deg, #101825 0%, #0a0f18 62%, #070b12 100%);
+  }
+  .closer-grid {
     position: absolute;
     inset: 0;
-    overflow: hidden;
+    background-image:
+      linear-gradient(rgba(244, 247, 251, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 247, 251, 0.07) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 70% 80% at 70% 20%, #000, transparent 76%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 80% at 70% 20%, #000, transparent 76%);
+    opacity: 0.5;
     pointer-events: none;
-    contain: layout paint;
   }
-  .hm-blob {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(64px);
-    opacity: 0.82;
-    will-change: transform;
+  .closer-copy { position: relative; z-index: 1; }
+  .closer-copy h2 {
+    margin: 18px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    color: #f4f7fb;
   }
-  .hm-blob-1 {
-    width: 620px;
-    height: 460px;
-    top: -120px;
-    left: -80px;
-    background: radial-gradient(circle, rgba(244, 178, 88, 0.72), transparent 70%);
-    animation: llDriftA 13s ease-in-out infinite alternate;
+  .closer-copy p {
+    margin: 14px 0 0;
+    max-width: 46ch;
+    font-size: 15px;
+    line-height: 1.55;
+    color: rgba(244, 247, 251, 0.72);
   }
-  .hm-blob-2 {
-    width: 640px;
-    height: 480px;
-    bottom: -140px;
-    right: -60px;
-    background: radial-gradient(circle, rgba(224, 97, 62, 0.56), transparent 70%);
-    animation: llDriftB 15s ease-in-out infinite alternate;
+  .closer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
   }
-  .hm-blob-3 {
-    width: 520px;
-    height: 380px;
-    top: 12%;
-    left: 44%;
-    background: radial-gradient(circle, rgba(102, 212, 152, 0.44), transparent 72%);
-    animation: llDriftA 17s ease-in-out infinite alternate-reverse;
+  .closer-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 20px;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(244, 247, 251, 0.5);
   }
-  [data-theme='dark'] .hm-blob {
-    opacity: 0.44;
+  .closer-facts span { display: inline-flex; align-items: center; gap: 6px; }
+  .closer-facts span::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #5cf2b6;
+    box-shadow: 0 0 8px rgba(92, 242, 182, 0.5);
   }
-  .hm-aurora-inner {
+
+  .closer-art {
     position: relative;
-    z-index: 2;
-    max-width: 680px;
-    text-align: center;
+    display: none;
+    place-items: center;
+    min-height: 260px;
+  }
+  @media (min-width: 900px) { .closer-art { display: grid; } }
+  .closer-orbit {
+    position: absolute;
+    border: 1px solid rgba(244, 247, 251, 0.14);
+    border-radius: 50%;
+  }
+  .closer-orbit-a { width: 280px; height: 280px; border-style: dashed; animation: closer-spin 40s linear infinite; }
+  .closer-orbit-b { width: 200px; height: 200px; border-color: rgba(255, 106, 61, 0.34); }
+  .closer-orbit-c { width: 128px; height: 128px; border-color: rgba(92, 242, 182, 0.24); }
+  @keyframes closer-spin { to { transform: rotate(360deg); } }
+  .closer-core {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 2px;
+    text-align: center;
   }
-  .hm-aurora-kicker {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--primary-text);
+  .closer-core strong {
+    font-family: var(--font-mono);
+    font-size: 68px;
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.08em;
+    color: #ffb36b;
   }
-  .hm-aurora-inner h2 {
-    margin: 0;
-    font-size: clamp(2.4rem, 5vw, 4.1rem);
-    line-height: 1.05;
-    color: inherit;
+  .closer-core span {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(244, 247, 251, 0.7);
   }
-  .hm-aurora-inner p {
-    margin: 0 0 8px;
-    font-size: 16.5px;
-    line-height: 1.56;
-    color: color-mix(in srgb, currentColor 74%, transparent);
-    max-width: 52ch;
-  }
-  .hm-aurora-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 14px;
-  }
-  .hm-aurora-sec {
-    min-height: 48px;
-    padding: 0 22px;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.55);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(22, 22, 20, 0.16);
-    color: #161614;
-  }
-  [data-theme='dark'] .hm-aurora-sec {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(248, 246, 241, 0.22);
-    color: #f8f6f1;
+  .closer-core-sub { margin-top: 6px; color: rgba(244, 247, 251, 0.4) !important; font-size: 8px !important; }
+
+  /* ============ RESPONSIVE / LIGHT POLISH ============ */
+  @media (max-width: 700px) {
+    .hero { padding-top: 42px; }
+    .hero-status { gap: 7px; padding: 6px 10px; }
+    .hero-status-divider { display: none; }
+    .hero-title { font-size: clamp(2.2rem, 9.3vw, 3rem); }
+    .hero-sub { font-size: 15.5px; }
+    .hero-proof > div { padding: 11px 10px; }
+    .hero-proof strong { font-size: 19px; }
+    .signal-band { margin-top: 40px; }
+    .signal-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+    .bento-copy, .pipeline-body, .workspace-card, .audience-card { padding: 18px; }
+    .workspace-studio { grid-template-columns: 72px minmax(0, 1fr); }
+    .ledger-table { min-width: 660px; }
+    .closer-panel { padding: 28px 20px; }
   }
 
+  [data-theme='light'] .hero-aura-glow { opacity: 0.42; }
+  [data-theme='light'] .hero-aura-grid {
+    background-image:
+      linear-gradient(rgba(10, 15, 24, 0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(10, 15, 24, 0.09) 1px, transparent 1px);
+    opacity: 0.42;
+  }
+  [data-theme='light'] .hero-title .fx-gradient-text { text-shadow: none; }
+  [data-theme='light'] .hero-ring { opacity: 0.6; }
+  [data-theme='light'] .hero-stage-wrap::before { opacity: 0.4; }
+  [data-theme='light'] .reference-note { background: var(--elevated); }
+  [data-theme='light'] .pipeline-card,
+  [data-theme='light'] .ledger-shell { background: var(--elevated); }
+
   @media (prefers-reduced-motion: reduce) {
-    .hm-aura-crescent,
-    .hm-aura-orb-left,
-    .hm-aura-orb-right,
-    .hm-ribbon-track,
-    .lb-mq-left,
-    .lb-mq-right,
-    .lb-orbit-pill,
-    .lb-sat,
-    .lb-beacon-ring,
-    .hm-blob-1,
-    .hm-blob-2,
-    .hm-blob-3 {
-      animation: none !important;
-    }
+    .hero-ring-a,
+    .closer-orbit-a { animation: none; }
+    .bento-art img,
+    .workspace-card,
+    .bento-card,
+    .guide-card,
+    .inline-link span { transition: none; }
   }
 </style>

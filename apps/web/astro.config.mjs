@@ -41,6 +41,8 @@ function loadEnvVars() {
     'OPENROUTER_MODELS',
     'GROQ_MODELS',
     'TURNSTILE_SECRET_KEY',
+    'TURNSTILE_ENFORCE',
+    'DEVICE_TOKEN_SECRET',
     'RAZORPAY_KEY_ID',
     'RAZORPAY_KEY_SECRET',
     'RAZORPAY_WEBHOOK_SECRET',
@@ -89,7 +91,15 @@ function devHonoApiPlugin() {
           });
           const webRes = await app.fetch(webReq, loadEnvVars());
           res.statusCode = webRes.status;
-          webRes.headers.forEach((v, k) => res.setHeader(k, v));
+          const setCookies = typeof webRes.headers.getSetCookie === 'function' ? webRes.headers.getSetCookie() : [];
+          webRes.headers.forEach((v, k) => {
+            if (k.toLowerCase() !== 'set-cookie') res.setHeader(k, v);
+          });
+          if (setCookies.length > 0) {
+            res.setHeader('Set-Cookie', setCookies);
+          } else if (webRes.headers.has('set-cookie')) {
+            res.setHeader('Set-Cookie', webRes.headers.get('set-cookie'));
+          }
           const buf = Buffer.from(await webRes.arrayBuffer());
           res.end(buf);
         } catch (err) {
@@ -133,6 +143,5 @@ export default defineConfig({
       },
     },
   },
-  // Enable View Transitions for page transitions
-  viewTransitions: true,
+  // View Transitions are enabled via <ClientRouter /> in BaseLayout.astro
 });

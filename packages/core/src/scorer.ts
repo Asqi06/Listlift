@@ -52,9 +52,22 @@ export function scoreListing(input: ListingInput): ListingScoreResult {
     fields.push(validateListField('tags', input.tags, skill.fields.tags));
   }
   if (skill.fields.search_terms) {
-    fields.push(
-      validateTextField('search_terms', input.search_terms, skill.fields.search_terms),
-    );
+    if (skill.fields.search_terms.count_max !== undefined && skill.fields.search_terms.max_bytes === undefined) {
+      fields.push(
+        validateListField(
+          'search_terms',
+          input.search_terms
+            .split(/[,;\n]+/)
+            .map((s) => s.trim())
+            .filter(Boolean),
+          skill.fields.search_terms,
+        ),
+      );
+    } else {
+      fields.push(
+        validateTextField('search_terms', input.search_terms, skill.fields.search_terms),
+      );
+    }
   }
   if (skill.fields.seo_title) {
     fields.push(validateTextField('seo_title', input.seo_title, skill.fields.seo_title));

@@ -245,10 +245,18 @@ async function hmacShort(secret: string, message: string): Promise<string> {
     .join('');
 }
 
+function timingSafeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 function getSigningSecret(env: RateLimitEnv | undefined): string {
   return (
     env?.DEVICE_TOKEN_SECRET?.trim() ||
-    env?.RAZORPAY_KEY_SECRET?.trim() ||
     env?.OMNIROUTE_API_KEY?.trim() ||
     env?.GEMINI_API_KEY?.trim() ||
     'listlift-antiabuse-signing-key-v1'
@@ -356,7 +364,7 @@ export async function extractClientSignals(
     const [idPart, sigPart] = rawDidCookie.split('.');
     if (idPart && sigPart && /^[a-f0-9]{16,32}$/.test(idPart) && /^[a-f0-9]{24}$/.test(sigPart)) {
       const expectedSig = await hmacShort(secret, idPart);
-      if (expectedSig === sigPart) {
+      if (timingSafeEqualHex(expectedSig, sigPart)) {
         deviceId = idPart;
         didWasExisting = true;
       }
@@ -656,7 +664,7 @@ export async function inspectMultiSignalQuota(
  * Eliminates the TOCTOU parallel-request race condition:
  * 1. Pre-check all signals (fast reject if already exhausted).
  * 2. Atomically increment all signals in one batch.
- * 3. Re-read post-increment values — if a parallel race pushed any signal over its cap,
+ * 3. Re-read post-increment values, if a parallel race pushed any signal over its cap,
  *    immediately roll back and return 429!
  */
 export async function reserveMultiSignalQuota(
@@ -735,7 +743,7 @@ export async function reserveMultiSignalQuota(
   }
 
   if (racedBlock) {
-    // Concurrent race detected — roll back our increment and reject!
+    // Concurrent race detected, roll back our increment and reject!
     await refundMultiSignalQuota(db, tool, subjects, day);
     return {
       allowed: false,

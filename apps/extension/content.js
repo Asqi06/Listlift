@@ -119,8 +119,10 @@
 
   function getLabelText(el) {
     const parts = [];
+    const root = typeof el.getRootNode === 'function' ? el.getRootNode() : document;
+    const scope = root && typeof root.querySelector === 'function' ? root : document;
     if (el.id) {
-      const lbl = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      const lbl = scope.querySelector(`label[for="${CSS.escape(el.id)}"]`) || document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
       if (lbl) parts.push(lbl.textContent || '');
     }
     const parentLabel = el.closest('label');
@@ -128,7 +130,7 @@
     const labelledBy = el.getAttribute('aria-labelledby');
     if (labelledBy) {
       for (const refId of labelledBy.split(/\s+/)) {
-        const ref = document.getElementById(refId);
+        const ref = (typeof scope.getElementById === 'function' && scope.getElementById(refId)) || document.getElementById(refId);
         if (ref) parts.push(ref.textContent || '');
       }
     }
@@ -148,7 +150,7 @@
     return parts.join(' ').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
-  function setNativeValue(el, value) {
+  function setNativeValue(el, value, highlight = true) {
     const prevValue = el.isContentEditable ? el.innerText : el.value;
     el.focus();
     if (el.isContentEditable) {
@@ -164,8 +166,14 @@
     }
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
-    el.style.outline = '2px solid #0B7A53';
-    el.style.outlineOffset = '2px';
+    if (highlight) {
+      el.style.outline = '2px solid #0B7A53';
+      el.style.outlineOffset = '2px';
+      setTimeout(() => {
+        el.style.outline = '';
+        el.style.outlineOffset = '';
+      }, 4000);
+    }
     return prevValue;
   }
 
@@ -176,8 +184,8 @@
       case 'shortDescription': return payload.shortDescription || '';
       case 'longDescription': return payload.longDescription || '';
       case 'bullets':
-        if (typeof bulletIndex === 'number' && payload.bullets?.[bulletIndex]) {
-          return payload.bullets[bulletIndex];
+        if (typeof bulletIndex === 'number') {
+          return payload.bullets?.[bulletIndex] || '';
         }
         return (payload.bullets || []).map((b) => `• ${b}`).join('\n');
       case 'tags': return (payload.tags || []).join(', ');
@@ -235,13 +243,30 @@
       });
       undoBtn.addEventListener('click', () => {
         for (const item of undoStack) {
-          setNativeValue(item.el, item.prev);
+          setNativeValue(item.el, item.prev, false);
           item.el.style.outline = '';
+          item.el.style.outlineOffset = '';
         }
         bar.remove();
       });
       bar.appendChild(undoBtn);
     }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '×';
+    closeBtn.setAttribute('aria-label', 'Dismiss Auto-Fill notice');
+    Object.assign(closeBtn.style, {
+      background: 'transparent',
+      color: '#9BA3B4',
+      border: 'none',
+      padding: '2px 6px',
+      cursor: 'pointer',
+      fontSize: '16px',
+      lineHeight: '1',
+    });
+    closeBtn.addEventListener('click', () => bar.remove());
+    bar.appendChild(closeBtn);
 
     document.body.appendChild(bar);
     setTimeout(() => bar.remove(), 9000);
@@ -296,15 +321,17 @@
     const usedEls = new Set();
     const undoStack = [];
     const filled = [];
+    const totalBulletInputs = scored.filter((item) => item.slot === 'bullets' && item.el.tagName === 'INPUT').length;
     let bulletIdx = 0;
 
     for (const item of scored) {
       if (usedEls.has(item.el)) continue;
       if (item.slot !== 'bullets' && usedSlots.has(item.slot)) continue;
+      const isSingleBulletInput = item.slot === 'bullets' && item.el.tagName === 'INPUT' && totalBulletInputs > 1;
       const val = valueForSlot(
         payload,
         item.slot,
-        item.slot === 'bullets' && item.el.tagName === 'INPUT' ? bulletIdx++ : undefined,
+        isSingleBulletInput ? bulletIdx++ : undefined,
       );
       if (!val) continue;
       usedEls.add(item.el);

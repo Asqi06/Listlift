@@ -57,7 +57,7 @@
     "pattern": "Brand + Defining Quality/Material + Item Name + Color/Style + Size/Pack Count",
     "separator": "comma or single space (,)",
     "casing": "Title Case (use numerals for sizes/counts; never ALL CAPS)",
-    "front_load_rule": "Keep the entire Product Name tight between 50-75 characters — Walmart's Listing Quality dashboard explicitly penalizes bloated Amazon-style 180-char titles.",
+    "front_load_rule": "Keep the entire Product Name tight between 50-75 characters, Walmart's Listing Quality dashboard explicitly penalizes bloated Amazon-style 180-char titles.",
     "example_good": "PeakSip 25 oz Insulated Stainless Steel Water Bottle, Matte Black",
     "example_bad": "PeakSip Insulated Water Bottle Stainless Steel Vacuum Flask Travel Gym Hiking BPA Free Leakproof Best Seller Rollback"
   },
@@ -122,11 +122,11 @@
   "conversion_levers": [
     "Keep Product Name strictly 50-75 chars to maximize Walmart Listing Quality Score (LQS)",
     "Keep every Key Feature <=80 chars and Site Description >=150 words for full Content Score credit",
-    "Offer competitive pricing and fast shipping (WFS / 2-day) — price competitiveness heavily drives Buy Box",
+    "Offer competitive pricing and fast shipping (WFS / 2-day), price competitiveness heavily drives Buy Box",
     "Complete every facet attribute so shoppers using Walmart app filters find your SKU"
   ],
   "anti_patterns": [
-    "Never paste a 180-character Amazon title onto Walmart — Walmart LQS drops scores on bloated titles",
+    "Never paste a 180-character Amazon title onto Walmart, Walmart LQS drops scores on bloated titles",
     "Never write Key Feature bullets longer than 80 characters",
     "Never use Walmart-reserved or promotional words ('Rollback', 'Clearance', 'Special Offer', 'Free Shipping')",
     "Never leave Site Description under 150 characters/words or copy-paste bullets verbatim as the description"

@@ -36,14 +36,14 @@ const CHANNEL_REQUIRED_FIELDS: Record<MarketplaceId, readonly PerChannelFieldDef
       label: 'Brand Name',
       placeholder: 'e.g. Jaipur Loom or Generic',
       required: true,
-      rankingTip: 'Mandatory on Flipkart Catalog — unlocks Brand sidebar filter and prevents QC rejection.',
+      rankingTip: 'Mandatory on Flipkart Catalog, unlocks Brand sidebar filter and prevents QC rejection.',
     },
     {
       key: 'color',
       label: 'Color / Finish',
       placeholder: 'e.g. Indigo Blue, Matte Black, Gold-Tone',
       required: true,
-      rankingTip: 'Top Flipkart mobile filter chip — shoppers filter by color before opening listings.',
+      rankingTip: 'Top Flipkart mobile filter chip, shoppers filter by color before opening listings.',
     },
     {
       key: 'material',
@@ -64,7 +64,7 @@ const CHANNEL_REQUIRED_FIELDS: Record<MarketplaceId, readonly PerChannelFieldDef
       label: 'Country of Origin',
       placeholder: 'e.g. India',
       required: true,
-      rankingTip: 'Legally mandatory Indian e-commerce catalog field — blank entries fail Flipkart upload.',
+      rankingTip: 'Legally mandatory Indian e-commerce catalog field, blank entries fail Flipkart upload.',
     },
     {
       key: 'audienceOrUseCase',
@@ -94,7 +94,7 @@ const CHANNEL_REQUIRED_FIELDS: Record<MarketplaceId, readonly PerChannelFieldDef
       label: 'Size / Free Size & Net Quantity (N)',
       placeholder: 'e.g. Free Size · Pack of 1 Pair',
       required: true,
-      rankingTip: 'Mandatory Meesho field — clear pack count stops "smaller/fewer than expected" returns.',
+      rankingTip: 'Mandatory Meesho field, clear pack count stops "smaller/fewer than expected" returns.',
     },
     {
       key: 'countryOfOrigin',
@@ -184,7 +184,7 @@ const CHANNEL_REQUIRED_FIELDS: Record<MarketplaceId, readonly PerChannelFieldDef
       label: 'Brand',
       placeholder: 'e.g. Nike, PeakSip, Unbranded',
       required: true,
-      rankingTip: 'Mandatory Cassini Item Specific — missing Brand hides your item when buyers filter.',
+      rankingTip: 'Mandatory Cassini Item Specific, missing Brand hides your item when buyers filter.',
     },
     {
       key: 'condition',
@@ -308,31 +308,45 @@ const CHANNEL_REQUIRED_FIELDS: Record<MarketplaceId, readonly PerChannelFieldDef
   custom: [
     {
       key: 'brand',
-      label: 'Brand / Store Name',
-      placeholder: 'e.g. Your Store Name',
-      required: false,
-      rankingTip: 'Fills JSON-LD Product Schema brand + ≤60c Google SEO Title suffix.',
+      label: 'Brand Name',
+      placeholder: 'e.g. KalaVastra or Your Store Name',
+      required: true,
+      rankingTip: 'First slot in Google Title Formula ([Brand] + [Gender/Age Group] + [Product Type] + [Material] + [Color/Size]) & Product Identifiers.',
     },
     {
       key: 'material',
-      label: 'Material / Key Spec',
+      label: 'Primary Material / Finish',
       placeholder: 'e.g. 304 Stainless Steel, Pure Linen',
       required: true,
-      rankingTip: 'Helps Google Search, Google Shopping, and AI Overviews match buyer specs.',
+      rankingTip: 'Populates Google Title, Build Material description section, product_highlight, and Shopping feed material.',
     },
     {
       key: 'sizeOrQuantity',
-      label: 'Dimensions / Pack Count',
-      placeholder: 'e.g. 750ml, Pack of 1',
+      label: 'Size / Dimensions / Pack',
+      placeholder: 'e.g. Size M · 750ml, Pack of 1',
       required: true,
-      rankingTip: 'Clear specs lift organic click-through rate and cut pre-sale support questions.',
+      rankingTip: 'Populates Fit & Dimensions section, Google size attribute, size_type, and size_system.',
     },
     {
       key: 'color',
       label: 'Color / Finish',
-      placeholder: 'e.g. Matte Black',
+      placeholder: 'e.g. Matte Black, Indigo Blue',
+      required: true,
+      rankingTip: 'Required Google Shopping & Free Listings variant attribute.',
+    },
+    {
+      key: 'modelOrMpn',
+      label: 'MPN / Style Code (optional if GTIN set)',
+      placeholder: 'e.g. KV-KUR-01',
       required: false,
-      rankingTip: 'Improves Google Shopping feed accuracy and filter tags.',
+      rankingTip: 'Used with brand when GTIN is unavailable (sets identifier_exists=false for custom/handmade items).',
+    },
+    {
+      key: 'audienceOrUseCase',
+      label: 'Gender / Age Group / Use Case',
+      placeholder: 'e.g. Women Office & Festive Wear',
+      required: false,
+      rankingTip: 'Sets gender (Female/Male/Unisex), age_group (Adult/Kids/Toddler/Infant), and styling tips.',
     },
   ],
 };
@@ -445,7 +459,7 @@ export function buildMarketplacePortalFields(
         {
           key: 'search_keywords',
           label: 'Search Keywords (Top 5)',
-          value: listing.tags.slice(0, 5).join(', '),
+          value: (listing.searchTerms ? listing.searchTerms.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean) : listing.tags).slice(0, 5).join(', '),
           required: true,
           hint: 'Flipkart allows up to 5 high-intent keywords',
         },
@@ -472,7 +486,7 @@ export function buildMarketplacePortalFields(
         { key: 'materials', label: 'Materials', value: material, required: false, hint: 'Helps Etsy filter matching' },
         { key: 'color', label: 'Primary Color', value: color, required: false, hint: 'Unlocks Etsy color search filter' },
         { key: 'style_occasion', label: 'Style & Occasion', value: style, required: false, hint: 'Gift / Holiday / Everyday' },
-        { key: 'description', label: 'Listing Description', value: `${listing.shortDescription}\n\n${listing.longDescription}`, required: true, hint: 'First 160 chars power Etsy SEO' },
+        { key: 'description', label: 'Listing Description', value: listing.longDescription || listing.shortDescription, required: true, hint: 'First 160 chars power Etsy SEO' },
         { key: 'seo_meta', label: 'SEO Meta Description', value: listing.seoMeta.metaDescription, required: false },
       ];
 
@@ -498,14 +512,14 @@ export function buildMarketplacePortalFields(
         { key: 'title', label: 'Listing Title (≤80 chars)', value: listing.title, required: true, hint: 'Strict 80-char eBay limit' },
         { key: 'condition', label: 'Condition', value: condition, required: true },
         { key: 'item_specifics', label: 'Item Specifics', value: `Brand: ${brand} | MPN: ${modelMpn} | Type: ${category} | Material: ${material} | Color: ${color} | Size: ${size}`, required: true, hint: 'Drives eBay left-hand filters' },
-        { key: 'description', label: 'Item Description', value: `${listing.shortDescription}\n\n${listing.bullets.map((b) => `• ${b}`).join('\n')}\n\n${listing.longDescription}`, required: true },
+        { key: 'description', label: 'Item Description', value: `${listing.shortDescription}\n\n${listing.bullets.map((b) => `• ${b}`).join('\n')}${listing.longDescription && !listing.longDescription.includes(listing.shortDescription.slice(0, 40)) ? `\n\n${listing.longDescription}` : ''}`, required: true },
       ];
 
     case 'shopify':
       return [
         { key: 'title', label: 'Product Title', value: listing.title, required: true },
         { key: 'short_hook', label: 'Above-the-Fold Hook', value: listing.shortDescription, required: false },
-        { key: 'body_html', label: 'Product Description', value: `${listing.longDescription}\n\n${listing.bullets.map((b) => `• ${b}`).join('\n')}`, required: true },
+        { key: 'body_html', label: 'Product Description', value: listing.longDescription || listing.bullets.map((b) => `• ${b}`).join('\n'), required: true },
         { key: 'product_type', label: 'Product Type & Vendor', value: `${category} · ${brand}`, required: false },
         { key: 'tags', label: 'Product Tags', value: listing.tags.join(', '), required: false, hint: 'Powers Shopify collections' },
         { key: 'handle', label: 'URL Handle', value: `/products/${toUrlHandle(listing.title)}`, required: true },
@@ -523,12 +537,80 @@ export function buildMarketplacePortalFields(
         { key: 'brand_specs', label: 'Brand / Color / Material / Size', value: `${brand} · ${color} · ${material} · ${size}`, required: true },
       ];
 
-    case 'custom':
+    case 'custom': {
+      const gmc = listing.googleMerchant;
+      if (gmc) {
+        return [
+          {
+            key: 'structured_title',
+            label: 'title / structured_title (≤150c · 70c mobile fold)',
+            value: gmc.title,
+            required: true,
+            hint: `digital_source_type: ${gmc.structured_title.digital_source_type} · Mobile fold: "${gmc.mobile_fold_preview}"`,
+          },
+          {
+            key: 'url_handle',
+            label: 'Clean URL Slug',
+            value: `/products/${toUrlHandle(gmc.title)}`,
+            required: true,
+            hint: 'SEO-friendly URL path',
+          },
+          {
+            key: 'product_highlight',
+            label: `product_highlight (${gmc.product_highlight.length} highlights · <150c each)`,
+            value: gmc.product_highlight.map((b) => `• ${b}`).join('\n'),
+            required: true,
+          },
+          {
+            key: 'structured_description',
+            label: 'description / structured_description (500–1,000c recommended)',
+            value: gmc.description,
+            required: true,
+            hint: `digital_source_type: ${gmc.structured_description.digital_source_type}`,
+          },
+          {
+            key: 'product_detail',
+            label: `product_detail (${gmc.product_detail.length} pairs)`,
+            value: gmc.product_detail
+              .map((d) => `${d.section_name} > ${d.attribute_name}: ${d.attribute_value}`)
+              .join('\n'),
+            required: true,
+          },
+          {
+            key: 'google_product_category',
+            label: 'google_product_category',
+            value: gmc.google_product_category,
+            required: true,
+            hint: '2 to 3+ levels deep Google Product Taxonomy',
+          },
+          {
+            key: 'product_type',
+            label: 'product_type (Breadcrumb Hierarchy)',
+            value: gmc.product_type,
+            required: true,
+          },
+          {
+            key: 'identifiers',
+            label: 'Product Identifiers (brand / gtin / mpn / identifier_exists)',
+            value: `brand: ${gmc.brand} | gtin: ${gmc.gtin || '(unavailable)'} | mpn: ${gmc.mpn} | identifier_exists: ${gmc.identifier_exists}`,
+            required: true,
+          },
+          {
+            key: 'variant_apparel',
+            label: 'Variant & Apparel Attributes',
+            value: `color: ${gmc.color} | material: ${gmc.material} | gender: ${gmc.gender} | age_group: ${gmc.age_group} | condition: ${gmc.condition} | size: ${gmc.size} | size_type: ${gmc.size_type} | size_system: ${gmc.size_system} | item_group_id: ${gmc.item_group_id}`,
+            required: true,
+          },
+          { key: 'seo_title', label: 'SEO Meta Title (≤60 chars)', value: listing.seoMeta.seoTitle, required: true, hint: 'Google Search title link' },
+          { key: 'meta_description', label: 'SEO Meta Description (≤155 chars)', value: listing.seoMeta.metaDescription, required: true, hint: 'Google Search snippet' },
+          { key: 'tags', label: 'Collection / Filter Tags', value: listing.tags.join(', '), required: false },
+        ];
+      }
       return [
-        { key: 'h1_title', label: 'Product H1 Title (≤70c ideal)', value: listing.title, required: true, hint: 'Works for WooCommerce, Webflow, Magento, Wix & custom stores' },
+        { key: 'h1_title', label: 'Product Title (≤150c · 70c mobile fold)', value: listing.title, required: true, hint: 'Works for Google Merchant Center & custom storefronts' },
         { key: 'url_handle', label: 'Clean URL Slug', value: `/products/${toUrlHandle(listing.title)}`, required: true, hint: 'SEO-friendly URL path' },
         { key: 'short_hook', label: 'Short Summary / Excerpt', value: listing.shortDescription, required: true },
-        { key: 'highlights', label: `Key Highlights (${listing.bullets.length})`, value: listing.bullets.map((b) => `• ${b}`).join('\n'), required: false },
+        { key: 'highlights', label: `product_highlight (${listing.bullets.length})`, value: listing.bullets.map((b) => `• ${b}`).join('\n'), required: true },
         { key: 'description', label: 'Full Product Description', value: listing.longDescription, required: true },
         { key: 'seo_title', label: 'SEO Meta Title (≤60 chars)', value: listing.seoMeta.seoTitle, required: true, hint: 'Google Search title link' },
         { key: 'meta_description', label: 'SEO Meta Description (≤155 chars)', value: listing.seoMeta.metaDescription, required: true, hint: 'Google Search snippet' },
@@ -536,6 +618,7 @@ export function buildMarketplacePortalFields(
         { key: 'tags', label: 'Category / Collection Tags', value: listing.tags.join(', '), required: false },
         { key: 'specs', label: 'Brand, Material, Color & Pack Spec', value: `${brand} · ${material} · ${color} · ${size}`, required: false },
       ];
+    }
 
     case 'shopee':
     default:

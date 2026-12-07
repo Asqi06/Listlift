@@ -59,7 +59,7 @@
     "primary_placement": "First 55 characters of Product Name using plain everyday buyer words (kurti, studs, bottle, organizer, gift)",
     "secondary_placement": "Structured Meesho dropdown attributes (Category, Color, Fabric/Material, Occasion, Pattern, Size)",
     "long_tail_placement": "First 160 chars of Product Description + short bullet list (wear occasion, gifting use, exact box contents)",
-    "repeat_policy": "Keep Product Name crisp and natural — never stuff synonyms; Meesho shoppers browse visually and read fast on mobile."
+    "repeat_policy": "Keep Product Name crisp and natural, never stuff synonyms; Meesho shoppers browse visually and read fast on mobile."
   },
   "bullets_format": {
     "style": "Simple, plain-English mobile points built to reduce buyer doubt and returns",
@@ -68,7 +68,7 @@
     "rules": [
       "Use everyday simple words that non-native English mobile buyers understand instantly",
       "Always state exact Net Quantity / Pack Count (e.g. 'Pack of 1 Pair', 'Set of 2') so buyers know what arrives",
-      "State honest material/base (e.g. 'Gold-tone alloy', 'Pure cotton') — never overpromise pure gold/silver",
+      "State honest material/base (e.g. 'Gold-tone alloy', 'Pure cotton'), never overpromise pure gold/silver",
       "Include simple wash/storage care to prevent damage complaints"
     ]
   },
@@ -91,7 +91,7 @@
     "dedupe_against_title": false,
     "forbid_commas": false,
     "rules": [
-      "Fill every dropdown attribute in Meesho Supplier Panel — category browse and price/color filters drive huge traffic",
+      "Fill every dropdown attribute in Meesho Supplier Panel, category browse and price/color filters drive huge traffic",
       "Select 'Free Size' accurately for non-apparel items and enter exact Net Quantity (N)",
       "Include Country of Origin accurately (mandatory Indian e-commerce rule)"
     ]
@@ -115,13 +115,13 @@
   "conversion_levers": [
     "Main thumbnail clarity and honest real-world photos directly drive both CTR and low return rates on Meesho",
     "State exact Net Quantity ('Pack of 1', '1 Pair') and measurements clearly to prevent 'smaller than expected' returns",
-    "Use simple everyday buyer vocabulary in the Product Name — avoid fancy western copywriting jargon",
+    "Use simple everyday buyer vocabulary in the Product Name, avoid fancy western copywriting jargon",
     "Keep pricing sharp relative to similar catalog cards (Meesho shoppers compare 4+ cards side by side)"
   ],
   "anti_patterns": [
-    "Never use complex jargon or AI fluff ('elevate your aesthetic', 'timeless elegance') — Meesho buyers prefer clear, honest basics",
+    "Never use complex jargon or AI fluff ('elevate your aesthetic', 'timeless elegance'), Meesho buyers prefer clear, honest basics",
     "Never use banned words ('Lowest Price', 'Free Shipping', 'First Copy', 'Replica', 'Best Seller')",
-    "Never hide pack count or exaggerate material/size — returns hurt supplier visibility immediately",
+    "Never hide pack count or exaggerate material/size, returns hurt supplier visibility immediately",
     "Never copy a bloated 190-character Amazon title into Meesho's 100-char sweet spot"
   ],
   "quality_checklist": [
